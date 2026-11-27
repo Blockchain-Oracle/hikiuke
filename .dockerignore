@@ -1,0 +1,14 @@
+.git
+.env*
+!.env.example
+**/node_modules
+**/.next
+**/dist
+**/.expo
+.runtime
+.firecrawl
+refs
+context
+PLAN.md
+apps/mobile
+apps/desktop

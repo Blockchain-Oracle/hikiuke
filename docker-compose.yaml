@@ -1,0 +1,49 @@
+x-runtime: &runtime
+  DATABASE_URL: postgresql://hikiuke:${POSTGRES_PASSWORD:?Set a database password}@db:5432/hikiuke
+  BETTER_AUTH_URL: ${BETTER_AUTH_URL:?Set the public origin}
+  BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Set an authentication secret}
+  GITHUB_APP_ID: ${GITHUB_APP_ID:-}
+  GITHUB_APP_SLUG: ${GITHUB_APP_SLUG:-}
+  GITHUB_APP_PRIVATE_KEY: ${GITHUB_APP_PRIVATE_KEY:-}
+  GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
+  GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
+  GITHUB_WEBHOOK_SECRET: ${GITHUB_WEBHOOK_SECRET:-}
+  GITHUB_TEST_CHECK: ${GITHUB_TEST_CHECK:-Agentware tests}
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: hikiuke
+      POSTGRES_USER: hikiuke
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a database password}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD","pg_isready","-U","hikiuke","-d","hikiuke"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+  web:
+    build: .
+    restart: unless-stopped
+    environment: *runtime
+    command: ["sh","-c","npm run migrate && exec npm start"]
+    expose: ["3000"]
+    depends_on:
+      db: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD","node","-e","fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 35s
+  worker:
+    build: .
+    command: ["npm","run","worker"]
+    restart: unless-stopped
+    environment: *runtime
+    depends_on:
+      web: {condition: service_healthy}
+volumes:
+  pgdata:
