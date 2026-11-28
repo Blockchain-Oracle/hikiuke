@@ -1,5 +1,6 @@
 /** Every consequential action the agent can propose, by tool name. */
 
+import { browserSubmit } from './browser-submit.ts';
 import { calendarCreate, calendarMove } from './calendar-event.ts';
 import { emailReply } from './email-reply.ts';
 import type { ActionSpec } from './spec.ts';
@@ -9,6 +10,7 @@ export const ACTION_SPECS: Record<string, ActionSpec<any>> = {
   [emailReply.toolName]: emailReply,
   [calendarCreate.toolName]: calendarCreate,
   [calendarMove.toolName]: calendarMove,
+  [browserSubmit.toolName]: browserSubmit,
 };
 
 export function actionSpecFor(toolName: string) {

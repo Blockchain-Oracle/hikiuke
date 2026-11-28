@@ -22,6 +22,8 @@ import { useRun } from '@/hooks/use-run';
 import { duration, formatCost, timeAgo } from '@/lib/format';
 import { api } from '@/lib/web-api';
 import { AgentText } from './agent-text';
+import { LiveBrowser } from './live-browser';
+import { ReplayStrip, replayFrames } from './replay-strip';
 import { RunStatusBadge } from './run-status';
 import { RunTimeline } from './run-timeline';
 
@@ -113,6 +115,10 @@ export function RunView({ runId }: { runId: string }) {
   const openQuestions = questions.filter((q) => q.status === 'open');
   const settledApprovals = approvals.filter((a) => a.status !== 'pending');
   const started = run.startedAt ?? run.createdAt;
+  const opened = events.some((e) => e.kind === 'session' && e.payload.status === 'opened');
+  const closed = events.some((e) => e.kind === 'session' && e.payload.status === 'closed');
+  const browserLive = opened && !closed;
+  const frames = replayFrames(events);
 
   return (
     <PageBody>
@@ -138,8 +144,8 @@ export function RunView({ runId }: { runId: string }) {
                     ? `Started by your routine “${run.routineName}”`
                     : SOURCE_LABEL[run.source]}
                 </span>
-                <span>{timeAgo(run.createdAt, now)}</span>
-                <span className="font-mono text-[12px] tabular-nums">
+                <span suppressHydrationWarning>{timeAgo(run.createdAt, now)}</span>
+                <span className="font-mono text-[12px] tabular-nums" suppressHydrationWarning>
                   {duration(started, run.endedAt, now)}
                 </span>
                 <span className="font-mono text-[12px] tabular-nums">
@@ -174,6 +180,12 @@ export function RunView({ runId }: { runId: string }) {
             </div>
           </div>
         </div>
+
+        {browserLive && (
+          <Section title="Live">
+            <LiveBrowser runId={run.id} />
+          </Section>
+        )}
 
         {(waitingApprovals.length > 0 || openQuestions.length > 0) && (
           <Section
@@ -233,6 +245,12 @@ export function RunView({ runId }: { runId: string }) {
                 <Receipt key={a.id} approval={a} />
               ))}
             </div>
+          </Section>
+        )}
+
+        {frames.length > 0 && !browserLive && (
+          <Section title="Replay">
+            <ReplayStrip runId={run.id} frames={frames} />
           </Section>
         )}
 

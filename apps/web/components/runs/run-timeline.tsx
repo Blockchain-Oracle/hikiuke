@@ -117,6 +117,12 @@ function describe(event: RunEventView, summary: string | null): Row | null {
         tone: 'muted',
       };
     }
+    case 'session':
+      return {
+        icon: Globe,
+        text,
+        tone: event.payload.status === 'owner_in_control' ? 'needs-you' : 'muted',
+      };
     case 'flag':
       return { icon: ShieldAlert, text, tone: 'needs-you' };
     case 'policy': {

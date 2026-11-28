@@ -7,6 +7,7 @@ import type { ActionKind, AuthorityLevel } from '@hikiuke/core/actions';
 import type { RunSource } from '@hikiuke/core/runs';
 import type { NewRunEvent } from '@hikiuke/db/queries/events';
 import type { ToolTarget } from '@hikiuke/integrations/composio';
+import type { Page } from 'playwright-core';
 
 export interface RunOwner {
   readonly id: string;
@@ -27,6 +28,15 @@ export interface CalendarAccess {
   readonly address: string;
 }
 
+/** A hosted browser for this run, opened on first use and released when the run ends. */
+export interface BrowserAccess {
+  page(): Promise<Page>;
+  /** Who is driving: the agent, or the owner after Take over. The agent waits while it's the owner. */
+  controller(): 'agent' | 'owner';
+  /** Saves a frame of the page for Replay and records the step with it. */
+  captureStep(text: string): Promise<void>;
+}
+
 export interface RunContext {
   readonly run: {
     readonly id: string;
@@ -39,6 +49,7 @@ export interface RunContext {
   readonly authority: Readonly<Record<ActionKind, AuthorityLevel>>;
   readonly gmail: GmailAccess | null;
   readonly calendar: CalendarAccess | null;
+  readonly browser: BrowserAccess | null;
   readonly allowedRecipients: readonly string[];
   readonly signal: AbortSignal;
   /** Appends to the run's audit trail and tells every open screen. */

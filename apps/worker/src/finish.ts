@@ -5,6 +5,7 @@ import { appendEvents } from '@hikiuke/db/queries/events';
 import { insertNotice } from '@hikiuke/db/queries/notices';
 import { transitionRun } from '@hikiuke/db/queries/runs';
 import { requestStop } from '@hikiuke/db/queries/stop';
+import { browserSessions } from './browser/sessions.ts';
 import { notify } from './notify.ts';
 
 const LIVE: RunStatus[] = ['queued', 'running', 'waiting_on_you', 'stopping', 'unknown'];
@@ -15,6 +16,7 @@ interface RunRef {
 }
 
 export async function finishStopped(run: RunRef, reason: string) {
+  await browserSessions.release(run.id);
   // Cancels anything still waiting (idempotent if the web app already did it).
   await requestStop(run.userId, reason, run.id);
   const moved = await transitionRun(run.id, LIVE, 'stopped', {
@@ -32,6 +34,7 @@ export async function finishStopped(run: RunRef, reason: string) {
 }
 
 export async function finishSucceeded(run: RunRef, summary: string) {
+  await browserSessions.release(run.id);
   const moved = await transitionRun(run.id, ['running'], 'succeeded', {
     endedAt: new Date(),
     summary,
@@ -41,6 +44,7 @@ export async function finishSucceeded(run: RunRef, summary: string) {
 }
 
 export async function finishFailed(run: RunRef, reason: string) {
+  await browserSessions.release(run.id);
   const moved = await transitionRun(run.id, LIVE, 'failed', {
     endedAt: new Date(),
     stopReason: reason,

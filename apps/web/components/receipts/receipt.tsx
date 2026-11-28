@@ -6,7 +6,7 @@ import { ACTION_KIND_LABEL, type ActionKind } from '@hikiuke/core/actions';
 import { SEND_UNDO_WINDOW_MS } from '@hikiuke/core/constants';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { cn } from 'cn';
-import { ArrowUpRight, Check, Pencil, X } from 'lucide-react';
+import { ArrowUpRight, Check, Globe, Pencil, X } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { type KeyboardEvent, useEffect, useState } from 'react';
@@ -194,7 +194,11 @@ export function Receipt({
     >
       <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
         <div className="flex min-w-0 items-center gap-2.5">
-          <Image src={copy.logo} alt="" width={16} height={16} className="shrink-0" />
+          {copy.logo ? (
+            <Image src={copy.logo} alt="" width={16} height={16} className="shrink-0" />
+          ) : (
+            <Globe className="size-4 shrink-0 text-muted-foreground" />
+          )}
           <span className="truncate text-[14px] font-medium">
             {ACTION_KIND_LABEL[approval.actionKind]}
             {showRunLink && runTitle ? (
@@ -216,7 +220,9 @@ export function Receipt({
         <ReceiptFields preview={preview} />
       </dl>
 
-      <div className="bg-secondary/40 px-4 py-3">
+      <div
+        className={cn('bg-secondary/40 px-4 py-3', preview.type === 'browser_action' && 'hidden')}
+      >
         {preview.type !== 'email_reply' ? null : editing ? (
           <textarea
             value={draft}
@@ -228,9 +234,11 @@ export function Receipt({
         ) : (
           <p className="whitespace-pre-wrap font-mono text-[13px] leading-6">{preview.body}</p>
         )}
-        <p className="mt-3 first:mt-0 whitespace-pre-wrap font-mono text-[12px] leading-5 text-text-3">
-          {preview.footer}
-        </p>
+        {preview.type !== 'browser_action' && (
+          <p className="mt-3 first:mt-0 whitespace-pre-wrap font-mono text-[12px] leading-5 text-text-3">
+            {preview.footer}
+          </p>
+        )}
       </div>
 
       <ul className="space-y-1 border-t border-border px-4 py-3 text-[12.5px] text-muted-foreground">

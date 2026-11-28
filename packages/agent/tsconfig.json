@@ -1,4 +1,7 @@
 {
   "extends": "@hikiuke/tsconfig/node.json",
-  "include": ["src"]
+  "include": ["src"],
+  "compilerOptions": {
+    "lib": ["ES2024", "DOM"]
+  }
 }

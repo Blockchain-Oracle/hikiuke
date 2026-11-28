@@ -25,7 +25,13 @@ export interface ActionSpec<Input> {
   readonly kind: ActionKind;
   facts(input: Input, ctx: RunContext): Promise<LiveFacts>;
   preview(input: Input, ctx: RunContext, ref: string): Promise<ReceiptPreview>;
-  perform(input: Input, ctx: RunContext, ref: string): Promise<PerformResult>;
+  /** `approved` is the Receipt the owner saw, for actions that recheck the live page against it. */
+  perform(
+    input: Input,
+    ctx: RunContext,
+    ref: string,
+    approved: ReceiptPreview,
+  ): Promise<PerformResult>;
   /** After an unknown outcome: did it land? */
   reconcile(input: Input, ctx: RunContext, ref: string): Promise<'done' | 'not_run'>;
 }

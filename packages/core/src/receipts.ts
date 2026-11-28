@@ -38,16 +38,35 @@ export interface CalendarEventReceipt {
   readonly eventUrl: string | null;
 }
 
-export type ReceiptPreview = EmailReplyReceipt | CalendarEventReceipt;
+export interface BrowserActionReceipt {
+  readonly type: 'browser_action';
+  /** The page the button is on, exactly. */
+  readonly url: string;
+  readonly pageTitle: string;
+  /** The button's visible label. */
+  readonly button: string;
+  /** What the form will send, as shown on the page (secret-looking fields masked). */
+  readonly fields: readonly { label: string; value: string }[];
+  /** What pressing it does, in the agent's words. */
+  readonly summary: string;
+  /** The replay frame of the page when it was proposed. */
+  readonly frameKey: string | null;
+}
+
+export type ReceiptPreview = EmailReplyReceipt | CalendarEventReceipt | BrowserActionReceipt;
 
 /** Who an action reaches: email recipients or calendar guests. */
 export function receiptPeople(preview: ReceiptPreview): readonly string[] {
-  return preview.type === 'email_reply' ? [...preview.to, ...preview.cc] : preview.attendees;
+  if (preview.type === 'email_reply') return [...preview.to, ...preview.cc];
+  if (preview.type === 'calendar_event') return preview.attendees;
+  return [];
 }
 
 /** A one-line title for lists and notifications. */
 export function receiptHeadline(preview: ReceiptPreview): string {
   if (preview.type === 'email_reply') return `${preview.subject} to ${preview.to.join(', ')}`;
+  if (preview.type === 'browser_action')
+    return `Press “${preview.button}” on ${preview.url.replace(/^https?:\/\//, '').split('/')[0]}`;
   const verb = preview.action === 'move' ? 'Move' : 'Add';
   return `${verb} “${preview.title}” to ${preview.start.replace('T', ' ')}`;
 }

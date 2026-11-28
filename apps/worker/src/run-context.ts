@@ -11,6 +11,7 @@ import { getOwner, listAllowedRecipients } from '@hikiuke/db/queries/owner';
 import { getRoutine } from '@hikiuke/db/queries/routines';
 import { loadRunForWorker } from '@hikiuke/db/queries/runs';
 import type { PgBoss } from 'pg-boss';
+import { browserSessions } from './browser/sessions.ts';
 import { notify } from './notify.ts';
 
 const RECONCILE_DELAY_SECONDS = 30;
@@ -55,6 +56,13 @@ export async function buildRunContext(
       ? {
           target: { userId: run.userId, connectedAccountId: calendar.externalId },
           address: calendar.accountLabel,
+        }
+      : null,
+    browser: browserSessions.available()
+      ? {
+          page: () => browserSessions.page(run.id, run.userId),
+          controller: () => browserSessions.controller(run.id),
+          captureStep: (text) => browserSessions.captureStep(run.id, run.userId, text),
         }
       : null,
     allowedRecipients,

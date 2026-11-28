@@ -122,7 +122,7 @@ export async function executeAction<Input extends Record<string, unknown>>(
   });
 
   try {
-    const performed = await spec.perform(input, ctx, ref);
+    const performed = await spec.perform(input, ctx, ref, row.preview);
     await transitionApproval(row.id, ['executing'], 'done', { outcome: performed.outcome });
     if (performed.result) {
       await insertResult({

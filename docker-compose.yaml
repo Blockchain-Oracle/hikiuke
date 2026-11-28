@@ -30,6 +30,8 @@ x-app-env: &app-env
   VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
   VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
   VAPID_SUBJECT: ${VAPID_SUBJECT:-}
+  # The worker's live relay (hosted-browser frames and Take over), reachable only inside compose.
+  WORKER_LIVE_URL: http://worker:3100
   # Optional: force "anthropic" or "openrouter" when both keys are set.
   MODEL_PROVIDER: ${MODEL_PROVIDER:-}
 
@@ -81,6 +83,9 @@ services:
       dockerfile: apps/worker/Dockerfile
     restart: unless-stopped
     environment: *app-env
+    # The live relay; reachable by the web app inside compose only (no public route).
+    expose:
+      - "3100"
     stop_grace_period: 30s
     depends_on:
       db: { condition: service_healthy }

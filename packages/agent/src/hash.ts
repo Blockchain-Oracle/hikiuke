@@ -33,3 +33,13 @@ export function approvalSecret(): string {
 export function actionRef(approvalId: string): string {
   return `HK-${approvalId.replaceAll('-', '').slice(0, 10).toUpperCase()}`;
 }
+
+/**
+ * Shared by the web app and the worker for the internal live relay. The relay is only reachable
+ * inside the deployment; this proves a request came from the web app, which checked the owner.
+ */
+export function relaySecret(): string {
+  const base = process.env.BETTER_AUTH_SECRET;
+  if (!base) throw new Error('BETTER_AUTH_SECRET is not set.');
+  return createHmac('sha256', base).update('hikiuke:live-relay').digest('hex');
+}

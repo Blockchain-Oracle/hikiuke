@@ -2,9 +2,19 @@ import type { ReceiptPreview } from '@hikiuke/core/receipts';
 import { describeSlot } from '@hikiuke/core/zoned-time';
 import type { ReactNode } from 'react';
 
-function Field({ label, children }: { label: string; children: ReactNode }) {
+function Field({
+  label,
+  children,
+  wide = false,
+}: {
+  label: string;
+  children: ReactNode;
+  wide?: boolean;
+}) {
   return (
-    <div className="grid grid-cols-[4.5rem_1fr] gap-3 py-1">
+    <div
+      className={`grid gap-3 py-1 ${wide ? 'grid-cols-[9.5rem_1fr]' : 'grid-cols-[4.5rem_1fr]'}`}
+    >
       <dt className="text-text-3">{label}</dt>
       <dd className="min-w-0 break-words text-foreground">{children}</dd>
     </div>
@@ -22,6 +32,17 @@ export function receiptCopy(preview: ReceiptPreview) {
       nothingHappened: 'Nothing was sent.',
       openLabel: 'Open in Gmail',
       openUrl: preview.threadUrl,
+    };
+  }
+  if (preview.type === 'browser_action') {
+    return {
+      logo: null,
+      approveLabel: `Approve and press “${preview.button}”`,
+      done: `Pressed “${preview.button}”.`,
+      doneAlone: 'Done on its own, as your settings allow.',
+      nothingHappened: 'Nothing was pressed.',
+      openLabel: 'Open the page',
+      openUrl: preview.url,
     };
   }
   const moved = preview.action === 'move';
@@ -45,6 +66,35 @@ export function ReceiptFields({ preview }: { preview: ReceiptPreview }) {
         <Field label="To">{preview.to.join(', ')}</Field>
         {preview.cc.length > 0 && <Field label="Cc">{preview.cc.join(', ')}</Field>}
         <Field label="Subject">{preview.subject}</Field>
+      </>
+    );
+  }
+  if (preview.type === 'browser_action') {
+    return (
+      <>
+        <Field label="Page" wide>
+          {preview.url}
+        </Field>
+        <Field label="Title" wide>
+          {preview.pageTitle}
+        </Field>
+        <Field label="Button" wide>
+          {preview.button}
+        </Field>
+        <Field label="Does" wide>
+          {preview.summary}
+        </Field>
+        {preview.fields.length === 0 ? (
+          <Field label="Sends" wide>
+            No form fields
+          </Field>
+        ) : (
+          preview.fields.map((field) => (
+            <Field key={`${field.label}-${field.value}`} label={field.label.replace(/:$/, '')} wide>
+              {field.value}
+            </Field>
+          ))
+        )}
       </>
     );
   }

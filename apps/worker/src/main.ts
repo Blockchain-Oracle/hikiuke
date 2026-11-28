@@ -6,12 +6,14 @@
 import type { NotifyJob } from '@hikiuke/core/queues';
 import { QUEUES } from '@hikiuke/core/queues';
 import { createBoss, ensureQueues, RUN_RETRY_LIMIT } from '@hikiuke/db/queue';
+import { browserSessions } from './browser/sessions.ts';
 import { advanceRun } from './jobs/advance-run.ts';
 import { expireApproval } from './jobs/expire-approval.ts';
 import { reconcileAction } from './jobs/reconcile-action.ts';
 import { routineTick } from './jobs/routine-tick.ts';
 import { sweepRuns } from './jobs/sweep-runs.ts';
 import { KillSwitch } from './kill-switch.ts';
+import { startLiveServer } from './live-server.ts';
 import { configureNotify, sendAlert } from './notify.ts';
 
 const RUN_CONCURRENCY = 4;
@@ -26,6 +28,7 @@ await boss.start();
 await ensureQueues(boss);
 await kills.listen();
 configureNotify(boss);
+startLiveServer();
 
 await boss.work<{ runId: string }>(
   QUEUES.advanceRun,
@@ -57,6 +60,8 @@ async function shutdown(signal: string) {
   console.info(`[worker] ${signal}: stopping`);
   // Abort in-flight runs so their jobs retry from the last checkpoint on the next worker.
   kills.abortAll();
+  // Hosted browsers can't follow a run to another worker; release them so none are left billing.
+  await browserSessions.releaseAll();
   await boss.stop({ graceful: true });
   await kills.close();
   process.exit(0);
