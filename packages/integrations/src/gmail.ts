@@ -267,3 +267,41 @@ export async function importRawMessage(target: ToolTarget, eml: string): Promise
   }
   return data.threadId ?? data.id;
 }
+
+export interface AttachmentText {
+  readonly filename: string;
+  readonly mimeType: string;
+  readonly text: string | null;
+  readonly note: string | null;
+}
+
+/** Reads one attachment of a message as text (see documents.ts for what can be read). */
+export async function readAttachment(
+  target: ToolTarget,
+  messageId: string,
+  filename: string,
+): Promise<AttachmentText> {
+  const message = await runTool('GMAIL_FETCH_MESSAGE_BY_MESSAGE_ID', target, {
+    message_id: messageId,
+  });
+  const attachment = toMessage(message as RawMessage).attachments.find(
+    (a) => a.filename === filename,
+  );
+  if (!attachment)
+    return { filename, mimeType: '', text: null, note: 'That attachment is not on this message.' };
+  const data = await runTool('GMAIL_GET_ATTACHMENT', target, {
+    message_id: messageId,
+    attachment_id: attachment.attachmentId,
+    file_name: attachment.filename,
+  });
+  const url = (data.file as { s3url?: string } | undefined)?.s3url;
+  if (!url) return { ...attachment, text: null, note: 'Gmail returned no file.' };
+  const { downloadFile, fileToText } = await import('./documents.ts');
+  const read = await fileToText(await downloadFile(url), attachment.mimeType, attachment.filename);
+  return {
+    filename: attachment.filename,
+    mimeType: attachment.mimeType,
+    text: read.text,
+    note: read.note,
+  };
+}

@@ -1,6 +1,11 @@
 /** Reading the owner's Gmail, and the one consequential Gmail action: a reply in a thread. */
 
-import { type MailMessage, readThread, searchMail } from '@hikiuke/integrations/gmail';
+import {
+  type MailMessage,
+  readAttachment,
+  readThread,
+  searchMail,
+} from '@hikiuke/integrations/gmail';
 import { type ToolSet, tool } from 'ai';
 import { z } from 'zod';
 import { emailReply, emailReplyInput } from '../actions/email-reply.ts';
@@ -18,7 +23,7 @@ function renderMessage(m: MailMessage): string {
     `Date: ${m.date}`,
     `Subject: ${m.subject}`,
     m.attachments.length
-      ? `Attachments: ${m.attachments.map((a) => `${a.filename} (${a.mimeType})`).join('; ')}`
+      ? `Attachments (messageId=${m.messageId}): ${m.attachments.map((a) => `${a.filename} (${a.mimeType})`).join('; ')}`
       : null,
     '',
     m.text || m.preview,
@@ -74,6 +79,32 @@ export function gmailTools(ctx: RunContext): ToolSet {
         );
         const text = thread.messages.map(renderMessage).join('\n\n-----\n\n');
         return seeUntrusted(ctx, `email thread "${thread.subject}"`, text);
+      },
+    }),
+    gmail_read_attachment: tool({
+      description:
+        'Read an attachment from an email as text (text, calendar invites, CSV, Markdown, HTML, PDF). Use the messageId and filename shown with the thread.',
+      inputSchema: z.object({ messageId: z.string().min(6), filename: z.string().min(1) }),
+      execute: async ({ messageId, filename }) => {
+        await noteCall(ctx, 'gmail_read_attachment', `Opening the attachment ${filename}`, {
+          filename,
+        });
+        const attachment = await readAttachment(gmail.target, messageId, filename);
+        if (attachment.text === null) {
+          await noteResult(
+            ctx,
+            'gmail_read_attachment',
+            `Couldn't read ${filename}: ${attachment.note}`,
+          );
+          return `Could not read ${filename}: ${attachment.note}`;
+        }
+        await noteResult(
+          ctx,
+          'gmail_read_attachment',
+          `Read ${filename}${attachment.note ? ` (${attachment.note})` : ''}`,
+        );
+        const prefix = attachment.note ? `[${attachment.note}]\n` : '';
+        return seeUntrusted(ctx, `attachment ${filename}`, `${prefix}${attachment.text}`);
       },
     }),
     [emailReply.toolName]: tool({
