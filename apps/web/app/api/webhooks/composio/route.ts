@@ -79,7 +79,13 @@ export async function POST(request: Request) {
   if (gmail.accountLabel && sender.toLowerCase().includes(gmail.accountLabel.toLowerCase()))
     return ok('own mail');
 
-  const summary = `Email from ${sender || 'someone'}: “${subject}”`;
+  // "Dana Ito <dana@x.com>" reads as "Dana Ito"; a bare address stays as it is.
+  const senderName =
+    sender
+      .replace(/\s*<[^>]+>\s*/, '')
+      .replaceAll('"', '')
+      .trim() || sender;
+  const summary = `Email from ${senderName || 'someone'}: “${subject}”`;
   const run = await createRun({
     userId: event.userId,
     source: 'routine',
