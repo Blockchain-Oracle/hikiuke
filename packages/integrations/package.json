@@ -14,6 +14,7 @@
     "@composio/core": "0.32.0",
     "@hikiuke/core": "workspace:*",
     "@solarisdk/browser": "0.5.5",
+    "htmlparser2": "12.0.0",
     "keenable": "0.3.0",
     "playwright-core": "1.65.1",
     "unpdf": "2.2.3",

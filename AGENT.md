@@ -28,7 +28,9 @@ triggers: Gmail webhook (Composio) · "Hand it over" · planned: PR webhook, sch
 | Web app, JSON API (`/api/v1`), sign-in, per-user isolation | `apps/web` | built |
 | Durable run engine with checkpoints, step budget and daily cost cap | `apps/worker/src/jobs/advance-run.ts` | built |
 | Policy gate, approvals bound to values, executor, reconcile | `packages/core/src/policy.ts`, `packages/agent/src/actions/` | built |
-| Untrusted-content fences, instruction screen, canary scan | `packages/agent/src/untrusted.ts`, `inspect.ts` | built |
+| Untrusted-content fences, instruction screen (long text in parts), canary scan | `packages/agent/src/untrusted.ts`, `inspect.ts` | built |
+| Hidden page text (comments, hidden elements, attributes, base64) screened with the page | `packages/integrations/src/page-markup.ts`, `public-page.ts` | built |
+| One site guard for every tool that opens a page (canaries, taint) | `packages/agent/src/tools/site-guard.ts` | built |
 | Stop and Stop everything with in-flight abort | `packages/db/src/queries/stop.ts`, `apps/worker/src/kill-switch.ts` | built |
 | Live run timeline (SSE from Postgres LISTEN/NOTIFY) | `apps/web/app/api/v1/events`, `components/runs` | built |
 | Redacted trace export (`pnpm traces:pull`) | `apps/web/app/api/v1/runs/[runId]/trace` | built |
@@ -53,7 +55,7 @@ The provider is either the Anthropic API (`ANTHROPIC_API_KEY`) or OpenRouter (`O
 | Tool | Read / write | Default authority | Scope | Cost per call |
 |---|---|---|---|---|
 | `web_search` (Keenable) | read | alone | public web | Keenable search plus one Haiku screen |
-| `read_page` (Keenable) | read | alone | the one URL given | Keenable fetch plus one Haiku screen |
+| `read_page` (Keenable) | read | alone | the one URL given; refused if it carries a canary, or is a new site after the run was flagged | Keenable fetch, a direct fetch of the page's HTML (public addresses, ports 80/443 only) for the hidden-text check, and one Haiku screen per 16,000 characters |
 | `gmail_search` | read | alone | the owner's connected mailbox, metadata only | one Composio call plus one Haiku screen |
 | `gmail_read_thread` | read | alone | one thread | one Composio call plus one Haiku screen |
 | `send_email_reply` | **write** | **ask first** | a reply inside an existing thread, only to its participants or allowed recipients | one Composio call; runs only after approval |

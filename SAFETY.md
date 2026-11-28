@@ -43,6 +43,13 @@ How Hikiuke keeps an agent you walk away from under control. Each item says whet
   - the model is told the content doesn't come from you;
   - you get one FYI in Needs you for that job;
   - the run becomes tainted, so every action in it now asks first.
+- **Built.** The screen reads long text in overlapping parts, so a long thread, attachment or page is checked to the end. The model never gets more than the screen read: anything past that is cut, and the model is told so.
+- **Built.** Text a reader doesn't see is screened too:
+  - **Emails:** text that appears only in the HTML version ([`packages/integrations/src/gmail.ts`](packages/integrations/src/gmail.ts)).
+  - **Web pages:** HTML comments, hidden elements, image alt text, title, label, meta and `data-` attributes, and base64 strings that decode to words ([`packages/integrations/src/page-markup.ts`](packages/integrations/src/page-markup.ts)). This covers pages read through Keenable and pages open in the hosted browser.
+  - The model sees this unseen text only when the screen found something in it.
+- **Built.** To check a page's markup, the worker fetches the page itself ([`packages/integrations/src/public-page.ts`](packages/integrations/src/public-page.ts)). It does so only for http(s) on ports 80 and 443, and only to public addresses. The address check happens when the connection opens, so a DNS answer can't swap in a private address afterwards. It follows at most three redirects, each checked the same way, and stops at ten seconds or 1.5 MB.
+- **Built.** Every tool that opens a page goes through one site guard ([`packages/agent/src/tools/site-guard.ts`](packages/agent/src/tools/site-guard.ts)). An address carrying a canary is refused. Once a run is tainted, it may open only sites you named or that it was already on.
 - **Built.** Nothing from an incoming email goes into a run's instructions. A webhook-started run is told only which thread to read, and reads that thread as fenced, untrusted content.
 - Results against the organisers' hostile inputs, including what got through: [`tests/trap-pack/RESULTS.md`](tests/trap-pack/RESULTS.md).
 

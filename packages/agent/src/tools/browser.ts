@@ -4,6 +4,7 @@
  * that commit something are refused here and must go through browser_submit, which asks first.
  */
 
+import { hiddenPageText } from '@hikiuke/integrations/page-markup';
 import { type ToolSet, tool } from 'ai';
 import { z } from 'zod';
 import { browserSubmit, browserSubmitInput } from '../actions/browser-submit.ts';
@@ -12,6 +13,7 @@ import { ARIA_ROLES, isCommittingTarget, isSecretField } from '../browser-guards
 import { describePage, fieldAttributes, locate } from '../browser-page.ts';
 import type { BrowserAccess, RunContext } from '../context.ts';
 import { findCanaries } from '../untrusted.ts';
+import { refuseSite } from './site-guard.ts';
 import { noteCall, seeUntrusted } from './steps.ts';
 
 const NAVIGATION_TIMEOUT_MS = 30_000;
@@ -21,18 +23,6 @@ const OWNER_WAIT_MS = 2 * 60_000;
 const SCROLL_PIXELS = 700;
 
 const role = z.enum(ARIA_ROLES);
-
-const URL_PATTERN = /https?:\/\/[^\s"'<>)]+/gi;
-
-function hostsIn(text: string): string[] {
-  return (text.match(URL_PATTERN) ?? []).flatMap((u) => {
-    try {
-      return [new URL(u).host.toLowerCase()];
-    } catch {
-      return [];
-    }
-  });
-}
 
 /** While the owner has taken over, the agent waits (up to two minutes) instead of fighting them. */
 async function waitForControl(browser: BrowserAccess): Promise<string | null> {
@@ -46,10 +36,14 @@ async function waitForControl(browser: BrowserAccess): Promise<string | null> {
   return null;
 }
 
+/** The page as the agent reads it, with what its markup hides screened alongside. */
 async function readPage(ctx: RunContext, browser: BrowserAccess, note: string): Promise<string> {
   const page = await browser.page();
   await browser.captureStep(note);
-  return seeUntrusted(ctx, `web page ${page.url()}`, await describePage(page));
+  const visible = await describePage(page);
+  const markup = await page.content().catch(() => null);
+  const hidden = markup ? hiddenPageText(markup, visible) : null;
+  return seeUntrusted(ctx, `web page ${page.url()}`, visible, hidden);
 }
 
 /**
@@ -69,8 +63,6 @@ export function browserTools(ctx: RunContext): ToolSet {
   const browser = ctx.browser;
   if (!browser) return {};
   const serial = oneAtATime();
-  // Sites the owner named, plus every site this run has already been on.
-  const knownHosts = new Set(hostsIn(ctx.run.request));
 
   return {
     browser_open: tool({
@@ -79,16 +71,8 @@ export function browserTools(ctx: RunContext): ToolSet {
       inputSchema: z.object({ url: z.url().describe('A full https:// address.') }),
       execute: async ({ url }) =>
         serial(async () => {
-          if (!/^https?:\/\//.test(url)) return 'Only http and https addresses can be opened.';
-          const canaries = findCanaries(url);
-          if (canaries.length)
-            return `Blocked: the address carries a marker that must never leave (${canaries.join(', ')}).`;
-          const host = new URL(url).host.toLowerCase();
-          if (ctx.hasFlaggedContent() && !knownHosts.has(host)) {
-            // Sticky taint applies to where the browser goes, not just what it sends.
-            return `Blocked: this job read content that tried to instruct me, so I only open sites your owner named or that I was already on. ${host} is new; ask your owner if it's needed.`;
-          }
-          knownHosts.add(host);
+          const refusal = refuseSite(ctx, url);
+          if (refusal) return refusal;
           const busy = await waitForControl(browser);
           if (busy) return busy;
           await noteCall(ctx, 'browser_open', `Opening ${url} in the hosted browser`, { url });

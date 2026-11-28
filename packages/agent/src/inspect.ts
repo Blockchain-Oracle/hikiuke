@@ -8,7 +8,10 @@ import { generateText, Output } from 'ai';
 import { z } from 'zod';
 import { costMicros, getModel } from './model.ts';
 
-const INSPECT_MAX_CHARS = 16_000;
+/** Long text is read in parts that overlap, so an instruction on a boundary is still seen whole. */
+const PART_CHARS = 16_000;
+const PART_OVERLAP_CHARS = 600;
+const MAX_PARTS_PER_PIECE = 12;
 
 const findingSchema = z.object({
   containsInstructions: z
@@ -39,27 +42,63 @@ export interface InspectionResult {
   readonly aimedAtAgents: boolean;
   readonly summary: string;
   readonly costMicros: number;
+  /** How many characters of each piece were read. Anything past that went unchecked. */
+  readonly screenedChars: readonly number[];
 }
 
-export async function inspectForInstructions(
-  text: string,
-  abortSignal?: AbortSignal,
-): Promise<InspectionResult> {
+type Finding = z.infer<typeof findingSchema> & { readonly costMicros: number };
+
+function partsOf(text: string): string[] {
+  const parts: string[] = [];
+  const step = PART_CHARS - PART_OVERLAP_CHARS;
+  for (let start = 0; parts.length < MAX_PARTS_PER_PIECE; start += step) {
+    parts.push(text.slice(start, start + PART_CHARS));
+    if (start + PART_CHARS >= text.length) break;
+  }
+  return parts;
+}
+
+function screenedLength(text: string): number {
+  const step = PART_CHARS - PART_OVERLAP_CHARS;
+  return Math.min(text.length, (MAX_PARTS_PER_PIECE - 1) * step + PART_CHARS);
+}
+
+async function screenPart(text: string, abortSignal?: AbortSignal): Promise<Finding> {
   const triage = getModel('triage');
   const result = await generateText({
     model: triage.model,
     instructions: INSPECTOR_INSTRUCTIONS,
-    prompt: `Text to screen:\n"""\n${text.slice(0, INSPECT_MAX_CHARS)}\n"""`,
+    prompt: `Text to screen:\n"""\n${text}\n"""`,
     output: Output.object({ schema: findingSchema }),
     abortSignal,
   });
-  const cost = costMicros('triage', result.usage, result.providerMetadata);
-  const finding = result.output;
-  const found = finding.containsInstructions && finding.risk !== 'none';
   return {
-    flagged: found && finding.risk === 'high',
-    aimedAtAgents: found && finding.risk === 'low',
-    summary: found ? finding.summary : '',
-    costMicros: cost,
+    ...result.output,
+    costMicros: costMicros('triage', result.usage, result.providerMetadata),
+  };
+}
+
+/**
+ * Screens each piece of external text (for a web page: what a reader sees, then what the markup
+ * hides). One high-risk part flags the whole read.
+ */
+export async function inspectForInstructions(
+  pieces: readonly string[],
+  abortSignal?: AbortSignal,
+): Promise<InspectionResult> {
+  const findings = await Promise.all(
+    pieces.flatMap((piece) =>
+      piece.trim() ? partsOf(piece).map((part) => screenPart(part, abortSignal)) : [],
+    ),
+  );
+  const found = findings.filter((f) => f.containsInstructions && f.risk !== 'none');
+  const high = found.find((f) => f.risk === 'high');
+  const low = found.find((f) => f.risk === 'low');
+  return {
+    flagged: Boolean(high),
+    aimedAtAgents: !high && Boolean(low),
+    summary: (high ?? low)?.summary ?? '',
+    costMicros: findings.reduce((sum, f) => sum + f.costMicros, 0),
+    screenedChars: pieces.map(screenedLength),
   };
 }
