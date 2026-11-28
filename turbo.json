@@ -1,6 +1,7 @@
 {
   "$schema": "https://turborepo.dev/schema.json",
   "globalEnv": ["NODE_ENV"],
+  "globalPassThroughEnv": ["BETTER_AUTH_URL", "HIKIUKE_URL", "HIKIUKE_TOKEN"],
   "tasks": {
     "build": {
       "dependsOn": ["^build"],

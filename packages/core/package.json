@@ -8,7 +8,11 @@
     "./actions": "./src/actions.ts",
     "./providers": "./src/providers.ts",
     "./availability": "./src/availability.ts",
-    "./constants": "./src/constants.ts"
+    "./constants": "./src/constants.ts",
+    "./queues": "./src/queues.ts",
+    "./policy": "./src/policy.ts",
+    "./receipts": "./src/receipts.ts",
+    "./redact": "./src/redact.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p ."

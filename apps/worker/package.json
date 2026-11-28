@@ -1,0 +1,26 @@
+{
+  "name": "@hikiuke/worker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch --env-file-if-exists=../../.env src/main.ts",
+    "start": "node --import tsx src/main.ts",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "@hikiuke/agent": "workspace:*",
+    "@hikiuke/core": "workspace:*",
+    "@hikiuke/db": "workspace:*",
+    "@hikiuke/integrations": "workspace:*",
+    "ai": "7.0.184",
+    "pg": "8.23.1",
+    "pg-boss": "12.40.0",
+    "tsx": "4.23.15"
+  },
+  "devDependencies": {
+    "@hikiuke/tsconfig": "workspace:*",
+    "@types/node": "24.19.4",
+    "@types/pg": "8.23.1"
+  }
+}

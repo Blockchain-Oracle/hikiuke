@@ -3,13 +3,14 @@
 import { eq } from 'drizzle-orm';
 import { db } from '../client.ts';
 import { agentControls, routines } from '../schema.ts';
+import { requestStopIn } from './stop.ts';
 
 export async function getControls(userId: string) {
   const [row] = await db.select().from(agentControls).where(eq(agentControls.userId, userId));
   return row ?? { userId, stopped: false, stoppedAt: null, reason: null };
 }
 
-/** Sets the flag and pauses every routine. Runs are aborted by the worker (S01). */
+/** Sets the flag, pauses every routine, and stops every active run (the worker aborts them). */
 export async function stopEverything(userId: string, reason: string) {
   return db.transaction(async (tx) => {
     const now = new Date();
@@ -25,7 +26,14 @@ export async function stopEverything(userId: string, reason: string) {
       .set({ status: 'paused', updatedAt: now })
       .where(eq(routines.userId, userId))
       .returning({ id: routines.id });
-    return { stoppedAt: now, routinesPaused: paused.length };
+    const runs = await requestStopIn(tx, userId, 'Stop everything');
+    return {
+      stoppedAt: now,
+      routinesPaused: paused.length,
+      runsStopped: runs.runIds.length,
+      runIds: runs.runIds,
+      approvalsCancelled: runs.approvalsCancelled,
+    };
   });
 }
 

@@ -16,7 +16,10 @@
     "db:generate": "pnpm --filter @hikiuke/db generate",
     "db:migrate": "pnpm --filter @hikiuke/db migrate",
     "prepare": "git config core.hooksPath .githooks || true",
-    "github:register": "tsx scripts/register-github-app.ts"
+    "github:register": "tsx scripts/register-github-app.ts",
+    "composio:webhook": "tsx --env-file-if-exists=.env scripts/composio-webhook.ts",
+    "trap-pack:emails": "tsx --env-file-if-exists=.env scripts/trap-pack/deliver-emails.ts",
+    "traces:pull": "tsx --env-file-if-exists=.env scripts/traces-pull.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.9",

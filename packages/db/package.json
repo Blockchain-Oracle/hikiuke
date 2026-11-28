@@ -6,7 +6,8 @@
   "exports": {
     "./client": "./src/client.ts",
     "./schema": "./src/schema.ts",
-    "./queries/*": "./src/queries/*.ts"
+    "./queries/*": "./src/queries/*.ts",
+    "./queue": "./src/queue.ts"
   },
   "scripts": {
     "generate": "drizzle-kit generate",
@@ -17,7 +18,8 @@
   "dependencies": {
     "@hikiuke/core": "workspace:*",
     "drizzle-orm": "0.45.4",
-    "pg": "8.23.1"
+    "pg": "8.23.1",
+    "pg-boss": "12.40.0"
   },
   "devDependencies": {
     "@hikiuke/tsconfig": "workspace:*",

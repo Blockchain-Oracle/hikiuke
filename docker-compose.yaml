@@ -1,5 +1,5 @@
 # Hikiuke: the whole stack on one machine.
-#   docker compose up -d            -> database, object storage and the web app
+#   docker compose up -d            -> database, object storage, the web app and the worker
 #   docker compose up -d db storage -> just the services, for `pnpm dev`
 # Every key is read from .env (copy .env.example). Nothing secret lives in this file.
 # Local host ports live in docker-compose.override.yaml, which `docker compose` merges automatically;
@@ -24,6 +24,10 @@ x-app-env: &app-env
   COMPOSIO_API_KEY: ${COMPOSIO_API_KEY:-}
   KEENABLE_API_KEY: ${KEENABLE_API_KEY:-}
   SOLARI_API_KEY: ${SOLARI_API_KEY:-}
+  # Signs Composio webhooks (Gmail new mail). Printed by `pnpm composio:webhook <public url>`.
+  COMPOSIO_WEBHOOK_SECRET: ${COMPOSIO_WEBHOOK_SECRET:-}
+  # Optional: force "anthropic" or "openrouter" when both keys are set.
+  MODEL_PROVIDER: ${MODEL_PROVIDER:-}
 
 services:
   db:
@@ -65,6 +69,18 @@ services:
     depends_on:
       db: { condition: service_healthy }
       storage: { condition: service_started }
+
+  # Runs the agents: picks up queued runs, asks for approvals, sends what you approved.
+  worker:
+    build:
+      context: .
+      dockerfile: apps/worker/Dockerfile
+    restart: unless-stopped
+    environment: *app-env
+    stop_grace_period: 30s
+    depends_on:
+      db: { condition: service_healthy }
+      web: { condition: service_started }
 
 volumes:
   pgdata:

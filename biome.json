@@ -14,6 +14,7 @@
       "!**/.turbo",
       "!**/.expo",
       "!**/drizzle",
+      "!traces",
       "!pnpm-lock.yaml",
       "!pnpm-workspace.yaml",
       "!apps/web/components/ui",

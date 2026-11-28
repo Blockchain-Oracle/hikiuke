@@ -5,6 +5,7 @@
 
 import type { ActionKind, ApprovalStatus, AuthorityLevel } from '@hikiuke/core/actions';
 import type { AccountProvider, ConnectionStatus } from '@hikiuke/core/providers';
+import type { ReceiptPreview } from '@hikiuke/core/receipts';
 import type { RunEventKind, RunSource, RunStatus } from '@hikiuke/core/runs';
 import {
   bigint,
@@ -56,7 +57,7 @@ export const connections = pgTable(
 );
 
 export type RoutineTrigger =
-  | { kind: 'email'; query?: string }
+  | { kind: 'email'; query?: string; connectionId?: string; composioTriggerId?: string }
   | { kind: 'schedule'; cron: string }
   | { kind: 'once'; at: string }
   | { kind: 'drive_folder'; folderId: string; folderName: string }
@@ -100,6 +101,10 @@ export const runs = pgTable(
     lastSeq: integer('last_seq').notNull().default(0),
     costMicros: bigint('cost_micros', { mode: 'number' }).notNull().default(0),
     stopReason: text('stop_reason'),
+    /** The agent's closing words: what it did and where the result is. */
+    summary: text('summary'),
+    /** Model steps taken so far, against RUN_STEP_BUDGET. */
+    stepCount: integer('step_count').notNull().default(0),
     startedAt: timestamp('started_at', { withTimezone: true }),
     endedAt: timestamp('ended_at', { withTimezone: true }),
     createdAt: createdAt(),
@@ -136,19 +141,23 @@ export const approvals = pgTable(
       .references(() => runs.id, { onDelete: 'cascade' }),
     userId: ownerId(),
     toolCallId: text('tool_call_id').notNull(),
+    /** The AI SDK's approval id, needed to answer the request when the run continues. */
+    sdkApprovalId: text('sdk_approval_id'),
     toolName: text('tool_name').notNull(),
     actionKind: text('action_kind').$type<ActionKind>().notNull(),
     input: jsonb('input').$type<Record<string, unknown>>().notNull(),
     /** Canonical hash of the exact values; execution refuses if anything changed. */
     actionHash: text('action_hash').notNull(),
     /** The Read-back Receipt as the user sees it. */
-    preview: jsonb('preview').$type<Record<string, unknown>>().notNull(),
+    preview: jsonb('preview').$type<ReceiptPreview & { askReason?: string }>().notNull(),
     /** "Because you said…": the words or rule this action traces back to. */
     basis: text('basis').notNull(),
     status: text('status').$type<ApprovalStatus>().notNull().default('pending'),
     expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
     decidedAt: timestamp('decided_at', { withTimezone: true }),
     decidedOn: text('decided_on'),
+    /** Set once the decision has been handed back to the model; a decision is delivered once. */
+    deliveredAt: timestamp('delivered_at', { withTimezone: true }),
     outcome: jsonb('outcome').$type<Record<string, unknown>>(),
     createdAt: createdAt(),
   },
@@ -167,10 +176,12 @@ export const questions = pgTable(
       .notNull()
       .references(() => runs.id, { onDelete: 'cascade' }),
     userId: ownerId(),
+    toolCallId: text('tool_call_id').notNull(),
     prompt: text('prompt').notNull(),
     answer: text('answer'),
     status: text('status').$type<'open' | 'answered' | 'expired'>().notNull().default('open'),
     answeredAt: timestamp('answered_at', { withTimezone: true }),
+    deliveredAt: timestamp('delivered_at', { withTimezone: true }),
     createdAt: createdAt(),
   },
   (t) => [index('questions_user_status_idx').on(t.userId, t.status)],

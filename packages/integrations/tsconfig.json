@@ -1,0 +1,4 @@
+{
+  "extends": "@hikiuke/tsconfig/node.json",
+  "include": ["src"]
+}
