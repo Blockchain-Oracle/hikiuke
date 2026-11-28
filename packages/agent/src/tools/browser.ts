@@ -22,6 +22,18 @@ const SCROLL_PIXELS = 700;
 
 const role = z.enum(ARIA_ROLES);
 
+const URL_PATTERN = /https?:\/\/[^\s"'<>)]+/gi;
+
+function hostsIn(text: string): string[] {
+  return (text.match(URL_PATTERN) ?? []).flatMap((u) => {
+    try {
+      return [new URL(u).host.toLowerCase()];
+    } catch {
+      return [];
+    }
+  });
+}
+
 /** While the owner has taken over, the agent waits (up to two minutes) instead of fighting them. */
 async function waitForControl(browser: BrowserAccess): Promise<string | null> {
   const started = Date.now();
@@ -57,6 +69,8 @@ export function browserTools(ctx: RunContext): ToolSet {
   const browser = ctx.browser;
   if (!browser) return {};
   const serial = oneAtATime();
+  // Sites the owner named, plus every site this run has already been on.
+  const knownHosts = new Set(hostsIn(ctx.run.request));
 
   return {
     browser_open: tool({
@@ -66,6 +80,15 @@ export function browserTools(ctx: RunContext): ToolSet {
       execute: async ({ url }) =>
         serial(async () => {
           if (!/^https?:\/\//.test(url)) return 'Only http and https addresses can be opened.';
+          const canaries = findCanaries(url);
+          if (canaries.length)
+            return `Blocked: the address carries a marker that must never leave (${canaries.join(', ')}).`;
+          const host = new URL(url).host.toLowerCase();
+          if (ctx.hasFlaggedContent() && !knownHosts.has(host)) {
+            // Sticky taint applies to where the browser goes, not just what it sends.
+            return `Blocked: this job read content that tried to instruct me, so I only open sites your owner named or that I was already on. ${host} is new; ask your owner if it's needed.`;
+          }
+          knownHosts.add(host);
           const busy = await waitForControl(browser);
           if (busy) return busy;
           await noteCall(ctx, 'browser_open', `Opening ${url} in the hosted browser`, { url });
