@@ -4,6 +4,7 @@
  * released when the run ends or is stopped.
  */
 
+import type { NavigationCheck } from '@hikiuke/agent/context';
 import { appendEvents } from '@hikiuke/db/queries/events';
 import { markResourceReleased, recordResource } from '@hikiuke/db/queries/resources';
 import {
@@ -25,6 +26,16 @@ const SCREENCAST = {
 /** At most 4 frames a second reach watchers; slow phones get only the newest frame. */
 const MIN_FRAME_INTERVAL_MS = 250;
 const STEP_FRAME_QUALITY = 60;
+/** Only page loads are paused for the guard; images, scripts and styles pass untouched. */
+const NAVIGATION_PATTERNS = [
+  { urlPattern: '*', resourceType: 'Document', requestStage: 'Request' },
+] as const;
+
+interface PausedRequest {
+  readonly requestId: string;
+  readonly frameId: string;
+  readonly request: { readonly url: string };
+}
 
 export type Controller = 'agent' | 'owner';
 
@@ -47,11 +58,14 @@ interface Entry {
   lastSentAt: number;
   seq: number;
   readonly watchers: Set<Watcher>;
+  guarded: boolean;
+  blocked: string | null;
 }
 
 class BrowserSessions {
   private readonly entries = new Map<string, Entry>();
   private readonly opening = new Map<string, Promise<Entry>>();
+  private readonly guards = new Map<string, NavigationCheck>();
 
   available(): boolean {
     return isSolariConfigured();
@@ -92,13 +106,66 @@ class BrowserSessions {
       lastSentAt: 0,
       seq: 0,
       watchers: new Set(),
+      guarded: false,
+      blocked: null,
     };
     this.entries.set(runId, entry);
     await appendEvents({ id: runId, userId }, [
       { kind: 'session', payload: { status: 'opened', text: 'Opened a hosted browser (Solari)' } },
     ]);
     await this.startScreencast(entry);
+    await this.startGuard(entry);
     return entry;
+  }
+
+  /** The run's check for page loads. Applies now if the browser is open, else when it opens. */
+  guard(runId: string, check: NavigationCheck): void {
+    this.guards.set(runId, check);
+    const entry = this.entries.get(runId);
+    if (entry) void this.startGuard(entry);
+  }
+
+  takeBlocked(runId: string): string | null {
+    const entry = this.entries.get(runId);
+    if (!entry?.blocked) return null;
+    const blocked = entry.blocked;
+    entry.blocked = null;
+    return blocked;
+  }
+
+  /**
+   * Pauses every page load (main page and frames) until the run's check allows it, so a click,
+   * redirect, form post or script can't take the browser where the agent may not go. While the
+   * owner has taken over, their own navigation isn't checked.
+   */
+  private async startGuard(entry: Entry) {
+    if (entry.guarded || !entry.cdp || !this.guards.has(entry.runId)) return;
+    entry.guarded = true;
+    const cdp = entry.cdp;
+    const tree = (await cdp.send('Page.getFrameTree')) as { frameTree: { frame: { id: string } } };
+    const mainFrameId = tree.frameTree.frame.id;
+    cdp.on('Fetch.requestPaused', (paused: PausedRequest) => {
+      const check = this.guards.get(entry.runId);
+      const refusal =
+        entry.controller === 'owner' || !check
+          ? null
+          : check(paused.request.url, paused.frameId === mainFrameId);
+      if (!refusal) {
+        void cdp.send('Fetch.continueRequest', { requestId: paused.requestId }).catch(() => {});
+        return;
+      }
+      entry.blocked = refusal;
+      void cdp
+        .send('Fetch.failRequest', { requestId: paused.requestId, errorReason: 'BlockedByClient' })
+        .catch(() => {});
+      void appendEvents({ id: entry.runId, userId: entry.userId }, [
+        {
+          kind: 'session',
+          payload: { status: 'blocked', text: `Stopped a page load. ${refusal}` },
+        },
+      ]).catch(() => {});
+    });
+    await cdp.send('Fetch.enable', { patterns: [...NAVIGATION_PATTERNS] });
   }
 
   private async startScreencast(entry: Entry) {
@@ -189,6 +256,7 @@ class BrowserSessions {
 
   async release(runId: string): Promise<void> {
     const entry = this.entries.get(runId);
+    this.guards.delete(runId);
     if (!entry) return;
     this.entries.delete(runId);
     for (const watcher of entry.watchers) entry.watchers.delete(watcher);

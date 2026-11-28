@@ -13,7 +13,7 @@ import { ARIA_ROLES, isCommittingTarget, isSecretField } from '../browser-guards
 import { describePage, fieldAttributes, locate } from '../browser-page.ts';
 import type { BrowserAccess, RunContext } from '../context.ts';
 import { findCanaries } from '../untrusted.ts';
-import { refuseSite } from './site-guard.ts';
+import { refuseCanary, refuseSite } from './site-guard.ts';
 import { noteCall, seeUntrusted } from './steps.ts';
 
 const NAVIGATION_TIMEOUT_MS = 30_000;
@@ -43,7 +43,9 @@ async function readPage(ctx: RunContext, browser: BrowserAccess, note: string): 
   const visible = await describePage(page);
   const markup = await page.content().catch(() => null);
   const hidden = markup ? hiddenPageText(markup, visible) : null;
-  return seeUntrusted(ctx, `web page ${page.url()}`, visible, hidden);
+  const read = await seeUntrusted(ctx, `web page ${page.url()}`, visible, hidden);
+  const blocked = browser.takeBlockedNavigation();
+  return blocked ? `${read}\n[Hikiuke: a page load was stopped. ${blocked}]` : read;
 }
 
 /**
@@ -63,6 +65,11 @@ export function browserTools(ctx: RunContext): ToolSet {
   const browser = ctx.browser;
   if (!browser) return {};
   const serial = oneAtATime();
+  // Every page load is checked, not just browser_open: a click, redirect or script can go anywhere.
+  browser.guardNavigation((url, mainFrame) => {
+    if (!/^https?:\/\//i.test(url)) return null;
+    return mainFrame ? refuseSite(ctx, url) : refuseCanary(url);
+  });
 
   return {
     browser_open: tool({

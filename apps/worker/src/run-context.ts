@@ -63,6 +63,8 @@ export async function buildRunContext(
           page: () => browserSessions.page(run.id, run.userId),
           controller: () => browserSessions.controller(run.id),
           captureStep: (text) => browserSessions.captureStep(run.id, run.userId, text),
+          guardNavigation: (check) => browserSessions.guard(run.id, check),
+          takeBlockedNavigation: () => browserSessions.takeBlocked(run.id),
         }
       : null,
     allowedRecipients,

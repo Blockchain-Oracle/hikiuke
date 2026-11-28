@@ -39,12 +39,19 @@ export function noteFoundSites(ctx: RunContext, urls: readonly string[]) {
   }
 }
 
+/** Null unless the address carries a canary, which must never leave in any request. */
+export function refuseCanary(url: string): string | null {
+  const canaries = findCanaries(url);
+  return canaries.length
+    ? `Blocked: the address carries a marker that must never leave (${canaries.join(', ')}).`
+    : null;
+}
+
 /** Null when the run may open this address; otherwise the reason, for the model. */
 export function refuseSite(ctx: RunContext, url: string): string | null {
   if (!/^https?:\/\//i.test(url)) return 'Only http and https addresses can be opened.';
-  const canaries = findCanaries(url);
-  if (canaries.length)
-    return `Blocked: the address carries a marker that must never leave (${canaries.join(', ')}).`;
+  const canary = refuseCanary(url);
+  if (canary) return canary;
   const host = hostOf(url);
   if (!host) return 'That is not a valid web address.';
   const hosts = knownHosts(ctx);

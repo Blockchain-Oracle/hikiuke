@@ -35,7 +35,16 @@ export interface BrowserAccess {
   controller(): 'agent' | 'owner';
   /** Saves a frame of the page for Replay and records the step with it. */
   captureStep(text: string): Promise<void>;
+  /**
+   * Checks every page load in the browser before it leaves (clicks, redirects, form posts, script
+   * navigations): return a reason to block it, or null to let it through.
+   */
+  guardNavigation(check: NavigationCheck): void;
+  /** The last page load the guard blocked since the agent last asked, if any. */
+  takeBlockedNavigation(): string | null;
 }
+
+export type NavigationCheck = (url: string, mainFrame: boolean) => string | null;
 
 export interface RunContext {
   readonly run: {

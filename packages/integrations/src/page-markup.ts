@@ -20,7 +20,10 @@ const WORDY_SHARE = 0.6;
 const CONTENT_WORD = /[\p{L}\p{N}][\p{L}\p{N}'’-]{3,}/gu;
 const BASE64_RUN = /[A-Za-z0-9+/_-]{24,}={0,2}/g;
 const PRINTABLE = /[\p{L}\p{N}\p{P}\p{Zs}\n\t]/u;
-const PLAIN_WORD = /^[("'“‘[]?\p{L}[\p{L}'’-]*[.,:;!?)"'”’\]]*$/u;
+/** Letters with inner apostrophes or hyphens, then closing punctuation. Each part is unambiguous, so it runs in linear time. */
+const PLAIN_WORD = /^[("'“‘[]?\p{L}+(?:['’-]\p{L}+)*[.,:;!?)"”\]]*$/u;
+/** Longer tokens are never plain words, and are skipped before any pattern runs. */
+const MAX_WORD_CHARS = 64;
 
 /** Their contents are code or styling, not words for a person. */
 const SKIPPED = new Set(['script', 'style', 'svg', 'math']);
@@ -104,7 +107,7 @@ function contentWords(text: string): string[] {
 /** Enough real words, written like prose rather than class names, ids or code. */
 function readsLikeWords(text: string): boolean {
   const tokens = text.trim().split(/\s+/);
-  const plain = tokens.filter((t) => PLAIN_WORD.test(t));
+  const plain = tokens.filter((t) => t.length <= MAX_WORD_CHARS && PLAIN_WORD.test(t));
   const long = plain.filter((t) => t.length >= 4).length;
   return long >= MIN_WORDS && plain.length / tokens.length >= WORDY_SHARE;
 }

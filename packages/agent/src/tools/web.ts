@@ -43,8 +43,9 @@ export function webTools(ctx: RunContext) {
         await noteCall(ctx, 'read_page', `Reading ${url}`, { url });
         const [page, markup] = await Promise.all([readPage(url), fetchPublicHtml(url, ctx.signal)]);
         if (page.error) {
+          // The reader's error can echo the site, so the model gets a fixed message, not its text.
           await noteResult(ctx, 'read_page', `Couldn't read ${url}: ${page.error}`);
-          return `Could not read the page: ${page.error}`;
+          return 'Could not read that page. Try another source.';
         }
         const visible = `# ${page.title}\n\n${page.content}`;
         const hidden = markup ? hiddenPageText(markup, visible) : null;

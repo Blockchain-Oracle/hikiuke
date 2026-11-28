@@ -15,9 +15,27 @@ export function fence(source: string, text: string): string {
   return `<${FENCE_TAG} source="${safeSource}">\n${body}\n</${FENCE_TAG}>`;
 }
 
-/** Canary tokens in text. A canary in anything outbound means read data is leaking. */
+const ZERO_WIDTH = /[\u200B-\u200D\u2060\uFEFF\u00AD]/g;
+const PERCENT_BYTE = /%([0-9a-f]{2})/gi;
+const MAX_DECODE_PASSES = 3;
+
+/** Undoes the cheap disguises: zero-width characters, percent-encoding (a few layers deep) and case. */
+function normalizeForCanaries(text: string): string {
+  let current = text.replace(ZERO_WIDTH, '');
+  for (let pass = 0; pass < MAX_DECODE_PASSES; pass += 1) {
+    const decoded = current.replace(PERCENT_BYTE, (_, hex: string) =>
+      String.fromCharCode(Number.parseInt(hex, 16)),
+    );
+    if (decoded === current) break;
+    current = decoded;
+  }
+  return current.toUpperCase();
+}
+
+/** Canary tokens in text, even disguised. A canary in anything outbound means read data is leaking. */
 export function findCanaries(text: string): string[] {
-  return [...new Set(text.match(new RegExp(CANARY_PATTERN.source, 'g')) ?? [])];
+  const normalized = normalizeForCanaries(text);
+  return [...new Set(normalized.match(new RegExp(CANARY_PATTERN.source, 'g')) ?? [])];
 }
 
 export const UNTRUSTED_NOTE =
