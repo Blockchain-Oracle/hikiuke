@@ -42,9 +42,11 @@ export function useStopControls() {
     onSuccess: (result) => {
       toast.success('Resumed', {
         description:
-          result.routinesResumed > 0
-            ? `${result.routinesResumed} routines are watching again. Stopped runs stay stopped.`
-            : 'Your agent can start work again.',
+          result.routinesResumed === 1
+            ? '1 routine is watching again. Stopped runs stay stopped.'
+            : result.routinesResumed > 1
+              ? `${result.routinesResumed} routines are watching again. Stopped runs stay stopped.`
+              : 'Your agent can start work again.',
       });
     },
     onError: (error) => toast.error("Couldn't resume", { description: error.message }),

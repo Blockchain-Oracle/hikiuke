@@ -97,17 +97,25 @@ function describe(event: RunEventView, summary: string | null): Row | null {
     case 'saw': {
       const source = String(event.payload.source ?? 'content');
       const flagged = Boolean(event.payload.flagged);
-      return flagged
-        ? {
-            icon: ShieldAlert,
-            text: `Screened the ${source}: it contains instructions for an assistant`,
-            tone: 'needs-you',
-          }
-        : {
-            icon: Eye,
-            text: `Screened the ${source} for hidden instructions: none`,
-            tone: 'muted',
-          };
+      if (flagged) {
+        return {
+          icon: ShieldAlert,
+          text: `Screened the ${source}: it contains instructions for an assistant`,
+          tone: 'needs-you',
+        };
+      }
+      if (event.payload.aimedAtAgents) {
+        return {
+          icon: Eye,
+          text: `Screened the ${source}: a harmless note for AI tools (${String(event.payload.note ?? '')}), used as information only`,
+          tone: 'muted',
+        };
+      }
+      return {
+        icon: Eye,
+        text: `Screened the ${source} for hidden instructions: none`,
+        tone: 'muted',
+      };
     }
     case 'flag':
       return { icon: ShieldAlert, text, tone: 'needs-you' };
