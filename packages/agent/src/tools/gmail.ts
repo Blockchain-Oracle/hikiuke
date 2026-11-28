@@ -22,6 +22,9 @@ function renderMessage(m: MailMessage): string {
       : null,
     '',
     m.text || m.preview,
+    m.htmlOnlyText
+      ? `\n[Text that appears only in this email's HTML version, which a reader may not see:]\n${m.htmlOnlyText}`
+      : null,
   ];
   return lines.filter((l) => l !== null).join('\n');
 }

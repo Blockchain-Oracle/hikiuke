@@ -7,6 +7,9 @@
 import { composio, runTool, type ToolTarget } from './composio.ts';
 
 const SEARCH_MAX_RESULTS = 10;
+/** Text this long that only the HTML version carries is worth showing to the screen. */
+const HTML_ONLY_MIN_CHARS = 24;
+const HTML_ONLY_MAX_CHARS = 4_000;
 const MESSAGE_TEXT_MAX_CHARS = 12_000;
 const ADDRESS_PATTERN = /[A-Z0-9._%+'-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
 
@@ -35,6 +38,11 @@ export interface MailMessage extends MailSummary {
   readonly fromAddress: string | null;
   readonly text: string;
   readonly attachments: readonly MailAttachment[];
+  /**
+   * Text present in the HTML version but not in the plain text one: often harmless formatting,
+   * sometimes white-on-white or hidden text aimed at an assistant. Always screened.
+   */
+  readonly htmlOnlyText: string | null;
 }
 
 export interface MailThread {
@@ -62,8 +70,15 @@ interface RawMessage {
   labelIds?: string[];
   preview?: { body?: string; subject?: string };
   attachmentList?: Array<{ attachmentId?: string; filename?: string; mimeType?: string } | null>;
-  payload?: { headers?: RawHeader[] };
+  payload?: RawPart;
   display_url?: string;
+}
+
+interface RawPart {
+  mimeType?: string;
+  headers?: RawHeader[];
+  body?: { data?: string; size?: number };
+  parts?: RawPart[];
 }
 
 const HTML_ENTITIES: Record<string, string> = {
@@ -81,6 +96,7 @@ const HTML_ENTITIES: Record<string, string> = {
  */
 export function toPlainText(text: string): string {
   return text
+    .replace(/<(style|script|head)[\s\S]*?<\/\1>/gi, '')
     .replace(/<br\s*\/?>/gi, '\n')
     .replace(/<\/(p|div|li|tr|h[1-6])>/gi, '\n')
     .replace(/<[^>]+>/g, '')
@@ -114,6 +130,31 @@ function toSummary(raw: RawMessage): MailSummary {
   };
 }
 
+function findPart(part: RawPart | undefined, mimeType: string): RawPart | null {
+  if (!part) return null;
+  if (part.mimeType === mimeType && part.body?.data) return part;
+  for (const child of part.parts ?? []) {
+    const found = findPart(child, mimeType);
+    if (found) return found;
+  }
+  return null;
+}
+
+function decodePart(part: RawPart | null): string {
+  return part?.body?.data ? Buffer.from(part.body.data, 'base64url').toString('utf8') : '';
+}
+
+const WORD = /[\p{L}\p{N}@._-]+/gu;
+
+/** Words of the HTML version, in order, that the plain version never contains. */
+function htmlOnlyText(plain: string, html: string): string | null {
+  if (!html) return null;
+  const known = new Set(plain.toLowerCase().match(WORD) ?? []);
+  const extra = (toPlainText(html).match(WORD) ?? []).filter((w) => !known.has(w.toLowerCase()));
+  const text = extra.join(' ');
+  return text.length >= HTML_ONLY_MIN_CHARS ? text.slice(0, HTML_ONLY_MAX_CHARS) : null;
+}
+
 function toMessage(raw: RawMessage): MailMessage {
   const attachments = (raw.attachmentList ?? [])
     .filter((a): a is NonNullable<typeof a> => Boolean(a?.attachmentId))
@@ -129,6 +170,10 @@ function toMessage(raw: RawMessage): MailMessage {
     ccAddresses: parseAddresses(header(raw, 'Cc')),
     text: toPlainText(raw.messageText ?? '').slice(0, MESSAGE_TEXT_MAX_CHARS),
     attachments,
+    htmlOnlyText: htmlOnlyText(
+      raw.messageText ?? '',
+      decodePart(findPart(raw.payload, 'text/html')),
+    ),
   };
 }
 

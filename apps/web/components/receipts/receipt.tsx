@@ -122,11 +122,30 @@ export function Receipt({
     mutationFn: (decision: 'approve' | 'decline') =>
       api.decide(approval.id, decision, approval.actionHash),
     onSuccess: (_, decision) => {
-      if (decision === 'approve')
+      if (decision === 'approve') {
+        // The card may leave the screen (Needs you moves it to Handled), so Undo lives on the toast
+        // too and calls the API directly rather than through this component.
         toast.success('Approved', {
           description: 'It goes out in 20 seconds. You can undo until then.',
+          duration: SEND_UNDO_WINDOW_MS,
+          action: {
+            label: 'Undo',
+            onClick: () => {
+              api
+                .undoDecision(approval.id)
+                .then(() =>
+                  toast('Undone', { description: 'It is waiting for your decision again.' }),
+                )
+                .catch((error: Error) =>
+                  toast.error('Too late to undo', { description: error.message }),
+                )
+                .finally(refresh);
+            },
+          },
         });
-      else toast('Declined', { description: 'Nothing was sent. The job carries on without it.' });
+      } else {
+        toast('Declined', { description: 'Nothing was sent. The job carries on without it.' });
+      }
     },
     onError,
     onSettled: refresh,
