@@ -13,6 +13,7 @@ import type { ActionKind } from '@hikiuke/core/actions';
 import { RUN_STEP_BUDGET, SEND_UNDO_WINDOW_MS } from '@hikiuke/core/constants';
 import { QUEUES } from '@hikiuke/core/queues';
 import { receiptHeadline } from '@hikiuke/core/receipts';
+import { ROUTINE_TEMPLATE_INFO } from '@hikiuke/core/routines';
 import type { RunStatus } from '@hikiuke/core/runs';
 import {
   insertApproval,
@@ -285,6 +286,21 @@ export async function advanceRun(
 
   if (result.finalStep.finishReason === 'stop' && result.finalStep.toolCalls.length === 0) {
     await finishSucceeded(run, result.text.trim() || 'Done.');
+    if (ctx.run.routineName === ROUTINE_TEMPLATE_INFO.daily_digest.name) {
+      await notify({
+        userId: run.userId,
+        kind: 'digest',
+        tag: `digest-${run.id}`,
+        title: 'Your daily digest is ready',
+        body: (
+          result.text
+            .trim()
+            .split('\n')
+            .find((line) => line.trim()) ?? 'Open it to see what needs you today.'
+        ).slice(0, 160),
+        url: `/runs/${run.id}`,
+      });
+    }
     return;
   }
   await enqueueAdvance(deps.boss, run.id);
