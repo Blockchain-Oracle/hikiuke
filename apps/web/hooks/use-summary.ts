@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useUser } from '@/components/shell/user-context';
 import { api } from '@/lib/web-api';
 
-/** Header pulse pill and Needs you badge. Live events will refresh it (S01); until then, focus does. */
+/** Header pulse pill and Needs you badge. Live events refresh it; focus is the fallback. */
 export function useSummary() {
   const user = useUser();
   return useQuery({

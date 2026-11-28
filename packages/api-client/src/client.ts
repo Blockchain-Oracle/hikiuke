@@ -3,7 +3,19 @@
  * (same origin); the phone and desktop apps pass a base URL and a bearer token.
  */
 
-import type { ResumeResult, StopResult, Summary } from './types.ts';
+import type {
+  ApprovalView,
+  ConnectionView,
+  Decision,
+  HandOverResult,
+  NeedsYou,
+  QuestionView,
+  ResumeResult,
+  RunDetail,
+  RunListItem,
+  StopResult,
+  Summary,
+} from './types.ts';
 
 export interface ApiConfig {
   /** Empty string on the web (same origin). */
@@ -53,6 +65,53 @@ export function createApi(config: ApiConfig) {
     resumeEverything: () => post<ResumeResult>('/api/v1/controls/resume'),
     setTimezone: (timezone: string) =>
       post<{ timezone: string }>('/api/v1/me/timezone', { timezone }),
+
+    handOver: (requestText: string) =>
+      post<HandOverResult>('/api/v1/runs', { request: requestText }),
+    runs: () => request<{ runs: RunListItem[] }>(config, '/api/v1/runs'),
+    run: (runId: string) => request<RunDetail>(config, `/api/v1/runs/${runId}`),
+    stopRun: (runId: string) =>
+      post<{ runsStopped: number; approvalsCancelled: number }>(`/api/v1/runs/${runId}/stop`),
+
+    needsYou: () => request<NeedsYou>(config, '/api/v1/needs-you'),
+    decide: (approvalId: string, decision: Decision, actionHash: string, reason?: string) =>
+      post<{ approval: ApprovalView }>(`/api/v1/approvals/${approvalId}/decide`, {
+        decision,
+        actionHash,
+        reason,
+      }),
+    undoDecision: (approvalId: string) =>
+      post<{ approval: ApprovalView }>(`/api/v1/approvals/${approvalId}/undo`),
+    editApproval: (approvalId: string, body: string) =>
+      request<{ approval: ApprovalView }>(config, `/api/v1/approvals/${approvalId}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ body }),
+      }),
+    answer: (questionId: string, answer: string) =>
+      post<{ question: QuestionView }>(`/api/v1/questions/${questionId}/answer`, { answer }),
+    dismissNotice: (noticeId: string) => post<{ ok: true }>(`/api/v1/notices/${noticeId}/dismiss`),
+
+    connections: () => request<{ connections: ConnectionView[] }>(config, '/api/v1/connections'),
+    connect: (provider: string) =>
+      post<{ redirectUrl: string }>(`/api/v1/connections/connect/${provider}`),
+    disconnect: (connectionId: string) =>
+      request<{ ok: true }>(config, `/api/v1/connections/${connectionId}`, { method: 'DELETE' }),
+    inboxRoutine: () =>
+      request<{ enabled: boolean; exists: boolean }>(config, '/api/v1/routines/inbox'),
+    setInboxRoutine: (enabled: boolean) =>
+      post<{ enabled: boolean; delivery?: 'webhook' | 'poll'; fallbackReason?: string | null }>(
+        '/api/v1/routines/inbox',
+        { enabled },
+      ),
+    allowedRecipients: () =>
+      request<{ addresses: string[] }>(config, '/api/v1/settings/recipients'),
+    addAllowedRecipient: (address: string) =>
+      post<{ addresses: string[] }>('/api/v1/settings/recipients', { address }),
+    removeAllowedRecipient: (address: string) =>
+      request<{ addresses: string[] }>(config, '/api/v1/settings/recipients', {
+        method: 'DELETE',
+        body: JSON.stringify({ address }),
+      }),
   };
 }
 

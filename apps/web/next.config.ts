@@ -15,7 +15,16 @@ const nextConfig: NextConfig = {
   output: 'standalone',
   outputFileTracingRoot: workspaceRoot,
   turbopack: { root: workspaceRoot },
-  transpilePackages: ['@hikiuke/api-client', '@hikiuke/core', '@hikiuke/db', '@hikiuke/tokens'],
+  transpilePackages: [
+    '@hikiuke/agent',
+    '@hikiuke/api-client',
+    '@hikiuke/core',
+    '@hikiuke/db',
+    '@hikiuke/integrations',
+    '@hikiuke/tokens',
+  ],
+  // Node-only libraries the server loads at runtime rather than bundling.
+  serverExternalPackages: ['pg-boss', '@composio/core'],
   typedRoutes: true,
 };
 

@@ -6,6 +6,7 @@ import { cookies } from 'next/headers';
 import type { ReactNode } from 'react';
 import { AppHeader } from '@/components/shell/app-header';
 import { AppSidebar } from '@/components/shell/app-sidebar';
+import { LiveEvents } from '@/components/shell/live-events';
 import { OfflineBanner } from '@/components/shell/offline-banner';
 import { StoppedBanner } from '@/components/shell/stopped-banner';
 import { TimezoneSync } from '@/components/shell/timezone-sync';
@@ -48,6 +49,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         </SidebarProvider>
       </HydrationBoundary>
       <TimezoneSync savedTimezone={settings?.timezone ?? null} />
+      <LiveEvents />
     </UserProvider>
   );
 }

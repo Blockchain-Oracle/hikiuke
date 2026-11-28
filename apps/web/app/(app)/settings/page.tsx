@@ -2,6 +2,7 @@ import { getSettings } from '@hikiuke/db/queries/settings';
 import type { Metadata } from 'next';
 import { PageBody, PageHeader } from '@/components/page/page-header';
 import { AppearanceSetting } from '@/components/settings/appearance-setting';
+import { RecipientsSetting } from '@/components/settings/recipients-setting';
 import { SessionsSetting } from '@/components/settings/sessions-setting';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { requireSession } from '@/lib/session';
@@ -35,7 +36,10 @@ export default async function SettingsPage() {
 
   return (
     <PageBody>
-      <PageHeader title="Settings" description="Your account and how Hikiuke looks." />
+      <PageHeader
+        title="Settings"
+        description="Your account, what your agent may do, and how Hikiuke looks."
+      />
       <div className="divide-y divide-border rounded-xl border border-border bg-card">
         <Row label="Account" hint="From the account you signed in with.">
           <div className="flex items-center gap-3">
@@ -60,6 +64,20 @@ export default async function SettingsPage() {
         <Row label="Sessions" hint="Sign out on every device, including phones.">
           <SessionsSetting />
         </Row>
+      </div>
+      <h2 className="mt-10 mb-3 font-mono text-[11px] uppercase tracking-[0.08em] text-text-3">
+        What your agent may do
+      </h2>
+      <div className="divide-y divide-border rounded-xl border border-border bg-card">
+        <Row
+          label="Sending email"
+          hint="Your agent asks you before every email it sends. Doing it alone arrives with routines."
+        >
+          <span className="rounded-full bg-needs-you/12 px-2.5 py-1 text-[12px] font-medium text-needs-you">
+            Ask me first
+          </span>
+        </Row>
+        <RecipientsSetting />
       </div>
     </PageBody>
   );

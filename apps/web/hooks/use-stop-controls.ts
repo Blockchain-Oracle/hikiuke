@@ -21,8 +21,16 @@ export function useStopControls() {
           : result.routinesPaused === 1
             ? '1 routine paused.'
             : `${result.routinesPaused} routines paused.`;
+      const runs =
+        result.runsStopped === 0
+          ? 'Nothing was running.'
+          : `${result.runsStopped} ${result.runsStopped === 1 ? 'run' : 'runs'} stopped.`;
+      const cancelled =
+        result.approvalsCancelled > 0
+          ? ` ${result.approvalsCancelled} waiting ${result.approvalsCancelled === 1 ? 'decision' : 'decisions'} cancelled.`
+          : '';
       toast.success('Everything is stopped', {
-        description: `Nothing new will start. ${routines}`,
+        description: `${runs}${cancelled} ${routines} Nothing is pending.`,
       });
     },
     onError: (error) => toast.error("Couldn't stop everything", { description: error.message }),

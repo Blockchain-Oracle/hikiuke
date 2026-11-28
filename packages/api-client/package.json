@@ -13,5 +13,8 @@
   },
   "devDependencies": {
     "@hikiuke/tsconfig": "workspace:*"
+  },
+  "dependencies": {
+    "@hikiuke/core": "workspace:*"
   }
 }

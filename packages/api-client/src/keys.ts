@@ -9,4 +9,7 @@ export const queryKeys = {
   runs: (userId: string) => [userId, 'runs'] as const,
   run: (userId: string, runId: string) => [userId, 'run', runId] as const,
   needsYou: (userId: string) => [userId, 'needs-you'] as const,
+  connections: (userId: string) => [userId, 'connections'] as const,
+  recipients: (userId: string) => [userId, 'recipients'] as const,
+  inboxRoutine: (userId: string) => [userId, 'routines', 'inbox'] as const,
 };
