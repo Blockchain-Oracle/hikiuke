@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { PageBody, PageHeader } from '@/components/page/page-header';
 import { AlertsSetting } from '@/components/settings/alerts-setting';
 import { AppearanceSetting } from '@/components/settings/appearance-setting';
+import { AuthoritySetting } from '@/components/settings/authority-setting';
 import { RecipientsSetting } from '@/components/settings/recipients-setting';
 import { SessionsSetting } from '@/components/settings/sessions-setting';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -80,11 +81,28 @@ export default async function SettingsPage() {
       <div className="divide-y divide-border rounded-xl border border-border bg-card">
         <Row
           label="Sending email"
-          hint="Your agent asks you before every email it sends. Doing it alone arrives with routines."
+          hint="Alone means it replies without asking, but only to people you've written to before. Anyone new always asks."
         >
-          <span className="rounded-full bg-needs-you/12 px-2.5 py-1 text-[12px] font-medium text-needs-you">
-            Ask me first
-          </span>
+          <AuthoritySetting
+            kind="send_email"
+            choices={[
+              { level: 'ask', label: 'Ask me first' },
+              { level: 'known', label: 'Alone for people I know' },
+              { level: 'never', label: 'Never' },
+            ]}
+          />
+        </Row>
+        <Row
+          label="Changing your calendar"
+          hint="Adding or moving events, and whether guests get an email."
+        >
+          <AuthoritySetting
+            kind="calendar_write"
+            choices={[
+              { level: 'ask', label: 'Ask me first' },
+              { level: 'never', label: 'Never' },
+            ]}
+          />
         </Row>
         <RecipientsSetting />
       </div>

@@ -96,6 +96,10 @@ export function createApi(config: ApiConfig) {
       post<{ redirectUrl: string }>(`/api/v1/connections/connect/${provider}`),
     disconnect: (connectionId: string) =>
       request<{ ok: true }>(config, `/api/v1/connections/${connectionId}`, { method: 'DELETE' }),
+    authority: () =>
+      request<{ authority: Record<string, string> }>(config, '/api/v1/settings/authority'),
+    setAuthority: (kind: string, level: string) =>
+      post<{ authority: Record<string, string> }>('/api/v1/settings/authority', { kind, level }),
     pushKey: () => request<{ publicKey: string }>(config, '/api/v1/push'),
     registerDevice: (
       subscription: { endpoint: string; keys: { p256dh: string; auth: string } },

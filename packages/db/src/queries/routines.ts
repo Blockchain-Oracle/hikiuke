@@ -1,6 +1,6 @@
 /** Routines: standing jobs started by a trigger (S01 has one: look after new mail). */
 
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { db } from '../client.ts';
 import { routines, triggerInbox } from '../schema.ts';
 
@@ -42,4 +42,12 @@ export async function getRoutine(userId: string, routineId: string) {
     .from(routines)
     .where(and(eq(routines.userId, userId), eq(routines.id, routineId)));
   return row ?? null;
+}
+
+/** Routines stop overriding this kind, so the owner's choice in Settings applies to them. */
+export async function clearRoutineAuthority(userId: string, kind: string) {
+  await db
+    .update(routines)
+    .set({ authority: sql`${routines.authority} - ${kind}` })
+    .where(eq(routines.userId, userId));
 }

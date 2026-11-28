@@ -12,4 +12,5 @@ export const queryKeys = {
   connections: (userId: string) => [userId, 'connections'] as const,
   recipients: (userId: string) => [userId, 'recipients'] as const,
   inboxRoutine: (userId: string) => [userId, 'routines', 'inbox'] as const,
+  authority: (userId: string) => [userId, 'authority'] as const,
 };

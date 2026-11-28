@@ -1,4 +1,3 @@
-import { DEFAULT_AUTHORITY } from '@hikiuke/core/actions';
 import { getActiveConnection } from '@hikiuke/db/queries/connections';
 import {
   deleteRoutine,
@@ -45,7 +44,8 @@ export const POST = withUser(async ({ userId, request }) => {
     name: 'Look after new mail',
     instruction: INSTRUCTION,
     trigger: { kind: 'email', connectionId: gmail.id, composioTriggerId: trigger.triggerId },
-    authority: { send_email: DEFAULT_AUTHORITY.send_email },
+    // Follows the owner's choice in Settings › What your agent may do.
+    authority: {},
   });
   return NextResponse.json({
     enabled: true,
