@@ -1,8 +1,8 @@
 /** Routines: standing jobs started by a trigger (S01 has one: look after new mail). */
 
-import { and, eq, sql } from 'drizzle-orm';
+import { and, asc, count, eq, isNotNull, max, sql } from 'drizzle-orm';
 import { db } from '../client.ts';
-import { routines, triggerInbox } from '../schema.ts';
+import { routines, runs, triggerInbox } from '../schema.ts';
 
 export const INBOX_TEMPLATE = 'inbox_assistant';
 
@@ -50,4 +50,44 @@ export async function clearRoutineAuthority(userId: string, kind: string) {
     .update(routines)
     .set({ authority: sql`${routines.authority} - ${kind}` })
     .where(eq(routines.userId, userId));
+}
+
+export async function listRoutines(userId: string) {
+  return db
+    .select()
+    .from(routines)
+    .where(eq(routines.userId, userId))
+    .orderBy(asc(routines.createdAt));
+}
+
+export async function setRoutineStatus(
+  userId: string,
+  routineId: string,
+  status: 'active' | 'paused',
+) {
+  const [row] = await db
+    .update(routines)
+    .set({ status, updatedAt: new Date() })
+    .where(and(eq(routines.userId, userId), eq(routines.id, routineId)))
+    .returning();
+  return row ?? null;
+}
+
+/** Last run and how many runs each routine has started, for the Routines page. */
+export async function routineRunStats(userId: string) {
+  return db
+    .select({
+      routineId: runs.routineId,
+      runs: count(),
+      lastRunAt: max(runs.createdAt),
+    })
+    .from(runs)
+    .where(and(eq(runs.userId, userId), isNotNull(runs.routineId)))
+    .groupBy(runs.routineId);
+}
+
+/** The worker's view of a routine: by id alone, because the scheduled job carries no user. */
+export async function loadRoutineForWorker(routineId: string) {
+  const [row] = await db.select().from(routines).where(eq(routines.id, routineId));
+  return row ?? null;
 }

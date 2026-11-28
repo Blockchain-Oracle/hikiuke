@@ -9,6 +9,7 @@ import { createBoss, ensureQueues, RUN_RETRY_LIMIT } from '@hikiuke/db/queue';
 import { advanceRun } from './jobs/advance-run.ts';
 import { expireApproval } from './jobs/expire-approval.ts';
 import { reconcileAction } from './jobs/reconcile-action.ts';
+import { routineTick } from './jobs/routine-tick.ts';
 import { sweepRuns } from './jobs/sweep-runs.ts';
 import { KillSwitch } from './kill-switch.ts';
 import { configureNotify, sendAlert } from './notify.ts';
@@ -44,6 +45,9 @@ await boss.work<{ approvalId: string }>(QUEUES.reconcileAction, async ([job]) =>
 await boss.work(QUEUES.sweepRuns, async () => sweepRuns(boss));
 await boss.work<NotifyJob>(QUEUES.notify, async ([job]) => {
   if (job) await sendAlert(job.data);
+});
+await boss.work<{ routineId: string }>(QUEUES.routineTick, async ([job]) => {
+  if (job) await routineTick(job.data.routineId, boss);
 });
 await boss.schedule(QUEUES.sweepRuns, SWEEP_CRON);
 

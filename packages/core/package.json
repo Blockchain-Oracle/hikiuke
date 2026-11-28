@@ -13,7 +13,8 @@
     "./policy": "./src/policy.ts",
     "./receipts": "./src/receipts.ts",
     "./redact": "./src/redact.ts",
-    "./zoned-time": "./src/zoned-time.ts"
+    "./zoned-time": "./src/zoned-time.ts",
+    "./routines": "./src/routines.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p ."

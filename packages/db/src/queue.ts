@@ -42,6 +42,7 @@ export async function ensureQueues(boss: PgBoss): Promise<void> {
     retryBackoff: true,
   });
   await boss.createQueue(QUEUES.sweepRuns);
+  await boss.createQueue(QUEUES.routineTick);
   await boss.createQueue(QUEUES.notify, {
     retryLimit: RECONCILE_RETRY_LIMIT,
     retryDelay: RUN_RETRY_DELAY_SECONDS,
@@ -77,4 +78,18 @@ export async function enqueueAdvance(boss: PgBoss, runId: string, options: Advan
 
 export async function enqueueNotify(boss: PgBoss, job: NotifyJob) {
   return boss.send(QUEUES.notify, job);
+}
+
+/** One schedule per routine (key = routine id), run in the owner's time zone. */
+export async function scheduleRoutine(
+  boss: PgBoss,
+  routineId: string,
+  cron: string,
+  timezone: string,
+) {
+  await boss.schedule(QUEUES.routineTick, cron, { routineId }, { tz: timezone, key: routineId });
+}
+
+export async function unscheduleRoutine(boss: PgBoss, routineId: string) {
+  await boss.unschedule(QUEUES.routineTick, routineId);
 }

@@ -14,6 +14,8 @@ export const QUEUES = {
   sweepRuns: 'runs.sweep',
   /** Sends an alert to every device the owner turned alerts on for. */
   notify: 'notify.send',
+  /** A scheduled routine's moment came (pg-boss cron, in the owner's time zone). */
+  routineTick: 'routine.tick',
 } as const;
 
 export type QueueName = (typeof QUEUES)[keyof typeof QUEUES];
@@ -37,7 +39,14 @@ export interface KillNotice {
   readonly runId?: string;
 }
 
-export type NotifyKind = 'decision' | 'question' | 'flag' | 'failure' | 'handled' | 'test';
+export type NotifyKind =
+  | 'decision'
+  | 'question'
+  | 'flag'
+  | 'failure'
+  | 'handled'
+  | 'test'
+  | 'digest';
 
 export interface NotifyJob {
   readonly userId: string;

@@ -1,3 +1,4 @@
+import { ROUTINE_TEMPLATE_INFO } from '@hikiuke/core/routines';
 import { getActiveConnection } from '@hikiuke/db/queries/connections';
 import {
   deleteRoutine,
@@ -9,9 +10,6 @@ import { stopWatching, watchInbox } from '@hikiuke/integrations/composio-trigger
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { apiError, readBody, withUser } from '@/lib/api';
-
-const INSTRUCTION =
-  'A new email arrived. Triage it and handle it the way I would: reply if it needs a reply, and tell me what you did. Leave newsletters, receipts and notifications alone.';
 
 export const GET = withUser(async ({ userId }) => {
   const routine = await getRoutineByTemplate(userId, INBOX_TEMPLATE);
@@ -41,8 +39,8 @@ export const POST = withUser(async ({ userId, request }) => {
   await insertRoutine({
     userId,
     template: INBOX_TEMPLATE,
-    name: 'Look after new mail',
-    instruction: INSTRUCTION,
+    name: ROUTINE_TEMPLATE_INFO.inbox_assistant.name,
+    instruction: ROUTINE_TEMPLATE_INFO.inbox_assistant.instruction,
     trigger: { kind: 'email', connectionId: gmail.id, composioTriggerId: trigger.triggerId },
     // Follows the owner's choice in Settings › What your agent may do.
     authority: {},

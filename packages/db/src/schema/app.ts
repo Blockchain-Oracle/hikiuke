@@ -63,7 +63,7 @@ export const connections = pgTable(
 
 export type RoutineTrigger =
   | { kind: 'email'; query?: string; connectionId?: string; composioTriggerId?: string }
-  | { kind: 'schedule'; cron: string }
+  | { kind: 'schedule'; cron: string; time?: string; timezone?: string }
   | { kind: 'once'; at: string }
   | { kind: 'drive_folder'; folderId: string; folderName: string }
   | { kind: 'calendar' }

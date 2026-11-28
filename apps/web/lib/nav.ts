@@ -1,4 +1,4 @@
-import { Activity, Cable, House, Inbox, type LucideIcon, Settings } from 'lucide-react';
+import { Activity, Cable, House, Inbox, type LucideIcon, Repeat, Settings } from 'lucide-react';
 import type { Route } from 'next';
 
 export interface NavItem {
@@ -14,6 +14,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { href: '/home', label: 'Home', icon: House },
   { href: '/needs-you', label: 'Needs you', icon: Inbox, showsNeedsYou: true },
   { href: '/activity', label: 'Activity', icon: Activity },
+  { href: '/routines', label: 'Routines', icon: Repeat },
   { href: '/connections', label: 'Connections', icon: Cable },
   { href: '/settings', label: 'Settings', icon: Settings },
 ];

@@ -111,6 +111,27 @@ export function createApi(config: ApiConfig) {
         body: JSON.stringify({ endpoint }),
       }),
     testAlert: () => post<{ ok: true }>('/api/v1/devices/test'),
+    routines: () =>
+      request<{
+        routines: Array<{
+          id: string;
+          template: string;
+          name: string;
+          trigger: string;
+          status: 'active' | 'paused';
+          runs: number;
+          lastRunAt: string | null;
+          createdAt: string;
+        }>;
+      }>(config, '/api/v1/routines'),
+    addDailyDigest: (time: string) =>
+      post<{ id: string }>('/api/v1/routines', { template: 'daily_digest', time }),
+    setRoutineStatus: (routineId: string, status: 'active' | 'paused') =>
+      post<{ status: string }>(`/api/v1/routines/${routineId}`, { status }),
+    deleteRoutine: (routineId: string) =>
+      request<{ ok: true }>(config, `/api/v1/routines/${routineId}`, { method: 'DELETE' }),
+    runRoutineNow: (routineId: string) =>
+      post<{ run: { id: string } }>(`/api/v1/routines/${routineId}/run`),
     inboxRoutine: () =>
       request<{ enabled: boolean; exists: boolean }>(config, '/api/v1/routines/inbox'),
     setInboxRoutine: (enabled: boolean) =>
