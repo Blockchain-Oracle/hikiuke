@@ -90,6 +90,8 @@ export interface RunDetail {
     source: RunSource;
     request: string;
     triggerSummary: string;
+    /** The routine that started it, if one did. */
+    routineName: string | null;
     status: RunStatus;
     summary: string | null;
     stopReason: string | null;

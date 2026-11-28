@@ -38,7 +38,7 @@ export async function buildRunContext(
       userId: run.userId,
       request: run.request,
       source: run.source,
-      routineName: null,
+      routineName: routine?.name ?? null,
     },
     owner: { id: owner.id, name: owner.name, email: owner.email, timezone: owner.timezone },
     // A routine can narrow or widen authority per kind; the policy's locked floor still applies.

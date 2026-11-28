@@ -6,6 +6,7 @@ import { listRunApprovals } from '@hikiuke/db/queries/approvals';
 import { listRunEvents } from '@hikiuke/db/queries/events';
 import { listRunQuestions } from '@hikiuke/db/queries/questions';
 import { listRunResults } from '@hikiuke/db/queries/results';
+import { getRoutine } from '@hikiuke/db/queries/routines';
 import { getRun } from '@hikiuke/db/queries/runs';
 import { approvalView, questionView, runView } from './views.ts';
 
@@ -15,14 +16,15 @@ export async function loadRunDetail(userId: string, runId: string) {
   if (!UUID_PATTERN.test(runId)) return null;
   const run = await getRun(userId, runId);
   if (!run) return null;
-  const [events, approvals, questions, results] = await Promise.all([
+  const [events, approvals, questions, results, routine] = await Promise.all([
     listRunEvents(userId, run.id),
     listRunApprovals(run.id),
     listRunQuestions(run.id),
     listRunResults(run.id),
+    run.routineId ? getRoutine(userId, run.routineId) : null,
   ]);
   return {
-    run: runView(run),
+    run: { ...runView(run), routineName: routine?.name ?? null },
     events: events.map((e) => ({
       seq: e.seq,
       kind: e.kind,

@@ -127,10 +127,17 @@ export function RunView({ runId }: { runId: string }) {
           </Link>
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div className="min-w-0 space-y-2">
-              <h1 className="text-[22px] leading-snug tracking-tight">{run.request}</h1>
+              {/* A routine's instruction is standing text; what started this run is the headline. */}
+              <h1 className="text-[22px] leading-snug tracking-tight">
+                {run.source === 'routine' ? run.triggerSummary : run.request}
+              </h1>
               <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted-foreground">
                 <RunStatusBadge status={run.status} />
-                <span>{SOURCE_LABEL[run.source]}</span>
+                <span>
+                  {run.source === 'routine' && run.routineName
+                    ? `Started by your routine “${run.routineName}”`
+                    : SOURCE_LABEL[run.source]}
+                </span>
                 <span>{timeAgo(run.createdAt, now)}</span>
                 <span className="font-mono text-[12px] tabular-nums">
                   {duration(started, run.endedAt, now)}
