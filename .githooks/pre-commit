@@ -1,5 +1,6 @@
 #!/bin/sh
-# Blocks a commit that contains a secret. A committed secret disqualifies the entry.
+# Blocks a commit that contains a secret (a committed secret disqualifies the entry)
+# or that CI's lint and format check would reject.
 if command -v gitleaks >/dev/null 2>&1; then
   gitleaks git --staged --redact --no-banner || {
     echo "gitleaks found a secret in the staged changes. Remove it before committing."
@@ -8,3 +9,7 @@ if command -v gitleaks >/dev/null 2>&1; then
 else
   echo "gitleaks is not installed; install it to check for secrets before each commit."
 fi
+pnpm --silent check || {
+  echo "Biome found problems. Run 'pnpm fix' and stage the result."
+  exit 1
+}
