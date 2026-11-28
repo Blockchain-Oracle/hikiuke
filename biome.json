@@ -19,6 +19,7 @@
       "!apps/web/components/ui",
       "!**/public",
       "!**/*.svg",
+      "!tests/trap-pack",
       "!**/*.md"
     ]
   },
