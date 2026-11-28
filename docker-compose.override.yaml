@@ -1,0 +1,12 @@
+# Local development only: `docker compose` merges this file automatically.
+# Binds the services to localhost so `pnpm dev` (and you) can reach them.
+services:
+  db:
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5440}:5432"
+  storage:
+    ports:
+      - "127.0.0.1:${S3_PORT:-8333}:8333"
+  web:
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3270}:3000"

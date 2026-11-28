@@ -1,0 +1,22 @@
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import type { NextConfig } from 'next';
+
+const workspaceRoot = fileURLToPath(new URL('../../', import.meta.url));
+
+// One .env at the repo root serves every app in local development. Containers get real env vars
+// and never ship a .env file.
+const rootEnvFile = `${workspaceRoot}.env`;
+if (existsSync(rootEnvFile)) process.loadEnvFile(rootEnvFile);
+
+const nextConfig: NextConfig = {
+  // Our root AGENTS.md already points agents at the bundled Next docs.
+  agentRules: false,
+  output: 'standalone',
+  outputFileTracingRoot: workspaceRoot,
+  turbopack: { root: workspaceRoot },
+  transpilePackages: ['@hikiuke/api-client', '@hikiuke/core', '@hikiuke/db', '@hikiuke/tokens'],
+  typedRoutes: true,
+};
+
+export default nextConfig;

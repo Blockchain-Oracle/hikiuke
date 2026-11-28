@@ -1,0 +1,59 @@
+/**
+ * The typed client every surface uses for /api/v1. On the web it sends the session cookie
+ * (same origin); the phone and desktop apps pass a base URL and a bearer token.
+ */
+
+import type { ResumeResult, StopResult, Summary } from './types.ts';
+
+export interface ApiConfig {
+  /** Empty string on the web (same origin). */
+  baseUrl: string;
+  getToken?: () => Promise<string | null>;
+}
+
+export class ApiRequestError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+async function request<T>(config: ApiConfig, path: string, init: RequestInit = {}): Promise<T> {
+  const headers = new Headers(init.headers);
+  if (init.body) headers.set('Content-Type', 'application/json');
+  const token = config.getToken ? await config.getToken() : null;
+  if (token) headers.set('Authorization', `Bearer ${token}`);
+
+  const response = await fetch(`${config.baseUrl}${path}`, {
+    ...init,
+    headers,
+    credentials: config.getToken ? 'omit' : 'same-origin',
+  });
+  const body = await response.json().catch(() => null);
+  if (!response.ok) {
+    const error = body?.error ?? { code: 'network', message: 'Something went wrong. Try again.' };
+    throw new ApiRequestError(response.status, error.code, error.message);
+  }
+  return body as T;
+}
+
+export function createApi(config: ApiConfig) {
+  const post = <T>(path: string, data?: unknown) =>
+    request<T>(config, path, {
+      method: 'POST',
+      body: data === undefined ? undefined : JSON.stringify(data),
+    });
+
+  return {
+    summary: () => request<Summary>(config, '/api/v1/summary'),
+    stopEverything: () => post<StopResult>('/api/v1/controls/stop'),
+    resumeEverything: () => post<ResumeResult>('/api/v1/controls/resume'),
+    setTimezone: (timezone: string) =>
+      post<{ timezone: string }>('/api/v1/me/timezone', { timezone }),
+  };
+}
+
+export type Api = ReturnType<typeof createApi>;

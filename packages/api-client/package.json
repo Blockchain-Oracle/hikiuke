@@ -1,0 +1,17 @@
+{
+  "name": "@hikiuke/api-client",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./client": "./src/client.ts",
+    "./keys": "./src/keys.ts",
+    "./types": "./src/types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "devDependencies": {
+    "@hikiuke/tsconfig": "workspace:*"
+  }
+}

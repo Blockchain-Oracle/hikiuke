@@ -1,0 +1,19 @@
+{
+  "name": "@hikiuke/core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./runs": "./src/runs.ts",
+    "./actions": "./src/actions.ts",
+    "./providers": "./src/providers.ts",
+    "./availability": "./src/availability.ts",
+    "./constants": "./src/constants.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "devDependencies": {
+    "@hikiuke/tsconfig": "workspace:*"
+  }
+}

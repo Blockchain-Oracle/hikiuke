@@ -1,0 +1,10 @@
+#!/bin/sh
+# Blocks a commit that contains a secret. A committed secret disqualifies the entry.
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks git --staged --redact --no-banner || {
+    echo "gitleaks found a secret in the staged changes. Remove it before committing."
+    exit 1
+  }
+else
+  echo "gitleaks is not installed; install it to check for secrets before each commit."
+fi

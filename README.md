@@ -1,19 +1,53 @@
 # Hikiuke
 
-A personal agent workspace for jobs that continue after you close the app. Each person signs in to their own workspace and connects selected repositories. The first routine follows incoming pull requests, examines their changed files and the test check on the head commit, and prepares a review with a GitHub receipt.
+**Hand it over. Walk away.** Hikiuke (引き受け, "to take something on") is a personal agent you hand work to and walk away from. Connect your accounts once and tell it what to look after. Emails, pull requests, schedules, new papers and renewal notices wake it while every device you own is closed. It works in hosted browsers, desktops and sandboxes, asks your phone before anything that matters, and you can always watch, step in, or stop everything.
 
-## Run locally
+Built for [Agentware 2026](https://agentwarehack.com) (Open Track).
 
-Use Node 24, PostgreSQL 16 or newer, and npm. Copy `.env.example` to `.env`, set `DATABASE_URL` to a dedicated database, set `BETTER_AUTH_URL` to the origin you will open, and generate a random authentication secret of at least 32 bytes. Install dependencies with `npm ci` and create the schema with `npm run migrate`. Run `npm run dev` and `npm run worker` in separate terminals. The example points the web app to port 3270.
+> **Status:** being built during the event window. This README grows with each stage; every claim here is something that works today.
 
-Register a GitHub App with Contents read, Checks read, Pull requests write and pull request events. Its webhook is `/api/github/webhook`. Set its setup URL and OAuth callback to `/api/github/return` on your public HTTPS origin. For personal SaaS installations select **Any account**. You can run `node --env-file=.env scripts/register-github.mjs` locally to use GitHub’s manifest flow. Keep its returned credentials private. Restart the service after supplying credentials.
+## What works now
 
-Create an account and open **Routines**. Connect your GitHub account, choose a repository and enable the review routine. The repository must run a GitHub Actions test check on new PRs. Set `GITHUB_TEST_CHECK` to its exact job name (default `Agentware tests`). Work shows each triggered run. If approval is enabled, open **Needs you**, inspect the review and commit, then approve or decline. Open the posted review on GitHub to verify the outcome.
+- Sign in with Google or GitHub (only your name and email are shared).
+- A home for your agent: what needs you, what's running, what finished while you were away.
+- **Stop everything**: one action, confirmed, stops everything and pauses routines; Resume brings routines back. Every account's controls are its own.
+- Light and dark themes, at phone, tablet and desktop widths.
 
-## Repository installation
+## Run it locally
 
-The example in `integrations/github-actions` runs Node tests with read-only permissions. An optional separate review workflow operates with GitHub Actions' repository token and checks out trusted default-branch code. Copy the two workflows to `.github/workflows`, and preserve `scripts/repository-review.mjs` and `packages/core/review-body.mjs` at the same paths in the consenting repository. Use either this standalone review writer or the hosted routine for a repository to avoid duplicate writers. The standalone runner has no SaaS approval inbox.
+You need Node 24, pnpm 11 and Docker.
 
-## Current boundaries
+```bash
+cp .env.example .env          # then fill in the values it asks for
+docker compose up -d db storage
+pnpm install
+pnpm db:migrate
+pnpm dev                      # http://localhost:3270
+```
 
-The review describes the actual file changes and test outcome. The worker checks the PR revision again before posting, saves a decision before requesting a push, and reconciles review receipts with GitHub. A waiting test can be stopped inside Hikiuke. Tests running in the repository's own CI remain under its owner's GitHub controls. GitHub App credentials and an installed repository are required for hosted reviews. A test check must run against the proposed head commit.
+Or run the whole stack in containers: `docker compose up -d` (web on port 3270).
+
+### Sign-in
+
+Hikiuke has no passwords. Set up at least one of:
+
+- **Google**: Google Cloud Console › APIs & Services › Credentials › Create OAuth client (Web application). Authorised redirect URI: `<BETTER_AUTH_URL>/api/auth/callback/google`. Put the id and secret in `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
+- **GitHub**: the Hikiuke GitHub App's client id and secret in `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`, with callback URL `<BETTER_AUTH_URL>/api/auth/callback/github`.
+
+If a key is missing, the sign-in page names it and says where to get it.
+
+## How it's built
+
+| Part | What it does |
+|---|---|
+| `apps/web` | Next.js 16: the app, the landing page and the JSON API (`/api/v1`) every client uses |
+| `packages/db` | Postgres schema (Drizzle), migrations and queries; every query is scoped to one user |
+| `packages/core` | Run and approval states, action kinds, the "can't, and here's the fix" conditions |
+| `packages/api-client` | The typed client and cache keys shared by web, phone and desktop |
+| `packages/tokens` | Design tokens for web (CSS) and phone (TypeScript) |
+
+See [AGENT.md](AGENT.md) for the agent's architecture and [SAFETY.md](SAFETY.md) for its guardrails.
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).
