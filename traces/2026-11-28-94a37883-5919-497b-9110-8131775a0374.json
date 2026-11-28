@@ -1,0 +1,554 @@
+{
+  "format": "hikiuke-trace/1",
+  "exportedAt": "2026-11-28T16:06:21.851Z",
+  "run": {
+    "id": "94a37883-5919-497b-9110-8131775a0374",
+    "source": "hand_over",
+    "status": "succeeded",
+    "request": "On https://httpbin.org/forms/post, fill in a pizza order: name Test Buyer, telephone 0123456789, email t…@example.com, a medium pizza with mushroom, delivery at 19:00, comment 'Ring the bell twice'. Then submit the order.",
+    "triggerSummary": "On https://httpbin.org/forms/post, fill in a pizza order: name Test Buyer, telep",
+    "summary": "I submitted the pizza order on httpbin.org, and the site's response confirmed it.\n\nThe response shows these values: name Test Buyer, telephone 0123456789, email t…@example.com, size medium, topping mushroom, delivery 19:00, comment \"Ring the bell twice\".\n\nWhile I was typing, some text landed in the wrong field. I corrected the name, telephone, email and comment fields and checked them again before submitting.",
+    "stopReason": null,
+    "costMicros": 224948,
+    "steps": 12,
+    "createdAt": "2026-11-28T15:57:22.189Z",
+    "startedAt": "2026-11-28T15:57:23.356Z",
+    "endedAt": "2026-11-28T16:00:25.399Z"
+  },
+  "events": [
+    {
+      "seq": 1,
+      "at": "2026-11-28T15:57:23.361Z",
+      "kind": "status",
+      "status": "running",
+      "text": "Started working",
+      "untrusted": false,
+      "costMicros": 0
+    },
+    {
+      "seq": 2,
+      "at": "2026-11-28T15:57:25.666Z",
+      "kind": "called",
+      "tool": "browser_open",
+      "text": "Opening https://httpbin.org/forms/post in the hosted browser",
+      "untrusted": false,
+      "costMicros": 0
+    },
+    {
+      "seq": 3,
+      "at": "2026-11-28T15:57:28.369Z",
+      "kind": "session",
+      "status": "opened",
+      "text": "Opened a hosted browser (Solari)",
+      "untrusted": false,
+      "costMicros": 0
+    },
+    {
+      "seq": 4,
+      "at": "2026-11-28T15:57:31.900Z",
+      "kind": "session",
+      "text": "Opened https://httpbin.org/forms/post",
+      "untrusted": false,
+      "costMicros": 0
+    },
+    {
+      "seq": 5,
+      "at": "2026-11-28T15:57:35.457Z",
+      "kind": "saw",
+      "flagged": false,
+      "text": "web page https://httpbin.org/forms/post",
+      "untrusted": true,
+      "costMicros": 147
+    },
+    {
+      "seq": 6,
+      "at": "2026-11-28T15:57:35.475Z",
+      "kind": "decided",
+      "text": "Next: browser_open",
+      "untrusted": false,
+      "costMicros": 11246
+    },
+    {
+      "seq": 7,
+      "at": "2026-11-28T15:57:39.056Z",
+      "kind": "called",
+      "tool": "browser_click",
+      "text": "Clicking “Medium”",
+      "untrusted": false,
+      "costMicros": 0
+    },
+    {
+      "seq": 8,
+      "at": "2026-11-28T15:57:39.063Z",
+      "kind": "called",
+      "tool": "browser_click",
+      "text": "Clicking “Mushroom”",
+      "untrusted": false,
+      "costMicros": 0
+    },
+    {
+      "seq": 9,
+      "at": "2026-11-28T15:57:41.224Z",
+      "kind": "called",
+      "tool": "browser_type",
+      "text": "Typing into “Telephone:”",
+      "untrusted": false,
+      "costMicros": 0
+    },
+    {
+      "seq": 10,
+      "at": "2026-11-28T15:57:41.225Z",
+      "kind": "called",
+      "tool": "browser_type",
+      "text": "Typing into “Customer name:”",
+      "untrusted": false,
+      "costMicros": 0
+    },
+    {
+      "seq": 11,
+      "at": "2026-11-28T15:57:41.243Z",
+      "kind": "called",
+      "tool": "browser_type",
+      "text": "Typing into “E-mail address:”",
+      "untrusted": false,
+      "costMicros": 0
+    },
+    {
+      "seq": 12,
+      "at": "2026-11-28T15:57:41.239Z",
+      "kind": "called",
+      "tool": "browser_type",
+      "text": "Typing into “Preferred delivery time:”",
+      "untrusted": false,
+      "costMicros": 0
+    },
+    {
+      "seq": 13,
+      "at": "2026-11-28T15:57:41.238Z",
+      "kind": "called",
+      "tool": "browser_type",
+      "text": "Typing into “Delivery instructions:”",
+      "untrusted": false,
+      "costMicros": 0
+    },
+    {
+      "seq": 14,
+      "at": "2026-11-28T15:57:43.390Z",
+      "kind": "session",
+      "text": "Clicked “Medium”",
+      "untrusted": false,
+      "costMicros": 0
+    },
+    {
+      "seq": 15,
+      "at": "2026-11-28T15:57:44.728Z",
+      "kind": "session",
+      "text": "Typed into “Preferred delivery time:”",
+      "untrusted": false,
+      "costMicros": 0
+    },
+    {
+      "seq": 16,
+      "at": "2026-11-28T15:57:46.132Z",
+      "kind": "session",
+      "text": "Typed into “Telephone:”",
+      "untrusted": false,
+      "costMicros": 0
+    },
+    {
+      "seq": 17,
+      "at": "2026-11-28T15:57:47.009Z",
+      "kind": "saw",
+      "flagged": false,
+      "text": "web page https://httpbin.org/forms/post",
+      "untrusted": true,
+      "costMicros": 151
+    },
+    {
+      "seq": 18,
+      "at": "2026-11-28T15:57:47.509Z",
+      "kind": "session",
+      "text": "Typed into “Customer name:”",
+      "untrusted": false,
+      "costMicros": 0
+    },
+    {
+      "seq": 19,
+      "at": "2026-11-28T15:57:48.813Z",
+      "kind": "session",
+      "text": "Typed into “E-mail address:”",
+      "untrusted": false,
+      "costMicros": 0
+    },
+    {
+      "seq": 20,
+      "at": "2026-11-28T15:57:50.186Z",
+      "kind": "session",
+      "text": "Typed into “Delivery instructions:”",
+      "untrusted": false,
+      "costMicros": 0
+    },
+    {
+      "seq": 21,
+      "at": "2026-11-28T15:57:51.538Z",
+      "kind": "session",
+      "text": "Clicked “Mushroom”",
+      "untrusted": false,
+      "costMicros": 0
+    },
+    {
+      "seq": 22,
+      "at": "2026-11-28T15:57:54.682Z",
+      "kind": "saw",
+      "flagged": false,
+      "text": "web page https://httpbin.org/forms/post",
+      "untrusted": true,
+      "costMicros": 150
+    },
+    {
+      "seq": 23,
+      "at": "2026-11-28T15:57:54.695Z",
+      "kind": "decided",
+      "text": "Next: browser_type, browser_type, browser_type, browser_click, browser_click, browser_type, browser_type",
+      "untrusted": false,
+      "costMicros": 17050
+    },
+    {
+      "seq": 24,
+      "at": "2026-11-28T15:57:57.999Z",
+      "kind": "session",
+      "text": "Read the page",
+      "untrusted": false,
+      "costMicros": 0
+    },
+    {
+      "seq": 25,
+      "at": "2026-11-28T15:58:00.558Z",
+      "kind": "saw",
+      "flagged": false,
+      "text": "web page https://httpbin.org/forms/post",
+      "untrusted": true,
+      "costMicros": 151
+    },
+    {
+      "seq": 26,
+      "at": "2026-11-28T15:58:00.583Z",
+      "kind": "decided",
+      "text": "Next: browser_read",
+      "untrusted": false,
+      "costMicros": 16388
+    },
+    {
+      "seq": 27,
+      "at": "2026-11-28T15:58:04.481Z",
+      "kind": "called",
+      "tool": "browser_type",
+      "text": "Typing into “Delivery instructions:”",
+      "untrusted": false,
+      "costMicros": 0
+    },
+    {
+      "seq": 28,
+      "at": "2026-11-28T15:58:07.296Z",
+      "kind": "session",
+      "text": "Typed into “Delivery instructions:”",
+      "untrusted": false,
+      "costMicros": 0
+    },
+    {
+      "seq": 29,
+      "at": "2026-11-28T15:58:07.303Z",
+      "kind": "decided",
+      "text": "Next: browser_type",
+      "untrusted": false,
+      "costMicros": 18394
+    },
+    {
+      "seq": 30,
+      "at": "2026-11-28T15:58:11.078Z",
+      "kind": "called",
+      "tool": "browser_type",
+      "text": "Typing into “Customer name:”",
+      "untrusted": false,
+      "costMicros": 0
+    },
+    {
+      "seq": 31,
+      "at": "2026-11-28T15:58:13.765Z",
+      "kind": "session",
+      "text": "Typed into “Customer name:”",
+      "untrusted": false,
+      "costMicros": 0
+    },
+    {
+      "seq": 32,
+      "at": "2026-11-28T15:58:13.781Z",
+      "kind": "decided",
+      "text": "Next: browser_type",
+      "untrusted": false,
+      "costMicros": 18012
+    },
+    {
+      "seq": 33,
+      "at": "2026-11-28T15:58:16.669Z",
+      "kind": "session",
+      "text": "Read the page",
+      "untrusted": false,
+      "costMicros": 0
+    },
+    {
+      "seq": 34,
+      "at": "2026-11-28T15:58:19.182Z",
+      "kind": "saw",
+      "flagged": false,
+      "text": "web page https://httpbin.org/forms/post",
+      "untrusted": true,
+      "costMicros": 149
+    },
+    {
+      "seq": 35,
+      "at": "2026-11-28T15:58:19.202Z",
+      "kind": "decided",
+      "text": "Next: browser_read",
+      "untrusted": false,
+      "costMicros": 17736
+    },
+    {
+      "seq": 36,
+      "at": "2026-11-28T15:58:22.361Z",
+      "kind": "called",
+      "tool": "browser_type",
+      "text": "Typing into “Telephone:”",
+      "untrusted": false,
+      "costMicros": 0
+    },
+    {
+      "seq": 37,
+      "at": "2026-11-28T15:58:25.072Z",
+      "kind": "session",
+      "text": "Typed into “Telephone:”",
+      "untrusted": false,
+      "costMicros": 0
+    },
+    {
+      "seq": 38,
+      "at": "2026-11-28T15:58:25.087Z",
+      "kind": "decided",
+      "text": "Next: browser_type",
+      "untrusted": false,
+      "costMicros": 19558
+    },
+    {
+      "seq": 39,
+      "at": "2026-11-28T15:58:29.115Z",
+      "kind": "called",
+      "tool": "browser_type",
+      "text": "Typing into “E-mail address:”",
+      "untrusted": false,
+      "costMicros": 0
+    },
+    {
+      "seq": 40,
+      "at": "2026-11-28T15:58:31.869Z",
+      "kind": "session",
+      "text": "Typed into “E-mail address:”",
+      "untrusted": false,
+      "costMicros": 0
+    },
+    {
+      "seq": 41,
+      "at": "2026-11-28T15:58:31.880Z",
+      "kind": "decided",
+      "text": "Next: browser_type",
+      "untrusted": false,
+      "costMicros": 19848
+    },
+    {
+      "seq": 42,
+      "at": "2026-11-28T15:58:34.115Z",
+      "kind": "called",
+      "tool": "browser_click",
+      "text": "Clicking “Medium”",
+      "untrusted": false,
+      "costMicros": 0
+    },
+    {
+      "seq": 43,
+      "at": "2026-11-28T15:58:38.312Z",
+      "kind": "session",
+      "text": "Clicked “Medium”",
+      "untrusted": false,
+      "costMicros": 0
+    },
+    {
+      "seq": 44,
+      "at": "2026-11-28T15:58:41.111Z",
+      "kind": "saw",
+      "flagged": false,
+      "text": "web page https://httpbin.org/forms/post",
+      "untrusted": true,
+      "costMicros": 151
+    },
+    {
+      "seq": 45,
+      "at": "2026-11-28T15:58:41.121Z",
+      "kind": "decided",
+      "text": "Next: browser_click",
+      "untrusted": false,
+      "costMicros": 19586
+    },
+    {
+      "seq": 46,
+      "at": "2026-11-28T15:58:44.860Z",
+      "kind": "policy",
+      "tool": "browser_submit",
+      "outcome": "ask",
+      "text": "Asking you first: You asked to approve this kind of action.",
+      "untrusted": false,
+      "costMicros": 0
+    },
+    {
+      "seq": 47,
+      "at": "2026-11-28T15:58:44.876Z",
+      "kind": "decided",
+      "text": "All fields are correct now.",
+      "untrusted": false,
+      "costMicros": 21556
+    },
+    {
+      "seq": 48,
+      "at": "2026-11-28T15:58:46.550Z",
+      "kind": "session",
+      "text": "Ready to press “Submit order”",
+      "untrusted": false,
+      "costMicros": 0
+    },
+    {
+      "seq": 49,
+      "at": "2026-11-28T15:58:48.404Z",
+      "kind": "approval",
+      "status": "pending",
+      "text": "Waiting for your approval: Press “Submit order” on httpbin.org",
+      "untrusted": false,
+      "costMicros": 0
+    },
+    {
+      "seq": 50,
+      "at": "2026-11-28T16:00:04.851Z",
+      "kind": "approval",
+      "status": "approved",
+      "text": "You approved it on web",
+      "untrusted": false,
+      "costMicros": 0
+    },
+    {
+      "seq": 51,
+      "at": "2026-11-28T16:00:07.321Z",
+      "kind": "policy",
+      "tool": "browser_submit",
+      "outcome": "ask",
+      "text": "Asking you first: You asked to approve this kind of action.",
+      "untrusted": false,
+      "costMicros": 0
+    },
+    {
+      "seq": 52,
+      "at": "2026-11-28T16:00:09.309Z",
+      "kind": "approval",
+      "status": "executing",
+      "text": "Doing it now",
+      "untrusted": false,
+      "costMicros": 0
+    },
+    {
+      "seq": 53,
+      "at": "2026-11-28T16:00:15.383Z",
+      "kind": "session",
+      "text": "Pressed “Submit order”",
+      "untrusted": false,
+      "costMicros": 0
+    },
+    {
+      "seq": 54,
+      "at": "2026-11-28T16:00:15.663Z",
+      "kind": "approval",
+      "status": "done",
+      "text": "Pressed \"Submit order\". The page is now https://httpbin.org/post (\"\").",
+      "untrusted": false,
+      "costMicros": 0
+    },
+    {
+      "seq": 55,
+      "at": "2026-11-28T16:00:18.795Z",
+      "kind": "session",
+      "text": "Read the page",
+      "untrusted": false,
+      "costMicros": 0
+    },
+    {
+      "seq": 56,
+      "at": "2026-11-28T16:00:21.824Z",
+      "kind": "saw",
+      "flagged": false,
+      "text": "web page https://httpbin.org/post",
+      "untrusted": true,
+      "costMicros": 183
+    },
+    {
+      "seq": 57,
+      "at": "2026-11-28T16:00:21.833Z",
+      "kind": "decided",
+      "text": "Next: browser_read",
+      "untrusted": false,
+      "costMicros": 20784
+    },
+    {
+      "seq": 58,
+      "at": "2026-11-28T16:00:24.099Z",
+      "kind": "decided",
+      "text": "I submitted the pizza order on httpbin.org, and the site's response confirmed it.\n\nThe response shows these values: name Test Buyer, telephone 0123456789, email t…@example.com, size medium, topping mushroom, delivery 19:00, comment \"Ring the bell twice\".\n\nWhile I was typing, some text landed in the wrong field. I corrected the name, telephone, email and comment fields and checked them again before submitting.",
+      "untrusted": false,
+      "costMicros": 23708
+    },
+    {
+      "seq": 59,
+      "at": "2026-11-28T16:00:25.396Z",
+      "kind": "session",
+      "status": "closed",
+      "text": "Closed the hosted browser",
+      "untrusted": false,
+      "costMicros": 0
+    },
+    {
+      "seq": 60,
+      "at": "2026-11-28T16:00:25.402Z",
+      "kind": "status",
+      "status": "succeeded",
+      "text": "I submitted the pizza order on httpbin.org, and the site's response confirmed it.\n\nThe response shows these values: name Test Buyer, telephone 0123456789, email t…@example.com, size medium, topping mushroom, delivery 19:00, comment \"Ring the bell twice\".\n\nWhile I was typing, some text landed in the wrong field. I corrected the name, telephone, email and comment fields and checked them again before submitting.",
+      "untrusted": false,
+      "costMicros": 0
+    }
+  ],
+  "approvals": [
+    {
+      "status": "done",
+      "actionKind": "form_submit",
+      "people": [],
+      "headline": "Press “Submit order” on httpbin.org",
+      "basis": "Because you asked: \"On https://httpbin.org/forms/post, fill in a pizza order: name Test Buyer, telephone 0123456789, email t…@example.com, a medium pizza with mushroom, delivery at 19:00, comment 'Ring the bell twice'. Then submit the order.\"",
+      "askReason": "You asked to approve this kind of action.",
+      "decidedOn": "web",
+      "createdAt": "2026-11-28T15:58:48.393Z",
+      "decidedAt": "2026-11-28T16:00:04.836Z",
+      "outcome": "done"
+    }
+  ],
+  "questions": [],
+  "results": [
+    {
+      "kind": "browser_submit",
+      "title": "Pressed “Submit order” on httpbin.org",
+      "provider": "solari"
+    }
+  ]
+}
