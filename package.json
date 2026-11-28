@@ -15,11 +15,13 @@
     "fix": "biome check --write .",
     "db:generate": "pnpm --filter @hikiuke/db generate",
     "db:migrate": "pnpm --filter @hikiuke/db migrate",
-    "prepare": "git config core.hooksPath .githooks || true"
+    "prepare": "git config core.hooksPath .githooks || true",
+    "github:register": "tsx scripts/register-github-app.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.9",
     "@types/node": "24.19.4",
+    "tsx": "4.23.15",
     "turbo": "2.11.13",
     "typescript": "6.0.3"
   }
