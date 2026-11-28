@@ -25,11 +25,7 @@ interface ProviderCard {
 
 const CARDS: readonly ProviderCard[] = [
   { provider: 'gmail', logo: '/logos/gmail.svg', notYet: null },
-  {
-    provider: 'googlecalendar',
-    logo: '/logos/googlecalendar.svg',
-    notYet: 'Arrives with routines',
-  },
+  { provider: 'googlecalendar', logo: '/logos/googlecalendar.svg', notYet: null },
   { provider: 'googledrive', logo: '/logos/googledrive.svg', notYet: 'Arrives with routines' },
   { provider: 'slack', logo: '/logos/slack.svg', notYet: 'Arrives with routines' },
   { provider: 'github', logo: '/logos/github-light.svg', notYet: 'Arrives with code review' },
@@ -127,7 +123,9 @@ function ProviderRow({
             <span className="text-[12px] text-text-3">{card.notYet}</span>
           ) : (
             <Button size="sm" disabled={connect.isPending} onClick={() => connect.mutate()}>
-              {connect.isPending ? 'Opening Google…' : `Connect ${PROVIDER_NAME[card.provider]}`}
+              {connect.isPending
+                ? 'Opening the sign-in…'
+                : `Connect ${PROVIDER_NAME[card.provider]}`}
             </Button>
           )}
         </div>

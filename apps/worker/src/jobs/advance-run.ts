@@ -12,6 +12,7 @@ import { ASK_OWNER } from '@hikiuke/agent/tools/ask-owner';
 import type { ActionKind } from '@hikiuke/core/actions';
 import { RUN_STEP_BUDGET, SEND_UNDO_WINDOW_MS } from '@hikiuke/core/constants';
 import { QUEUES } from '@hikiuke/core/queues';
+import { receiptHeadline } from '@hikiuke/core/receipts';
 import type { RunStatus } from '@hikiuke/core/runs';
 import {
   insertApproval,
@@ -236,7 +237,7 @@ export async function advanceRun(
       payload: {
         approvalId: approval.id,
         status: 'pending',
-        text: `Waiting for your approval: ${approval.preview.subject}`,
+        text: `Waiting for your approval: ${receiptHeadline(approval.preview)}`,
       },
     });
     await deps.boss.send(

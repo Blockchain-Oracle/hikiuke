@@ -2,7 +2,7 @@
 
 import { queryKeys } from '@hikiuke/api-client/keys';
 import type { ApprovalView } from '@hikiuke/api-client/types';
-import { ACTION_KIND_LABEL } from '@hikiuke/core/actions';
+import { ACTION_KIND_LABEL, type ActionKind } from '@hikiuke/core/actions';
 import { SEND_UNDO_WINDOW_MS } from '@hikiuke/core/constants';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { cn } from 'cn';
@@ -15,8 +15,11 @@ import { useUser } from '@/components/shell/user-context';
 import { Button } from '@/components/ui/button';
 import { timeLeft } from '@/lib/format';
 import { api } from '@/lib/web-api';
+import { ReceiptFields, receiptCopy } from './receipt-details';
 
 const TICK_MS = 1000;
+/** Sends wait out an undo window after Approve; other actions go ahead at once. */
+const UNDOABLE: readonly ActionKind[] = ['send_email', 'chat_post'];
 
 /** Re-renders every second while something on the card is counting down. */
 function useNow(active: boolean) {
@@ -29,42 +32,37 @@ function useNow(active: boolean) {
   return now;
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="grid grid-cols-[4.5rem_1fr] gap-3 py-1">
-      <dt className="text-text-3">{label}</dt>
-      <dd className="min-w-0 break-words text-foreground">{children}</dd>
-    </div>
-  );
-}
-
 /** What happened after the decision, in plain words (flows.md §2). */
 function outcomeLine(
   approval: ApprovalView,
   undoSecondsLeft: number,
 ): { text: string; tone: string } {
   const reason = (approval.outcome as { reason?: string } | null)?.reason;
+  const copy = receiptCopy(approval.preview);
   switch (approval.status) {
     case 'approved':
       return undoSecondsLeft > 0
-        ? { text: `Approved. Sending in ${undoSecondsLeft}s.`, tone: 'text-done' }
-        : { text: 'Approved. Sending now…', tone: 'text-done' };
+        ? { text: `Approved. Going ahead in ${undoSecondsLeft}s.`, tone: 'text-done' }
+        : { text: 'Approved. Doing it now…', tone: 'text-done' };
     case 'executing':
-      return { text: 'Sending…', tone: 'text-running' };
+      return { text: 'Doing it now…', tone: 'text-running' };
     case 'done':
       return {
-        text: approval.decidedOn === 'rule' ? 'Sent on its own, as your settings allow.' : 'Sent.',
+        text: approval.decidedOn === 'rule' ? copy.doneAlone : copy.done,
         tone: 'text-done',
       };
     case 'declined':
       return {
-        text: `Declined${reason ? `: ${reason}` : ''}. Nothing was sent.`,
+        text: `Declined${reason ? `: ${reason}` : ''}. ${copy.nothingHappened}`,
         tone: 'text-failed',
       };
     case 'expired':
-      return { text: 'Expired. Nothing was sent.', tone: 'text-muted-foreground' };
+      return { text: `Expired. ${copy.nothingHappened}`, tone: 'text-muted-foreground' };
     case 'not_run':
-      return { text: `Not sent${reason ? `: ${reason}` : ''}.`, tone: 'text-muted-foreground' };
+      return {
+        text: `Not done${reason ? `: ${reason}` : ''}. ${copy.nothingHappened}`,
+        tone: 'text-muted-foreground',
+      };
     case 'uncertain':
       return {
         text: 'Checking whether it went through, before anything is retried…',
@@ -92,12 +90,16 @@ export function Receipt({
   const user = useUser();
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(approval.preview.body);
   const preview = approval.preview;
+  const editableBody = preview.type === 'email_reply' ? preview.body : null;
+  const [draft, setDraft] = useState(editableBody ?? '');
   const pending = approval.status === 'pending';
+  const undoable = UNDOABLE.includes(approval.actionKind);
+  const copy = receiptCopy(preview);
 
   const decidedAt = approval.decidedAt ? new Date(approval.decidedAt).getTime() : 0;
   const inUndoWindow =
+    undoable &&
     approval.status === 'approved' &&
     !approval.deliveredAt &&
     decidedAt + SEND_UNDO_WINDOW_MS > Date.now();
@@ -122,7 +124,9 @@ export function Receipt({
     mutationFn: (decision: 'approve' | 'decline') =>
       api.decide(approval.id, decision, approval.actionHash),
     onSuccess: (_, decision) => {
-      if (decision === 'approve') {
+      if (decision === 'approve' && !undoable) {
+        toast.success('Approved', { description: 'It goes ahead now.' });
+      } else if (decision === 'approve') {
         // The card may leave the screen (Needs you moves it to Handled), so Undo lives on the toast
         // too and calls the API directly rather than through this component.
         toast.success('Approved', {
@@ -144,7 +148,9 @@ export function Receipt({
           },
         });
       } else {
-        toast('Declined', { description: 'Nothing was sent. The job carries on without it.' });
+        toast('Declined', {
+          description: `${copy.nothingHappened} The job carries on without it.`,
+        });
       }
     },
     onError,
@@ -187,7 +193,7 @@ export function Receipt({
     >
       <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
         <div className="flex min-w-0 items-center gap-2.5">
-          <Image src="/logos/gmail.svg" alt="" width={16} height={16} className="shrink-0" />
+          <Image src={copy.logo} alt="" width={16} height={16} className="shrink-0" />
           <span className="truncate text-[14px] font-medium">
             {ACTION_KIND_LABEL[approval.actionKind]}
             {showRunLink && runTitle ? (
@@ -206,14 +212,11 @@ export function Receipt({
       </div>
 
       <dl className="border-b border-border px-4 py-2.5 font-mono text-[12.5px] leading-5">
-        <Field label="From">{preview.from}</Field>
-        <Field label="To">{preview.to.join(', ')}</Field>
-        {preview.cc.length > 0 && <Field label="Cc">{preview.cc.join(', ')}</Field>}
-        <Field label="Subject">{preview.subject}</Field>
+        <ReceiptFields preview={preview} />
       </dl>
 
       <div className="bg-secondary/40 px-4 py-3">
-        {editing ? (
+        {preview.type !== 'email_reply' ? null : editing ? (
           <textarea
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
@@ -224,7 +227,7 @@ export function Receipt({
         ) : (
           <p className="whitespace-pre-wrap font-mono text-[13px] leading-6">{preview.body}</p>
         )}
-        <p className="mt-3 whitespace-pre-wrap font-mono text-[12px] leading-5 text-text-3">
+        <p className="mt-3 first:mt-0 whitespace-pre-wrap font-mono text-[12px] leading-5 text-text-3">
           {preview.footer}
         </p>
       </div>
@@ -232,7 +235,7 @@ export function Receipt({
       <ul className="space-y-1 border-t border-border px-4 py-3 text-[12.5px] text-muted-foreground">
         <li>{approval.basis}</li>
         {pending && preview.askReason ? <li>Asking because: {preview.askReason}</li> : null}
-        {pending ? (
+        {pending && undoable ? (
           <li>After you approve, you have 20 seconds to undo before it goes out.</li>
         ) : null}
       </ul>
@@ -247,7 +250,7 @@ export function Receipt({
                   size="sm"
                   disabled={busy}
                   onClick={() => {
-                    setDraft(preview.body);
+                    setDraft(editableBody ?? '');
                     setEditing(false);
                   }}
                 >
@@ -276,10 +279,17 @@ export function Receipt({
                     esc
                   </kbd>
                 </Button>
-                <Button variant="ghost" size="sm" disabled={busy} onClick={() => setEditing(true)}>
-                  <Pencil data-icon="inline-start" />
-                  Edit
-                </Button>
+                {editableBody !== null && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    disabled={busy}
+                    onClick={() => setEditing(true)}
+                  >
+                    <Pencil data-icon="inline-start" />
+                    Edit
+                  </Button>
+                )}
                 <Button
                   size="sm"
                   className="ml-auto"
@@ -287,7 +297,7 @@ export function Receipt({
                   onClick={() => decide.mutate('approve')}
                 >
                   <Check data-icon="inline-start" />
-                  {decide.isPending ? 'Approving…' : 'Approve and send'}
+                  {decide.isPending ? 'Approving…' : copy.approveLabel}
                 </Button>
               </>
             )}
@@ -304,14 +314,14 @@ export function Receipt({
                   Undo
                 </Button>
               )}
-              {approval.status === 'done' && preview.threadUrl && (
+              {approval.status === 'done' && copy.openUrl && (
                 <a
-                  href={preview.threadUrl}
+                  href={copy.openUrl}
                   target="_blank"
                   rel="noreferrer"
                   className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground"
                 >
-                  Open in Gmail
+                  {copy.openLabel}
                   <ArrowUpRight className="size-3.5" />
                 </a>
               )}

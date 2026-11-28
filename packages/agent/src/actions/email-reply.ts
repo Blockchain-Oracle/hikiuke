@@ -5,6 +5,7 @@ import { z } from 'zod';
 import type { RunContext } from '../context.ts';
 import { findCanaries } from '../untrusted.ts';
 import { disclosureFooter } from './footer.ts';
+import { outOfScope } from './scope.ts';
 import type { ActionSpec } from './spec.ts';
 
 export const emailReplyInput = z.object({
@@ -21,13 +22,6 @@ function requireGmail(ctx: RunContext) {
   return ctx.gmail;
 }
 
-/** An address is allowed if it is listed exactly, or its domain is listed as "@domain". */
-function isAllowed(address: string, allowed: readonly string[]): boolean {
-  const lower = address.toLowerCase();
-  const domain = lower.slice(lower.indexOf('@'));
-  return allowed.includes(lower) || allowed.includes(domain);
-}
-
 function withFooter(body: string, ctx: RunContext, ref: string): string {
   return `${body.trim()}\n\n${disclosureFooter(ctx.owner.name, ref)}`;
 }
@@ -41,10 +35,9 @@ export const emailReply: ActionSpec<EmailReplyInput> = {
     // Live state, not what the model remembers: who is on the thread right now.
     const thread = await readThread(gmail.target, input.threadId);
     const scope = [...thread.participants, ...ctx.allowedRecipients];
-    const recipients = [...input.to, ...input.cc].map((a) => a.toLowerCase());
     return {
       canaries: findCanaries(input.body),
-      recipientsOutOfScope: recipients.filter((a) => !isAllowed(a, scope)),
+      recipientsOutOfScope: outOfScope([...input.to, ...input.cc], scope),
     };
   },
 

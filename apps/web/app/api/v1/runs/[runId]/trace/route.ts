@@ -1,3 +1,4 @@
+import { receiptHeadline, receiptPeople } from '@hikiuke/core/receipts';
 import { describeLength, maskEmail, redactText } from '@hikiuke/core/redact';
 import { NextResponse } from 'next/server';
 import { apiError, withUser } from '@/lib/api';
@@ -47,10 +48,9 @@ export const GET = withUser<{ runId: string }>(async ({ userId, params }) => {
     approvals: approvals.map((a) => ({
       status: a.status,
       actionKind: a.actionKind,
-      to: a.preview.to.map(maskEmail),
-      cc: a.preview.cc.map(maskEmail),
-      subject: redactText(a.preview.subject),
-      body: describeLength(a.preview.body),
+      people: receiptPeople(a.preview).map(maskEmail),
+      headline: redactText(receiptHeadline(a.preview)),
+      body: a.preview.type === 'email_reply' ? describeLength(a.preview.body) : undefined,
       basis: redactText(a.basis),
       askReason: a.preview.askReason,
       decidedOn: a.decidedOn,

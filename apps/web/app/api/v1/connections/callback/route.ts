@@ -1,4 +1,5 @@
 import { getConnectionByExternalId, upsertConnection } from '@hikiuke/db/queries/connections';
+import { getCalendarAddress } from '@hikiuke/integrations/calendar';
 import { getOwnedAccountStatus } from '@hikiuke/integrations/composio';
 import { getMailboxAddress } from '@hikiuke/integrations/gmail';
 import { NextResponse } from 'next/server';
@@ -40,12 +41,14 @@ export async function GET(request: Request) {
     });
     return back(`error=not_active&provider=${attempt.provider}`);
   }
+  const target = { userId: session.user.id, connectedAccountId: accountId };
+  // What the owner recognises the account by: its own address, read from the provider.
   const accountLabel =
     attempt.provider === 'gmail'
-      ? await getMailboxAddress({ userId: session.user.id, connectedAccountId: accountId }).catch(
-          () => null,
-        )
-      : null;
+      ? await getMailboxAddress(target).catch(() => null)
+      : attempt.provider === 'googlecalendar'
+        ? await getCalendarAddress(target).catch(() => null)
+        : null;
   await upsertConnection({
     userId: session.user.id,
     provider: attempt.provider,

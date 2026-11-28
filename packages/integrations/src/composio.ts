@@ -10,6 +10,7 @@ import type { AccountProvider } from '@hikiuke/core/providers';
 /** Toolkit versions this code was written against. Bump deliberately, never "latest". */
 const TOOLKIT_VERSIONS: Partial<Record<AccountProvider, string>> = {
   gmail: '20261120_00',
+  googlecalendar: '20261125_00',
 };
 
 let client: Composio | null = null;

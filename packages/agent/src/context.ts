@@ -21,6 +21,12 @@ export interface GmailAccess {
   readonly address: string;
 }
 
+export interface CalendarAccess {
+  readonly target: ToolTarget;
+  /** The calendar owner's address, e.g. "amara@gmail.com". */
+  readonly address: string;
+}
+
 export interface RunContext {
   readonly run: {
     readonly id: string;
@@ -32,6 +38,7 @@ export interface RunContext {
   readonly owner: RunOwner;
   readonly authority: Readonly<Record<ActionKind, AuthorityLevel>>;
   readonly gmail: GmailAccess | null;
+  readonly calendar: CalendarAccess | null;
   readonly allowedRecipients: readonly string[];
   readonly signal: AbortSignal;
   /** Appends to the run's audit trail and tells every open screen. */

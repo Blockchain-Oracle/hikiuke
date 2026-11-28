@@ -1,5 +1,6 @@
 'use client';
 
+import { receiptHeadline } from '@hikiuke/core/receipts';
 import { CircleCheck, MessageCircleQuestion, Moon, ShieldAlert, Stamp } from 'lucide-react';
 import Link from 'next/link';
 import { EmptyState } from '@/components/page/empty-state';
@@ -19,7 +20,7 @@ export function HomeNeedsYou() {
       id: a.id,
       href: `/runs/${a.runId}` as const,
       icon: Stamp,
-      text: `${a.preview.subject} to ${a.preview.to.join(', ')}`,
+      text: receiptHeadline(a.preview),
       meta: `Expires ${timeLeft(a.expiresAt)}`,
     })),
     ...(data?.questions ?? []).map((q) => ({

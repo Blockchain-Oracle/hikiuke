@@ -5,7 +5,7 @@ import { NextResponse } from 'next/server';
 import { apiError, withUser } from '@/lib/api';
 
 /** Providers whose connect flow is live; the rest join as their stage lands. */
-const CONNECTABLE: readonly AccountProvider[] = ['gmail'];
+const CONNECTABLE: readonly AccountProvider[] = ['gmail', 'googlecalendar'];
 
 /** Starts the provider's own consent screen; the callback below verifies the result. */
 export const POST = withUser<{ provider: string }>(async ({ userId, params }) => {

@@ -17,4 +17,37 @@ export interface EmailReplyReceipt {
   readonly threadUrl: string | null;
 }
 
-export type ReceiptPreview = EmailReplyReceipt;
+export interface CalendarEventReceipt {
+  readonly type: 'calendar_event';
+  readonly action: 'create' | 'move';
+  /** The owner's calendar it is written to. */
+  readonly calendar: string;
+  readonly title: string;
+  /** Local wall-clock times, "YYYY-MM-DDTHH:MM", in `timeZone`. */
+  readonly start: string;
+  readonly end: string;
+  readonly timeZone: string;
+  /** For a move: where it was. */
+  readonly previousStart: string | null;
+  readonly attendees: readonly string[];
+  /** Whether Google emails the guests (send_updates), always stated explicitly. */
+  readonly notifyGuests: boolean;
+  readonly meetLink: boolean;
+  /** Hikiuke's note added to the event description, with its reference. */
+  readonly footer: string;
+  readonly eventUrl: string | null;
+}
+
+export type ReceiptPreview = EmailReplyReceipt | CalendarEventReceipt;
+
+/** Who an action reaches: email recipients or calendar guests. */
+export function receiptPeople(preview: ReceiptPreview): readonly string[] {
+  return preview.type === 'email_reply' ? [...preview.to, ...preview.cc] : preview.attendees;
+}
+
+/** A one-line title for lists and notifications. */
+export function receiptHeadline(preview: ReceiptPreview): string {
+  if (preview.type === 'email_reply') return `${preview.subject} to ${preview.to.join(', ')}`;
+  const verb = preview.action === 'move' ? 'Move' : 'Add';
+  return `${verb} “${preview.title}” to ${preview.start.replace('T', ' ')}`;
+}

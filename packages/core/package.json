@@ -12,7 +12,8 @@
     "./queues": "./src/queues.ts",
     "./policy": "./src/policy.ts",
     "./receipts": "./src/receipts.ts",
-    "./redact": "./src/redact.ts"
+    "./redact": "./src/redact.ts",
+    "./zoned-time": "./src/zoned-time.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p ."
