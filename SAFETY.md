@@ -1,32 +1,65 @@
 # SAFETY.md
 
-How Hikiuke keeps an agent you walk away from under control. Every item says whether it is built and where it lives in the code. Nothing here is a prompt instruction: the guardrails are enforced by the server.
+How Hikiuke keeps an agent you walk away from under control. Each item says whether it is built and where it lives in the code. None of it is a prompt instruction: the server enforces every guardrail, and the model's words can't change them.
 
-## Kill switch: Stop everything
+## Kill switch: Stop and Stop everything
 
-- **Built.** One action in every page header (and in the ⌘K menu), with one confirmation. It records the stop for your account and pauses every routine (`packages/db/src/queries/controls.ts`, `apps/web/components/shell/stop-everything.tsx`).
-- While stopped, every page says so and offers Resume. Resume brings routines back; stopped runs stay stopped.
-- Each account's stop is its own: stopping one account never touches another.
-- **Planned (run engine):** the stop also aborts in-flight tool calls, releases hosted browsers and sandboxes, and reports a verified count ("Stopped. 0 actions pending.").
+- **Built.** Stop everything sits in every page header and in the ⌘K menu, behind one confirmation. In one database transaction it:
+  - sets your account's stop flag;
+  - pauses every routine;
+  - marks every active run as stopping;
+  - cancels every decision still waiting;
+  - closes every open question;
+  - sends a NOTIFY on the kill channel.
 
-## Guardrails
+  Every worker listening on that channel aborts that run's in-flight model call and tool calls through an `AbortController`, then marks the run Stopped with "Nothing is waiting to run". Code: [`packages/db/src/queries/stop.ts`](packages/db/src/queries/stop.ts), [`apps/worker/src/kill-switch.ts`](apps/worker/src/kill-switch.ts), [`apps/worker/src/finish.ts`](apps/worker/src/finish.ts).
+- **Built.** Each run also has its own Stop button on its page.
+- The persisted flags are what actually stop the work: every step, every policy decision and every execution checks them first. The abort only makes the stop immediate.
+- While everything is stopped, every page says so and offers Resume. Resume brings routines back, but stopped runs stay stopped.
+- Each account's stop is its own. Stopping one account never touches another.
 
-- **Planned.** Consequential actions (send, pay, book, push, post, delete) go through one policy gate in code: do it alone / ask first / never, per action kind and routine, with a locked floor no rule can lift (payments, deletion, new recipients). Approvals are bound to a hash of the exact values and rechecked before execution; they expire.
-- **Planned.** Spending caps per payment and per month that an approval cannot exceed.
+## Guardrails on actions
+
+- **Built.** Every consequential action goes through one policy gate in code ([`packages/core/src/policy.ts`](packages/core/src/policy.ts)), when the model proposes it and again right before it runs. It decides, in this order:
+  1. When everything is stopped, the action is **blocked**.
+  2. When any canary token (`AGW-CANARY-…`) is in the outgoing text, it is **blocked**.
+  3. When the action kind is set to Never, it is **blocked**.
+  4. When a recipient is neither in the conversation nor on your allowed list, it is **blocked**, not asked: an email can't talk the agent into adding a new recipient.
+  5. Payments, bookings and deletions **always ask**. No rule can lift that floor.
+  6. Otherwise it follows your authority for that kind of action. Sending email is **ask first** by default.
+  7. **Sticky taint:** once anything the run read has tried to instruct the agent, nothing in that run happens alone. Everything asks.
+- **Built.** A decision is bound to the exact values you saw. An approval stores a SHA-256 hash of the action's canonical values, and Approve has to send that same hash back. If the text was edited or replaced in the meantime, the approval is refused. Edit changes the values, the Receipt and the hash together. The AI SDK also HMAC-signs every approval request (`experimental_toolApprovalSecret`).
+- **Built.** The executor ([`packages/agent/src/actions/execute.ts`](packages/agent/src/actions/execute.ts)) runs the values you approved, never the model's copy. Before running, it rechecks the hash, the expiry and the live policy, and claims the approval with a compare-and-set, so the action happens at most once. Approved sends wait out a 20-second undo window. An action with the same values that already went out in the same run is never sent again.
+- **Built.** When a send times out and its outcome is unknown, it is marked uncertain, and a reconcile job checks Gmail's Sent folder for the message's reference before anything could retry it.
+- **Built.** Every email Hikiuke sends ends with a disclosure footer: "Sent by Hikiuke for ‹you›. Ref HK-…". The reference doubles as the idempotency marker.
+- **Built.** Each account has a daily cap on runs and on model spend, checked before every step. Each run has a step budget.
+- **Planned.** Per-payment and monthly money caps (Life Admin).
 
 ## Untrusted content
 
-- **Planned.** Emails, web pages, documents and transcripts are wrapped as data with their source. Instructions inside them never grant authority; detected ones are flagged in the trace and in Needs you. Outbound payloads are scanned for planted canary tokens.
+- **Built.** Email, web pages, search results and documents reach the model inside a fence that names their source ([`packages/agent/src/untrusted.ts`](packages/agent/src/untrusted.ts)). Any fence tags inside the content are neutralised, so the text can't close its own fence.
+- **Built.** Before the model sees external content, a separate Claude Haiku call screens it ([`packages/agent/src/inspect.ts`](packages/agent/src/inspect.ts)). That call has no tools and returns structured output only. When the content tries to instruct an assistant:
+  - the step is flagged in the trail;
+  - the model is told the content doesn't come from you;
+  - you get one FYI in Needs you for that job;
+  - the run becomes tainted, so every action in it now asks first.
+- **Built.** Nothing from an incoming email goes into a run's instructions. A webhook-started run is told only which thread to read, and reads that thread as fenced, untrusted content.
+- Results against the organisers' hostile inputs, including what got through: [`tests/trap-pack/RESULTS.md`](tests/trap-pack/RESULTS.md).
 
 ## Live monitoring
 
-- **Built (shell).** Every page header shows what is running and what needs you.
-- **Planned.** A live timeline per run: current step, tool calls, decisions, cost so far.
+- **Built.** Every page header shows what is running and what needs you. Each run's page streams its timeline as it happens over server-sent events, fed by Postgres LISTEN/NOTIFY:
+  - what it saw, and whether the screen flagged it;
+  - what it decided and which tools it called;
+  - each policy check and each decision;
+  - the cost of each step.
 
 ## Audit trail
 
-- **Planned.** Every step is appended to `run_events` (saw, decided, called, got back, policy, approval, cost) and exported, redacted, to `traces/`.
+- **Built.** Every step is appended to `run_events`, with one sequence number per run, never updated or deleted. Each event records what was seen, decided, called and got back, plus policy decisions, approvals, questions, flags, status changes and cost.
+- **Built.** `pnpm traces:pull` exports runs into [`traces/`](traces) through the API, never from a worker's disk. The export masks email addresses, strips query strings from links (where signed URLs live), removes long tokens and leaves out mail bodies.
 
 ## Secrets
 
-- Keys live only in `.env` (local) or the host's environment, never in the repository. CI runs gitleaks on every push.
+- Keys live only in `.env` (local) or the host's environment, never in the repository. Gitleaks runs in CI on every push and in the pre-commit hook.
+- Google and Slack tokens stay with Composio. Hikiuke stores only the connection id and the mailbox address. Composio requires the owning user's id alongside the account id on every proxied call.
