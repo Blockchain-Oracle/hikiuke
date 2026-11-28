@@ -26,6 +26,10 @@ x-app-env: &app-env
   SOLARI_API_KEY: ${SOLARI_API_KEY:-}
   # Signs Composio webhooks (Gmail new mail). Printed by `pnpm composio:webhook <public url>`.
   COMPOSIO_WEBHOOK_SECRET: ${COMPOSIO_WEBHOOK_SECRET:-}
+  # Alerts (Web Push). Generate once: npx web-push generate-vapid-keys
+  VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+  VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+  VAPID_SUBJECT: ${VAPID_SUBJECT:-}
   # Optional: force "anthropic" or "openrouter" when both keys are set.
   MODEL_PROVIDER: ${MODEL_PROVIDER:-}
 

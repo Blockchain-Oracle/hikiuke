@@ -35,6 +35,7 @@ import type { ModelMessage, ToolApprovalResponse, ToolResultPart } from 'ai';
 import type { PgBoss } from 'pg-boss';
 import { finishFailed, finishStopped, finishSucceeded } from '../finish.ts';
 import type { KillSwitch } from '../kill-switch.ts';
+import { notify } from '../notify.ts';
 import { buildRunContext } from '../run-context.ts';
 
 const TERMINAL: RunStatus[] = ['stopped', 'succeeded', 'partly_done', 'failed'];
@@ -245,6 +246,14 @@ export async function advanceRun(
       { approvalId: approval.id },
       { startAfter: approval.expiresAt },
     );
+    await notify({
+      userId: run.userId,
+      kind: 'decision',
+      tag: `approval-${approval.id}`,
+      title: 'Needs you',
+      body: receiptHeadline(approval.preview),
+      url: `/runs/${run.id}#approval-${approval.id}`,
+    });
   }
   for (const call of result.finalStep.toolCalls) {
     if (call.toolName !== ASK_OWNER) continue;
@@ -259,6 +268,14 @@ export async function advanceRun(
     await ctx.record({
       kind: 'question',
       payload: { questionId: question?.id, text: `Asked you: ${prompt}` },
+    });
+    await notify({
+      userId: run.userId,
+      kind: 'question',
+      tag: `question-${question?.id}`,
+      title: 'A question for you',
+      body: prompt,
+      url: `/runs/${run.id}#question-${question?.id}`,
     });
   }
   if (waiting > 0) {

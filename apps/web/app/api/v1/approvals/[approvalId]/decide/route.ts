@@ -2,6 +2,7 @@ import type { ActionKind } from '@hikiuke/core/actions';
 import { SEND_UNDO_WINDOW_MS } from '@hikiuke/core/constants';
 import { decideApproval, getApproval } from '@hikiuke/db/queries/approvals';
 import { appendEvents } from '@hikiuke/db/queries/events';
+import { enqueueNotify, getSender } from '@hikiuke/db/queue';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { apiError, readBody, withUser } from '@/lib/api';
@@ -66,5 +67,14 @@ export const POST = withUser<{ approvalId: string }>(async ({ userId, request, p
   const delay =
     approved && UNDOABLE.includes(decided.actionKind) ? SEND_UNDO_WINDOW_MS / MS_PER_SECOND : 0;
   await advance(decided.runId, delay);
+  // Replace the alert on every other device with what happened (same tag, no sound).
+  await enqueueNotify(await getSender(), {
+    userId,
+    kind: 'handled',
+    tag: `approval-${decided.id}`,
+    title: approved ? 'Approved' : 'Declined',
+    body: `${approved ? 'You approved it' : 'You declined it'} on ${surface}.`,
+    url: `/runs/${decided.runId}`,
+  });
   return NextResponse.json({ approval: approvalView(decided) });
 });

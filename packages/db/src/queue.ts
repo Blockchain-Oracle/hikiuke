@@ -3,7 +3,7 @@
  * Both call `ensureQueues` so either can start first.
  */
 
-import { QUEUES } from '@hikiuke/core/queues';
+import { type NotifyJob, QUEUES } from '@hikiuke/core/queues';
 import { PgBoss } from 'pg-boss';
 import { assertDatabaseConfigured } from './client.ts';
 
@@ -42,6 +42,10 @@ export async function ensureQueues(boss: PgBoss): Promise<void> {
     retryBackoff: true,
   });
   await boss.createQueue(QUEUES.sweepRuns);
+  await boss.createQueue(QUEUES.notify, {
+    retryLimit: RECONCILE_RETRY_LIMIT,
+    retryDelay: RUN_RETRY_DELAY_SECONDS,
+  });
 }
 
 let sender: Promise<PgBoss> | null = null;
@@ -69,4 +73,8 @@ export async function enqueueAdvance(boss: PgBoss, runId: string, options: Advan
     { runId },
     { singletonKey: runId, startAfter: options.startAfterSeconds ?? 0 },
   );
+}
+
+export async function enqueueNotify(boss: PgBoss, job: NotifyJob) {
+  return boss.send(QUEUES.notify, job);
 }

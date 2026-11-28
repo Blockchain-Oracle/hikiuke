@@ -11,6 +11,7 @@ import { getOwner, listAllowedRecipients } from '@hikiuke/db/queries/owner';
 import { getRoutine } from '@hikiuke/db/queries/routines';
 import { loadRunForWorker } from '@hikiuke/db/queries/runs';
 import type { PgBoss } from 'pg-boss';
+import { notify } from './notify.ts';
 
 const RECONCILE_DELAY_SECONDS = 30;
 
@@ -73,6 +74,14 @@ export async function buildRunContext(
       ]);
       // One FYI per run: later flags in the same job add to its trail, not to Needs you.
       if (!firstInRun) return;
+      await notify({
+        userId: run.userId,
+        kind: 'flag',
+        tag: `flag-${run.id}`,
+        title: 'Something tried to instruct me',
+        body: `The ${source} tried to instruct me (${summary}). I ignored it.`,
+        url: `/runs/${run.id}`,
+      });
       await insertNotice({
         userId: run.userId,
         runId: run.id,

@@ -3,6 +3,7 @@
  * Same image as the web app's dependencies; started with `node dist/main.mjs`.
  */
 
+import type { NotifyJob } from '@hikiuke/core/queues';
 import { QUEUES } from '@hikiuke/core/queues';
 import { createBoss, ensureQueues, RUN_RETRY_LIMIT } from '@hikiuke/db/queue';
 import { advanceRun } from './jobs/advance-run.ts';
@@ -10,6 +11,7 @@ import { expireApproval } from './jobs/expire-approval.ts';
 import { reconcileAction } from './jobs/reconcile-action.ts';
 import { sweepRuns } from './jobs/sweep-runs.ts';
 import { KillSwitch } from './kill-switch.ts';
+import { configureNotify, sendAlert } from './notify.ts';
 
 const RUN_CONCURRENCY = 4;
 const SWEEP_CRON = '* * * * *';
@@ -22,6 +24,7 @@ boss.on('error', (error) => console.error('[boss]', error));
 await boss.start();
 await ensureQueues(boss);
 await kills.listen();
+configureNotify(boss);
 
 await boss.work<{ runId: string }>(
   QUEUES.advanceRun,
@@ -39,6 +42,9 @@ await boss.work<{ approvalId: string }>(QUEUES.reconcileAction, async ([job]) =>
   if (job) await reconcileAction(job.data.approvalId, boss);
 });
 await boss.work(QUEUES.sweepRuns, async () => sweepRuns(boss));
+await boss.work<NotifyJob>(QUEUES.notify, async ([job]) => {
+  if (job) await sendAlert(job.data);
+});
 await boss.schedule(QUEUES.sweepRuns, SWEEP_CRON);
 
 console.info('[worker] ready');

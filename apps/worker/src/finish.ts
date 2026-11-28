@@ -5,6 +5,7 @@ import { appendEvents } from '@hikiuke/db/queries/events';
 import { insertNotice } from '@hikiuke/db/queries/notices';
 import { transitionRun } from '@hikiuke/db/queries/runs';
 import { requestStop } from '@hikiuke/db/queries/stop';
+import { notify } from './notify.ts';
 
 const LIVE: RunStatus[] = ['queued', 'running', 'waiting_on_you', 'stopping', 'unknown'];
 
@@ -55,5 +56,13 @@ export async function finishFailed(run: RunRef, reason: string) {
     title: "A job couldn't finish",
     body: reason,
     fix: { kind: 'open_run', runId: run.id },
+  });
+  await notify({
+    userId: run.userId,
+    kind: 'failure',
+    tag: `run-${run.id}`,
+    title: "A job couldn't finish",
+    body: reason,
+    url: `/runs/${run.id}`,
   });
 }

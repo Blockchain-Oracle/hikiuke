@@ -184,10 +184,11 @@ export function Receipt({
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: Enter and Esc are shortcuts for the Approve and Decline buttons inside.
     <div
+      id={`approval-${approval.id}`}
       tabIndex={pending ? 0 : -1}
       onKeyDown={onKeyDown}
       className={cn(
-        'relative overflow-hidden rounded-xl border bg-card outline-none transition-[border-color,box-shadow] duration-300 focus-visible:ring-2 focus-visible:ring-ring',
+        'relative scroll-mt-20 overflow-hidden rounded-xl border bg-card outline-none transition-[border-color,box-shadow] duration-300 focus-visible:ring-2 focus-visible:ring-ring',
         pending ? 'border-needs-you/45 shadow-float' : 'border-border',
       )}
     >

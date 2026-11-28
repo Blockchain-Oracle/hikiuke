@@ -1,6 +1,7 @@
 import { getSettings } from '@hikiuke/db/queries/settings';
 import type { Metadata } from 'next';
 import { PageBody, PageHeader } from '@/components/page/page-header';
+import { AlertsSetting } from '@/components/settings/alerts-setting';
 import { AppearanceSetting } from '@/components/settings/appearance-setting';
 import { RecipientsSetting } from '@/components/settings/recipients-setting';
 import { SessionsSetting } from '@/components/settings/sessions-setting';
@@ -58,6 +59,14 @@ export default async function SettingsPage() {
         <Row label="Timezone" hint="Schedules and the daily digest run in this time.">
           <span className="font-mono text-[13px]">{settings?.timezone ?? 'UTC'}</span>
         </Row>
+        <div id="alerts">
+          <Row
+            label="Alerts on this device"
+            hint="When something needs you, this device says so, even with Hikiuke closed. Tapping opens that exact decision."
+          >
+            <AlertsSetting />
+          </Row>
+        </div>
         <Row label="Appearance">
           <AppearanceSetting />
         </Row>

@@ -37,7 +37,8 @@ export function QuestionCard({
 
   return (
     <div
-      className={`rounded-xl border bg-card ${open ? 'border-needs-you/45 shadow-float' : 'border-border'}`}
+      id={`question-${question.id}`}
+      className={`scroll-mt-20 rounded-xl border bg-card ${open ? 'border-needs-you/45 shadow-float' : 'border-border'}`}
     >
       <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
         <span className="flex min-w-0 items-center gap-2 text-[14px] font-medium">

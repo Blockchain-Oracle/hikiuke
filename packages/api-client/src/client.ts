@@ -96,6 +96,17 @@ export function createApi(config: ApiConfig) {
       post<{ redirectUrl: string }>(`/api/v1/connections/connect/${provider}`),
     disconnect: (connectionId: string) =>
       request<{ ok: true }>(config, `/api/v1/connections/${connectionId}`, { method: 'DELETE' }),
+    pushKey: () => request<{ publicKey: string }>(config, '/api/v1/push'),
+    registerDevice: (
+      subscription: { endpoint: string; keys: { p256dh: string; auth: string } },
+      label: string,
+    ) => post<{ ok: true }>('/api/v1/devices', { ...subscription, label }),
+    unregisterDevice: (endpoint: string) =>
+      request<{ ok: true }>(config, '/api/v1/devices', {
+        method: 'DELETE',
+        body: JSON.stringify({ endpoint }),
+      }),
+    testAlert: () => post<{ ok: true }>('/api/v1/devices/test'),
     inboxRoutine: () =>
       request<{ enabled: boolean; exists: boolean }>(config, '/api/v1/routines/inbox'),
     setInboxRoutine: (enabled: boolean) =>

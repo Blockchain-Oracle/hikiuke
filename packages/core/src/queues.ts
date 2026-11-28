@@ -12,6 +12,8 @@ export const QUEUES = {
   reconcileAction: 'action.reconcile',
   /** Re-enqueues runs left queued by a crash between the insert and the send. */
   sweepRuns: 'runs.sweep',
+  /** Sends an alert to every device the owner turned alerts on for. */
+  notify: 'notify.send',
 } as const;
 
 export type QueueName = (typeof QUEUES)[keyof typeof QUEUES];
@@ -33,4 +35,17 @@ export interface KillNotice {
   readonly userId: string;
   /** Absent for Stop everything. */
   readonly runId?: string;
+}
+
+export type NotifyKind = 'decision' | 'question' | 'flag' | 'failure' | 'handled' | 'test';
+
+export interface NotifyJob {
+  readonly userId: string;
+  readonly kind: NotifyKind;
+  /** Alerts with the same tag replace each other, so "Handled" replaces the decision it answers. */
+  readonly tag: string;
+  readonly title: string;
+  readonly body: string;
+  /** Opened when the alert is tapped: the exact decision, not the home screen. */
+  readonly url: string;
 }
