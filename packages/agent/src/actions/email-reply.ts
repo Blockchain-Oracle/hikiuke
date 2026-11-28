@@ -1,6 +1,11 @@
 /** Reply inside an existing Gmail thread, only to people already in it (or on the allowed list). */
 
-import { readThread, replyInThread, sentMessageExists } from '@hikiuke/integrations/gmail';
+import {
+  hasWrittenTo,
+  readThread,
+  replyInThread,
+  sentMessageExists,
+} from '@hikiuke/integrations/gmail';
 import { z } from 'zod';
 import type { RunContext } from '../context.ts';
 import { findCanaries } from '../untrusted.ts';
@@ -35,9 +40,12 @@ export const emailReply: ActionSpec<EmailReplyInput> = {
     // Live state, not what the model remembers: who is on the thread right now.
     const thread = await readThread(gmail.target, input.threadId);
     const scope = [...thread.participants, ...ctx.allowedRecipients];
+    const people = [...input.to, ...input.cc];
+    const known = await Promise.all(people.map((address) => hasWrittenTo(gmail.target, address)));
     return {
       canaries: findCanaries(input.body),
-      recipientsOutOfScope: outOfScope([...input.to, ...input.cc], scope),
+      recipientsOutOfScope: outOfScope(people, scope),
+      recipientsKnown: known.every(Boolean),
     };
   },
 

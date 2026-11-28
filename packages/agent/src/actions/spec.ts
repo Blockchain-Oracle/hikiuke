@@ -9,7 +9,7 @@ import type { PolicyFacts } from '@hikiuke/core/policy';
 import type { ReceiptPreview } from '@hikiuke/core/receipts';
 import type { RunContext } from '../context.ts';
 
-export type LiveFacts = Pick<PolicyFacts, 'canaries' | 'recipientsOutOfScope'>;
+export type LiveFacts = Pick<PolicyFacts, 'canaries' | 'recipientsOutOfScope' | 'recipientsKnown'>;
 
 export interface PerformResult {
   /** What the model is told. */

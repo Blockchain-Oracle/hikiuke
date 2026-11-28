@@ -232,6 +232,12 @@ export async function replyInThread(target: ToolTarget, reply: ReplyInput) {
   return { messageId: String(data.id ?? data.messageId ?? ''), threadId: reply.threadId };
 }
 
+/** Has the owner ever written to this address? (Gmail Sent, any time.) */
+export async function hasWrittenTo(target: ToolTarget, address: string): Promise<boolean> {
+  const found = await searchMail(target, `in:sent to:${address}`, 1);
+  return found.length > 0;
+}
+
 /** Did a message carrying this marker already go out? Used before any retry of a send. */
 export async function sentMessageExists(target: ToolTarget, marker: string): Promise<boolean> {
   const found = await searchMail(target, `in:sent "${marker}"`, 1);

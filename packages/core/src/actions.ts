@@ -32,11 +32,12 @@ export const ACTION_KIND_LABEL: Record<ActionKind, string> = {
 };
 
 /** What the agent may do for a given action kind. */
-export const AUTHORITY_LEVELS = ['alone', 'ask', 'never'] as const;
+export const AUTHORITY_LEVELS = ['alone', 'known', 'ask', 'never'] as const;
 export type AuthorityLevel = (typeof AUTHORITY_LEVELS)[number];
 
 export const AUTHORITY_LABEL: Record<AuthorityLevel, string> = {
   alone: 'Do it alone',
+  known: "Alone for people I've written to before",
   ask: 'Ask me first',
   never: 'Never',
 };

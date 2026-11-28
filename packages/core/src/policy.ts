@@ -16,6 +16,8 @@ export interface PolicyFacts {
   readonly canaries: readonly string[];
   /** Recipients that are neither in the thread being answered nor on the allowed list. */
   readonly recipientsOutOfScope: readonly string[];
+  /** Everyone it reaches is someone the owner has written to before (checked live). */
+  readonly recipientsKnown?: boolean;
 }
 
 export type PolicyDecision =
@@ -57,6 +59,9 @@ export function decide(facts: PolicyFacts): PolicyDecision {
   }
   if (facts.authority === 'ask') {
     return { outcome: 'ask', reason: 'You asked to approve this kind of action.' };
+  }
+  if (facts.authority === 'known' && !facts.recipientsKnown) {
+    return { outcome: 'ask', reason: "It goes to someone you haven't written to before." };
   }
   return { outcome: 'alone' };
 }

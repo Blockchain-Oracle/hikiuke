@@ -1,3 +1,4 @@
+import type { ActionKind, AuthorityLevel } from '@hikiuke/core/actions';
 import { eq } from 'drizzle-orm';
 import { db } from '../client.ts';
 import { userSettings } from '../schema.ts';
@@ -13,4 +14,15 @@ export async function setTimezone(userId: string, timezone: string) {
     .insert(userSettings)
     .values({ userId, timezone })
     .onConflictDoUpdate({ target: userSettings.userId, set: { timezone } });
+}
+
+/** The owner's authority for one kind of action. Routines follow it unless they set their own. */
+export async function setAuthority(userId: string, kind: ActionKind, level: AuthorityLevel) {
+  const current = (await getSettings(userId))?.authority ?? {};
+  const authority = { ...current, [kind]: level };
+  await db
+    .insert(userSettings)
+    .values({ userId, authority })
+    .onConflictDoUpdate({ target: userSettings.userId, set: { authority } });
+  return authority;
 }

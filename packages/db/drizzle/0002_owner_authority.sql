@@ -1,0 +1,1 @@
+ALTER TABLE "user_settings" ADD COLUMN "authority" jsonb DEFAULT '{}'::jsonb NOT NULL;

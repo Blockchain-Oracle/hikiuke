@@ -44,7 +44,7 @@ export async function buildRunContext(
     },
     owner: { id: owner.id, name: owner.name, email: owner.email, timezone: owner.timezone },
     // A routine can narrow or widen authority per kind; the policy's locked floor still applies.
-    authority: { ...DEFAULT_AUTHORITY, ...(routine?.authority ?? {}) },
+    authority: { ...DEFAULT_AUTHORITY, ...owner.authority, ...(routine?.authority ?? {}) },
     gmail: gmail?.accountLabel
       ? {
           target: { userId: run.userId, connectedAccountId: gmail.externalId },

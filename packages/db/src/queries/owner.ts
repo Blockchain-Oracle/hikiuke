@@ -10,12 +10,22 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 export async function getOwner(userId: string) {
   const [row] = await db
-    .select({ id: user.id, name: user.name, email: user.email, timezone: userSettings.timezone })
+    .select({
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      timezone: userSettings.timezone,
+      authority: userSettings.authority,
+    })
     .from(user)
     .leftJoin(userSettings, eq(userSettings.userId, user.id))
     .where(eq(user.id, userId));
   if (!row) return null;
-  return { ...row, timezone: row.timezone ?? 'UTC', authority: DEFAULT_AUTHORITY };
+  return {
+    ...row,
+    timezone: row.timezone ?? 'UTC',
+    authority: { ...DEFAULT_AUTHORITY, ...(row.authority ?? {}) },
+  };
 }
 
 export async function listAllowedRecipients(userId: string): Promise<string[]> {

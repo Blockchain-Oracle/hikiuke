@@ -34,6 +34,11 @@ export const userSettings = pgTable('user_settings', {
     .primaryKey()
     .references(() => user.id, { onDelete: 'cascade' }),
   timezone: text('timezone').notNull().default('UTC'),
+  /** The owner's choices per action kind; anything unset falls back to DEFAULT_AUTHORITY. */
+  authority: jsonb('authority')
+    .$type<Partial<Record<ActionKind, AuthorityLevel>>>()
+    .notNull()
+    .default({}),
   onboardedAt: timestamp('onboarded_at', { withTimezone: true }),
   createdAt: createdAt(),
 });
