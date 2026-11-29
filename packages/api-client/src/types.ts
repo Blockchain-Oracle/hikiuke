@@ -132,6 +132,8 @@ export interface ConnectionView {
   createdAt: string;
   /** Active routines that need this account; they pause if it is disconnected. */
   usedBy: Array<{ id: string; name: string }>;
+  /** Where to change what the account shares, on the provider's own site (GitHub repositories). */
+  manageUrl: string | null;
 }
 
 export type Decision = 'approve' | 'decline';

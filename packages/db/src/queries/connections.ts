@@ -71,3 +71,15 @@ export async function setConnectionStatus(
     .returning();
   return row ?? null;
 }
+
+/**
+ * Webhook routing only: which owner a provider's account belongs to. Provider and external id are
+ * unique together, so this finds at most one row. Everything after it filters by that owner.
+ */
+export async function findConnectionForWebhook(provider: AccountProvider, externalId: string) {
+  const [row] = await db
+    .select()
+    .from(connections)
+    .where(and(eq(connections.provider, provider), eq(connections.externalId, externalId)));
+  return row ?? null;
+}

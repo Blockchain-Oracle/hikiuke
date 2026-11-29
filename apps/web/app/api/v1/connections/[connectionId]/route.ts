@@ -1,5 +1,6 @@
 import { listConnections, setConnectionStatus } from '@hikiuke/db/queries/connections';
 import { deleteConnectedAccount } from '@hikiuke/integrations/composio';
+import { uninstall } from '@hikiuke/integrations/github';
 import { NextResponse } from 'next/server';
 import { apiError, withUser } from '@/lib/api';
 import { afterDisconnect } from '@/lib/server/routine-connections';
@@ -16,7 +17,12 @@ export const DELETE = withUser<{ connectionId: string }>(async ({ userId, params
       'not_found',
       "This connection doesn't exist, or it belongs to another account.",
     );
-  await deleteConnectedAccount(connection.externalId).catch((error: unknown) => {
+  // GitHub: remove the app from the owner's account. Everything else lives in Composio.
+  const revoke =
+    connection.provider === 'github'
+      ? uninstall(Number(connection.externalId))
+      : deleteConnectedAccount(connection.externalId);
+  await revoke.catch((error: unknown) => {
     console.warn(
       '[connections] provider revoke failed',
       error instanceof Error ? error.message : error,

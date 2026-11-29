@@ -98,6 +98,11 @@ export function createApi(config: ApiConfig) {
         `/api/v1/connections/connect/${provider}${returnTo ? `?return=${returnTo}` : ''}`,
       ),
     finishWelcome: () => post<{ ok: true }>('/api/v1/onboarding'),
+    confirmGitHubInstall: (installationId: string, state: string) =>
+      post<{ ok: true; account: string }>('/api/v1/connections/github/installed', {
+        installationId,
+        state,
+      }),
     disconnect: (connectionId: string) =>
       request<{ ok: true; paused: Array<{ id: string; name: string }> }>(
         config,

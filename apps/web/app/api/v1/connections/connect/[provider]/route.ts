@@ -1,17 +1,29 @@
+import { randomBytes } from 'node:crypto';
 import { ACCOUNT_PROVIDERS, type AccountProvider } from '@hikiuke/core/providers';
 import { upsertConnection } from '@hikiuke/db/queries/connections';
 import { isComposioConfigured, startConnection } from '@hikiuke/integrations/composio';
+import { installUrl, isGitHubAppConfigured } from '@hikiuke/integrations/github';
 import { NextResponse } from 'next/server';
 import { apiError, withUser } from '@/lib/api';
 
 /** Providers whose connect flow is live; the rest join as their stage lands. */
-const CONNECTABLE: readonly AccountProvider[] = ['gmail', 'googlecalendar'];
+const CONNECTABLE: readonly AccountProvider[] = ['gmail', 'googlecalendar', 'github'];
+const INSTALL_STATE_BYTES = 24;
 
 /** Starts the provider's own consent screen; the callback below verifies the result. */
 export const POST = withUser<{ provider: string }>(async ({ userId, params, request }) => {
   const provider = params.provider as AccountProvider;
   if (!ACCOUNT_PROVIDERS.includes(provider) || !CONNECTABLE.includes(provider)) {
     return apiError(400, 'not_connectable', 'This account type can’t be connected yet.');
+  }
+  if (provider === 'github') {
+    if (!isGitHubAppConfigured()) {
+      return apiError(503, 'no_github_app', 'The GitHub App keys are not set on this server.');
+    }
+    // GitHub's install page, where the owner picks repositories; it comes back with this state.
+    const state = randomBytes(INSTALL_STATE_BYTES).toString('base64url');
+    await upsertConnection({ userId, provider, externalId: `install:${state}`, status: 'pending' });
+    return NextResponse.json({ redirectUrl: installUrl(state) });
   }
   if (!isComposioConfigured()) {
     return apiError(503, 'no_composio', 'COMPOSIO_API_KEY is not set on this server.');

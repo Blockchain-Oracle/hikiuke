@@ -8,7 +8,7 @@ import { cn } from 'cn';
 import { Search } from 'lucide-react';
 import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Section } from '@/components/page/section';
 import { useUser } from '@/components/shell/user-context';
@@ -38,7 +38,7 @@ const CARDS: readonly ProviderCard[] = [
   { provider: 'googlecalendar', logo: '/logos/googlecalendar.svg', notYet: null },
   { provider: 'googledrive', logo: '/logos/googledrive.svg', notYet: 'Arrives with routines' },
   { provider: 'slack', logo: '/logos/slack.svg', notYet: 'Arrives with routines' },
-  { provider: 'github', logo: '/logos/github-light.svg', notYet: 'Arrives with code review' },
+  { provider: 'github', logo: '/logos/github-light.svg', notYet: null },
 ];
 
 const CALLBACK_ERRORS: Record<string, string> = {
@@ -47,6 +47,47 @@ const CALLBACK_ERRORS: Record<string, string> = {
   unknown_attempt: "That sign-in didn't start here, so I ignored it.",
   missing: 'The provider sent nothing back. Try again.',
 };
+
+const GITHUB_SETUP: Record<string, string> = {
+  request: 'GitHub sent your request to an organisation owner. It connects once they approve it.',
+};
+
+/** Back from GitHub's install page: the server confirms the install is this owner's, then saves it. */
+function useGitHubInstallReturn() {
+  const params = useSearchParams();
+  const router = useRouter();
+  const user = useUser();
+  const queryClient = useQueryClient();
+  const handled = useRef(false);
+  useEffect(() => {
+    const installationId = params.get('installation_id');
+    const state = params.get('state');
+    const setupAction = params.get('setup_action') ?? '';
+    if (handled.current || (!installationId && !GITHUB_SETUP[setupAction])) return;
+    handled.current = true;
+    router.replace('/connections');
+    if (GITHUB_SETUP[setupAction]) {
+      toast(GITHUB_SETUP[setupAction]);
+      return;
+    }
+    if (!installationId || !state) {
+      // A change made on GitHub's own settings page (repositories added or removed).
+      void queryClient.invalidateQueries({ queryKey: queryKeys.connections(user.id) });
+      return;
+    }
+    api
+      .confirmGitHubInstall(installationId, state)
+      .then(({ account }) =>
+        toast.success('GitHub connected', {
+          description: `As ${account}. I can see the repositories you chose there.`,
+        }),
+      )
+      .catch((error: Error) =>
+        toast.error("Couldn't connect GitHub", { description: error.message }),
+      )
+      .finally(() => queryClient.invalidateQueries({ queryKey: queryKeys.connections(user.id) }));
+  }, [params, router, queryClient, user.id]);
+}
 
 function useCallbackToast() {
   const params = useSearchParams();
@@ -136,6 +177,16 @@ function ProviderRow({
                 ? `${PROVIDER_NAME[card.provider]} stopped letting me in${connection.accountLabel ? ` as ${connection.accountLabel}` : ''}. Reconnect and I pick up where I left off.`
                 : PROVIDER_PURPOSE[card.provider]}
             </p>
+            {active && connection.manageUrl && (
+              <a
+                href={connection.manageUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-1 inline-block text-[12px] text-muted-foreground underline underline-offset-2 hover:text-foreground"
+              >
+                Choose repositories on GitHub
+              </a>
+            )}
             {active && usedBy.length > 0 && (
               <p className="mt-1 text-[12px] text-text-3">
                 Used by {usedBy.map((r) => r.name).join(', ')}
@@ -203,6 +254,7 @@ function ProviderRow({
 export function ConnectionsView() {
   const user = useUser();
   useCallbackToast();
+  useGitHubInstallReturn();
   const { data } = useQuery({ queryKey: queryKeys.connections(user.id), queryFn: api.connections });
   const byProvider = new Map<AccountProvider, ConnectionView>();
   for (const status of ['expired', 'active'] as const) {
