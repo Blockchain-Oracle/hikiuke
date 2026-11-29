@@ -8,7 +8,7 @@ import { apiError, withUser } from '@/lib/api';
 const CONNECTABLE: readonly AccountProvider[] = ['gmail', 'googlecalendar'];
 
 /** Starts the provider's own consent screen; the callback below verifies the result. */
-export const POST = withUser<{ provider: string }>(async ({ userId, params }) => {
+export const POST = withUser<{ provider: string }>(async ({ userId, params, request }) => {
   const provider = params.provider as AccountProvider;
   if (!ACCOUNT_PROVIDERS.includes(provider) || !CONNECTABLE.includes(provider)) {
     return apiError(400, 'not_connectable', 'This account type can’t be connected yet.');
@@ -16,8 +16,10 @@ export const POST = withUser<{ provider: string }>(async ({ userId, params }) =>
   if (!isComposioConfigured()) {
     return apiError(503, 'no_composio', 'COMPOSIO_API_KEY is not set on this server.');
   }
+  // Connects started inside the welcome steps come back there; everything else to Connections.
+  const fromWelcome = new URL(request.url).searchParams.get('return') === 'welcome';
   const callbackUrl = new URL(
-    '/api/v1/connections/callback',
+    fromWelcome ? '/api/v1/connections/callback/welcome' : '/api/v1/connections/callback',
     process.env.BETTER_AUTH_URL,
   ).toString();
   const started = await startConnection(userId, provider, callbackUrl);

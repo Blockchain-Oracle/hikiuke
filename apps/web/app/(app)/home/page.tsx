@@ -1,8 +1,10 @@
 import { modelProvider } from '@hikiuke/agent/model';
 import { getSettings } from '@hikiuke/db/queries/settings';
 import { getSummary } from '@hikiuke/db/queries/summary';
+import { needsWelcome } from '@hikiuke/db/queries/welcome';
 import { dehydrate, HydrationBoundary } from '@tanstack/react-query';
 import type { Metadata } from 'next';
+import { redirect } from 'next/navigation';
 import { Composer } from '@/components/home/composer';
 import { GettingStarted } from '@/components/home/getting-started';
 import { HomeNeedsYou, HomeRecentRuns } from '@/components/home/home-live';
@@ -29,6 +31,8 @@ function greeting(timezone: string): string {
 export default async function HomePage() {
   const session = await requireSession();
   const userId = session.user.id;
+  // A brand-new account gets the welcome steps first; anyone who has started goes straight in.
+  if (await needsWelcome(userId)) redirect('/welcome');
   const queryClient = getQueryClient();
   const [settings, summary] = await Promise.all([
     getSettings(userId),

@@ -92,8 +92,12 @@ export function createApi(config: ApiConfig) {
     dismissNotice: (noticeId: string) => post<{ ok: true }>(`/api/v1/notices/${noticeId}/dismiss`),
 
     connections: () => request<{ connections: ConnectionView[] }>(config, '/api/v1/connections'),
-    connect: (provider: string) =>
-      post<{ redirectUrl: string }>(`/api/v1/connections/connect/${provider}`),
+    /** `returnTo: 'welcome'` brings the browser back into the welcome steps after consent. */
+    connect: (provider: string, returnTo?: 'welcome') =>
+      post<{ redirectUrl: string }>(
+        `/api/v1/connections/connect/${provider}${returnTo ? `?return=${returnTo}` : ''}`,
+      ),
+    finishWelcome: () => post<{ ok: true }>('/api/v1/onboarding'),
     disconnect: (connectionId: string) =>
       request<{ ok: true }>(config, `/api/v1/connections/${connectionId}`, { method: 'DELETE' }),
     authority: () =>
