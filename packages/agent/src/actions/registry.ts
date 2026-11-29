@@ -3,6 +3,7 @@
 import { browserSubmit } from './browser-submit.ts';
 import { calendarCreate, calendarMove } from './calendar-event.ts';
 import { emailReply } from './email-reply.ts';
+import { githubComment } from './github-comment.ts';
 import { githubReview } from './github-review.ts';
 import type { ActionSpec } from './spec.ts';
 
@@ -13,6 +14,7 @@ export const ACTION_SPECS: Record<string, ActionSpec<any>> = {
   [calendarMove.toolName]: calendarMove,
   [browserSubmit.toolName]: browserSubmit,
   [githubReview.toolName]: githubReview,
+  [githubComment.toolName]: githubComment,
 };
 
 export function actionSpecFor(toolName: string) {

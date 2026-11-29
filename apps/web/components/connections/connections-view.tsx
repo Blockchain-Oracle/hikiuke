@@ -24,8 +24,8 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { api } from '@/lib/web-api';
+import { GitHubRoutineSwitch } from './github-routine-switch';
 import { InboxRoutineSwitch } from './inbox-routine-switch';
-import { ReviewRoutineSwitch } from './review-routine-switch';
 
 interface ProviderCard {
   provider: AccountProvider;
@@ -221,7 +221,12 @@ function ProviderRow({
         </div>
       </div>
       {active && card.provider === 'gmail' && <InboxRoutineSwitch />}
-      {active && card.provider === 'github' && <ReviewRoutineSwitch />}
+      {active && card.provider === 'github' && (
+        <>
+          <GitHubRoutineSwitch path="pull-requests" />
+          <GitHubRoutineSwitch path="failed-builds" />
+        </>
+      )}
       <AlertDialog open={confirming} onOpenChange={setConfirming}>
         <AlertDialogContent>
           <AlertDialogHeader>

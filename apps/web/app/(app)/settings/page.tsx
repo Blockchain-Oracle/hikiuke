@@ -152,8 +152,8 @@ export default async function SettingsPage({
           />
         </Row>
         <Row
-          label="Posting code reviews"
-          hint="A review comment on a pull request, tied to the commit I tested. Never an approval or a merge."
+          label="Posting on GitHub"
+          hint="Reviews and comments on pull requests (a review is tied to the commit I tested). Never an approval or a merge."
         >
           <AuthoritySetting
             kind="github_review"

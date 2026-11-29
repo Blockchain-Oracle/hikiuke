@@ -234,6 +234,9 @@ export function Receipt({
         ) : (
           <p className="whitespace-pre-wrap font-mono text-[13px] leading-6">{preview.body}</p>
         )}
+        {preview.type === 'github_comment' && (
+          <p className="whitespace-pre-wrap font-mono text-[13px] leading-6">{preview.body}</p>
+        )}
         {preview.type === 'github_review' && (
           <>
             <p className="whitespace-pre-wrap font-mono text-[13px] leading-6">{preview.body}</p>

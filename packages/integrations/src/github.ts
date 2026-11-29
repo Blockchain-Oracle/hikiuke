@@ -234,3 +234,33 @@ export async function reviewWithMarkerExists(
   });
   return reviews.some((review) => review.body?.includes(marker));
 }
+
+/** One comment on a pull request's conversation (a diagnosis, an on-call note). */
+export async function postPullRequestComment(
+  installationId: number,
+  input: { repo: string; number: number; body: string },
+): Promise<{ id: number; url: string }> {
+  const octokit = await installationOctokit(installationId);
+  const { data } = await octokit.rest.issues.createComment({
+    ...splitRepo(input.repo),
+    issue_number: input.number,
+    body: input.body,
+  });
+  return { id: data.id, url: data.html_url };
+}
+
+/** After an unknown outcome: is a comment carrying this reference already on the PR? */
+export async function commentWithMarkerExists(
+  installationId: number,
+  repo: string,
+  number: number,
+  marker: string,
+): Promise<boolean> {
+  const octokit = await installationOctokit(installationId);
+  const comments = await octokit.paginate(octokit.rest.issues.listComments, {
+    ...splitRepo(repo),
+    issue_number: number,
+    per_page: 100,
+  });
+  return comments.some((comment) => comment.body?.includes(marker));
+}

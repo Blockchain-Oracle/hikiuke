@@ -5,7 +5,12 @@
 
 import type { AccountProvider } from './providers.ts';
 
-export const ROUTINE_TEMPLATES = ['inbox_assistant', 'daily_digest', 'pr_review'] as const;
+export const ROUTINE_TEMPLATES = [
+  'inbox_assistant',
+  'daily_digest',
+  'pr_review',
+  'build_diagnosis',
+] as const;
 export type RoutineTemplate = (typeof ROUTINE_TEMPLATES)[number];
 
 export interface RoutineTemplateInfo {
@@ -38,6 +43,14 @@ export const ROUTINE_TEMPLATE_INFO: Record<RoutineTemplate, RoutineTemplateInfo>
       'A pull request opened or changed. Review it the way a careful senior engineer would: read it, check its head commit (install, tests and the Graphify impact map), then post one review tied to that commit: what it changes, the risk, the effort to review, what else it touches and the test result, with inline comments on specific lines where they help. Never approve, request changes or merge.',
     needs: ['github'],
   },
+  build_diagnosis: {
+    name: 'Diagnose failed builds',
+    description:
+      'Each failed GitHub Actions run in the repositories you chose: the real cause, the log line it comes from, and the smallest fix.',
+    instruction:
+      'A build failed. Read the failed run, find the real cause and the log line it comes from, and say what the smallest fix is. If the run belongs to a pull request, post the diagnosis there as one comment. Never delete tests, push, or repeat anything secret that appears in the log.',
+    needs: ['github'],
+  },
 };
 
 /** "07:30" -> the cron line pg-boss runs in the owner's time zone. */
@@ -54,6 +67,7 @@ export function describeTrigger(trigger: {
 }): string {
   if (trigger.kind === 'email') return 'When a new email arrives in Gmail';
   if (trigger.kind === 'pull_request') return 'When a pull request opens or changes on GitHub';
+  if (trigger.kind === 'check_failed') return 'When a GitHub Actions run fails';
   if (trigger.kind === 'schedule')
     return `Every day at ${trigger.time ?? '08:00'} (${trigger.timezone ?? 'UTC'})`;
   return 'When its trigger fires';

@@ -22,7 +22,7 @@ export const ACTION_KIND_LABEL: Record<ActionKind, string> = {
   send_email: 'Send email',
   calendar_write: 'Change your calendar',
   drive_write: 'Save to Drive',
-  github_review: 'Post a code review',
+  github_review: 'Post a review or comment on GitHub',
   github_push: 'Push code',
   form_submit: 'Submit a form',
   checkout: 'Pay',

@@ -69,11 +69,23 @@ export interface GitHubReviewReceipt {
   readonly prUrl: string;
 }
 
+export interface GitHubCommentReceipt {
+  readonly type: 'github_comment';
+  readonly repo: string;
+  readonly number: number;
+  readonly title: string;
+  /** The comment, exactly as it will appear. */
+  readonly body: string;
+  readonly footer: string;
+  readonly prUrl: string;
+}
+
 export type ReceiptPreview =
   | EmailReplyReceipt
   | CalendarEventReceipt
   | BrowserActionReceipt
-  | GitHubReviewReceipt;
+  | GitHubReviewReceipt
+  | GitHubCommentReceipt;
 
 /** Who an action reaches: email recipients or calendar guests. */
 export function receiptPeople(preview: ReceiptPreview): readonly string[] {
@@ -89,6 +101,7 @@ export function receiptHeadline(preview: ReceiptPreview): string {
     return `Press “${preview.button}” on ${preview.url.replace(/^https?:\/\//, '').split('/')[0]}`;
   if (preview.type === 'github_review')
     return `Review ${preview.repo}#${preview.number} at ${preview.commitSha.slice(0, 7)}`;
+  if (preview.type === 'github_comment') return `Comment on ${preview.repo}#${preview.number}`;
   const verb = preview.action === 'move' ? 'Move' : 'Add';
   return `${verb} “${preview.title}” to ${preview.start.replace('T', ' ')}`;
 }

@@ -45,6 +45,17 @@ export function receiptCopy(preview: ReceiptPreview) {
       openUrl: preview.url,
     };
   }
+  if (preview.type === 'github_comment') {
+    return {
+      logo: '/logos/github-light.svg',
+      approveLabel: 'Approve and post',
+      done: 'Posted on the pull request.',
+      doneAlone: 'Posted on its own, as your settings allow.',
+      nothingHappened: 'Nothing was posted.',
+      openLabel: 'Open on GitHub',
+      openUrl: preview.prUrl,
+    };
+  }
   if (preview.type === 'github_review') {
     return {
       logo: '/logos/github-light.svg',
@@ -106,6 +117,17 @@ export function ReceiptFields({ preview }: { preview: ReceiptPreview }) {
             </Field>
           ))
         )}
+      </>
+    );
+  }
+  if (preview.type === 'github_comment') {
+    return (
+      <>
+        <Field label="Repo">{preview.repo}</Field>
+        <Field label="PR">
+          #{preview.number} {preview.title}
+        </Field>
+        <Field label="Posts">One comment on the conversation.</Field>
       </>
     );
   }

@@ -6,10 +6,12 @@
  */
 
 import { readPullRequest } from '@hikiuke/integrations/github';
+import { readFailedRun } from '@hikiuke/integrations/github-builds';
 import { checkPullRequest, type PullRequestCheck } from '@hikiuke/integrations/pr-sandbox';
 import { type ToolSet, tool } from 'ai';
 import { z } from 'zod';
 import { executeAction } from '../actions/execute.ts';
+import { githubComment, githubCommentInput } from '../actions/github-comment.ts';
 import { githubReview, githubReviewInput } from '../actions/github-review.ts';
 import type { RunContext } from '../context.ts';
 import { noteCall, noteResult, seeUntrusted } from './steps.ts';
@@ -116,6 +118,57 @@ export function githubTools(ctx: RunContext): ToolSet {
           `Checked commit ${pr.headSha}.\n\n${describeCheck(check)}`,
         );
       },
+    }),
+
+    github_read_failed_run: tool({
+      description:
+        'Read a failed GitHub Actions run: which jobs and steps failed, and the log lines around the first error, numbered as in the job log.',
+      inputSchema: z.object({
+        repo: z
+          .string()
+          .regex(/^[\w.-]+\/[\w.-]+$/)
+          .describe('owner/name of the repository.'),
+        runId: z.number().int().positive().describe('The workflow run id.'),
+      }),
+      execute: async ({ repo, runId }) => {
+        await noteCall(ctx, 'github_read_failed_run', `Reading failed run ${runId} in ${repo}`, {
+          repo,
+          runId,
+        });
+        const run = await readFailedRun(github.installationId, repo, runId);
+        await noteResult(
+          ctx,
+          'github_read_failed_run',
+          `Read “${run.workflow}”: ${run.jobs.length} failed ${run.jobs.length === 1 ? 'job' : 'jobs'}`,
+          { url: run.url, headSha: run.headSha },
+        );
+        const text = [
+          `${run.workflow} (run ${run.runId}) ${run.conclusion ?? 'unknown'} on ${run.event}, commit ${run.headSha}, branch ${run.headBranch ?? 'unknown'}.`,
+          run.pullRequests.length
+            ? `Pull requests: ${run.pullRequests.map((n) => `#${n}`).join(', ')}`
+            : 'No pull request.',
+          `Run: ${run.url}`,
+          ...run.jobs.map((job) =>
+            [
+              '',
+              `Job "${job.name}" (${job.url}) failed at: ${job.failedSteps.join(', ') || 'unknown step'}.`,
+              job.firstErrorLine
+                ? `First error on log line ${job.firstErrorLine}.`
+                : 'No error line marked.',
+              job.excerpt,
+            ].join('\n'),
+          ),
+        ].join('\n');
+        return seeUntrusted(ctx, `build log for ${repo} run ${runId}`, text);
+      },
+    }),
+
+    [githubComment.toolName]: tool({
+      description:
+        "Post one comment on a pull request's conversation, such as a failed-build diagnosis. Follows your owner's GitHub authority.",
+      inputSchema: githubCommentInput,
+      execute: async (input, { toolCallId }) =>
+        executeAction(githubComment, input, toolCallId, ctx),
     }),
 
     [githubReview.toolName]: tool({

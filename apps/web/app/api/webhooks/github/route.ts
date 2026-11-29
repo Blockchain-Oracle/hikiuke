@@ -85,6 +85,52 @@ async function handlePullRequest(event: PullRequestEvent) {
   return ok('review started');
 }
 
+interface WorkflowRunEvent {
+  action?: string;
+  installation?: { id?: number };
+  repository?: { full_name?: string };
+  workflow_run?: {
+    id?: number;
+    run_attempt?: number;
+    conclusion?: string | null;
+    head_sha?: string;
+  };
+}
+
+/**
+ * A failed GitHub Actions run to diagnose. Only the repository, run id and commit go into the
+ * run; the workflow's name and log are read later as untrusted content.
+ */
+async function handleWorkflowRun(event: WorkflowRunEvent) {
+  const run = event.workflow_run;
+  if (event.action !== 'completed' || run?.conclusion !== 'failure') return ok('not a failure');
+  const repo = event.repository?.full_name;
+  if (!run.id || !run.head_sha || !repo || !event.installation?.id) return ok('incomplete');
+
+  const connection = await findConnectionForWebhook('github', String(event.installation.id));
+  if (connection?.status !== 'active') return ok('not connected');
+  const routine = await getRoutineByTemplate(connection.userId, 'build_diagnosis');
+  if (routine?.status !== 'active') return ok('routine off');
+  if (routine.trigger.kind === 'check_failed' && routine.trigger.repos.length > 0) {
+    if (!routine.trigger.repos.includes(repo)) return ok('repo not chosen');
+  }
+  if ((await getControls(connection.userId)).stopped) return ok('stopped');
+  // One diagnosis per run attempt, however many events GitHub sends for it.
+  const attempt = run.run_attempt ?? 1;
+  if (!(await claimDelivery('github-run', `${repo}/${run.id}/${attempt}`)))
+    return ok('already queued');
+
+  const job = await createRun({
+    userId: connection.userId,
+    source: 'routine',
+    routineId: routine.id,
+    request: `${routine.instruction}\n\nThe failed run is ${repo} run ${run.id}, commit ${run.head_sha}.`,
+    triggerSummary: `Failed build in ${repo} at ${run.head_sha.slice(0, SHA_SHORT)}`,
+  });
+  await advance(job.id);
+  return ok('diagnosis started');
+}
+
 /**
  * GitHub's webhook for the Hikiuke app. The signature is checked against the app's secret before
  * the body is parsed, and each delivery is handled once.
@@ -103,5 +149,6 @@ export async function POST(request: Request) {
   if (name === 'ping') return ok('pong');
   if (name === 'installation') return handleInstallation(JSON.parse(payload) as InstallationEvent);
   if (name === 'pull_request') return handlePullRequest(JSON.parse(payload) as PullRequestEvent);
+  if (name === 'workflow_run') return handleWorkflowRun(JSON.parse(payload) as WorkflowRunEvent);
   return ok(`not handled yet: ${name}`);
 }

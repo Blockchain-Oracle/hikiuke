@@ -13,6 +13,6 @@ export const queryKeys = {
   recipients: (userId: string) => [userId, 'recipients'] as const,
   routines: (userId: string) => [userId, 'routines'] as const,
   inboxRoutine: (userId: string) => [userId, 'routines', 'inbox'] as const,
-  reviewRoutine: (userId: string) => [userId, 'routines', 'pull-requests'] as const,
+  githubRoutine: (userId: string, path: string) => [userId, 'routines', path] as const,
   authority: (userId: string) => [userId, 'authority'] as const,
 };
