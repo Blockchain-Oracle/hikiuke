@@ -10,6 +10,7 @@ import { stopWatching, watchInbox } from '@hikiuke/integrations/composio-trigger
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { apiError, readBody, withUser } from '@/lib/api';
+import { resumeRoutine } from '@/lib/server/routine-connections';
 
 export const GET = withUser(async ({ userId }) => {
   const routine = await getRoutineByTemplate(userId, INBOX_TEMPLATE);
@@ -32,7 +33,13 @@ export const POST = withUser(async ({ userId, request }) => {
     return NextResponse.json({ enabled: false });
   }
 
-  if (existing) return NextResponse.json({ enabled: existing.status === 'active' });
+  if (existing?.status === 'active') return NextResponse.json({ enabled: true });
+  if (existing) {
+    // Paused (by hand, or when Gmail was disconnected): resume it with a fresh watch.
+    const resumed = await resumeRoutine(userId, existing.id);
+    if (!resumed.ok) return apiError(409, resumed.code, resumed.message);
+    return NextResponse.json({ enabled: true });
+  }
   const gmail = await getActiveConnection(userId, 'gmail');
   if (!gmail) return apiError(409, 'not_connected:gmail', 'Connect Gmail first.');
   const trigger = await watchInbox(userId, gmail.externalId);
