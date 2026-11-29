@@ -48,6 +48,8 @@ export const auth = betterAuth({
   database: drizzleAdapter(db, { provider: 'pg', schema }),
   socialProviders: socialProviders(),
   trustedOrigins: [env.appUrl, 'hikiuke://'],
+  // Failed sign-ins and failed "add a sign-in method" land on a page that explains them.
+  onAPIError: { errorURL: `${env.appUrl}/auth-error` },
   databaseHooks: {
     user: {
       create: {

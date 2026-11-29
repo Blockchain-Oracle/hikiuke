@@ -1,33 +1,17 @@
 'use client';
 
-import Image from 'next/image';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { ProviderLogo, type SignInProvider } from '@/components/auth/provider-logo';
 import { Button } from '@/components/ui/button';
 import { authClient } from '@/lib/auth-client';
 
-type Provider = 'google' | 'github';
+type Provider = SignInProvider;
 
 const LABEL: Record<Provider, string> = {
   google: 'Continue with Google',
   github: 'Continue with GitHub',
 };
-
-function ProviderLogo({ provider }: { provider: Provider }) {
-  if (provider === 'google') return <Image src="/logos/google.svg" alt="" width={16} height={16} />;
-  return (
-    <>
-      <Image src="/logos/github-light.svg" alt="" width={16} height={16} className="dark:hidden" />
-      <Image
-        src="/logos/github-dark.svg"
-        alt=""
-        width={16}
-        height={16}
-        className="hidden dark:block"
-      />
-    </>
-  );
-}
 
 export function SocialSignIn({ providers }: { providers: Provider[] }) {
   const [pending, setPending] = useState<Provider | null>(null);

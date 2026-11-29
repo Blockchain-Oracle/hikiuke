@@ -1,12 +1,24 @@
 import { getSettings } from '@hikiuke/db/queries/settings';
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
+import {
+  isSignInProvider,
+  SIGN_IN_PROVIDERS,
+  type SignInProvider,
+} from '@/components/auth/provider-logo';
 import { PageBody, PageHeader } from '@/components/page/page-header';
 import { AlertsSetting } from '@/components/settings/alerts-setting';
 import { AppearanceSetting } from '@/components/settings/appearance-setting';
 import { AuthoritySetting } from '@/components/settings/authority-setting';
 import { RecipientsSetting } from '@/components/settings/recipients-setting';
 import { SessionsSetting } from '@/components/settings/sessions-setting';
+import {
+  type SignInMethod,
+  SignInMethodsSetting,
+} from '@/components/settings/sign-in-methods-setting';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { auth } from '@/lib/auth';
+import { hasGitHubSignIn, hasGoogleSignIn } from '@/lib/env';
 import { requireSession } from '@/lib/session';
 
 export const metadata: Metadata = { title: 'Settings' };
@@ -31,9 +43,38 @@ function Row({
   );
 }
 
-export default async function SettingsPage() {
+const ENABLED: Record<SignInProvider, boolean> = {
+  google: hasGoogleSignIn,
+  github: hasGitHubSignIn,
+};
+
+/** Every provider this copy of Hikiuke offers, plus any already added that has since been switched off. */
+async function signInMethods(): Promise<SignInMethod[]> {
+  const accounts = await auth.api.listUserAccounts({ headers: await headers() });
+  return SIGN_IN_PROVIDERS.flatMap((provider) => {
+    const account = accounts.find((a) => a.providerId === provider);
+    if (!account && !ENABLED[provider]) return [];
+    return [
+      {
+        provider,
+        accountId: account?.id ?? null,
+        addedAt: account ? new Date(account.createdAt).toISOString() : null,
+      },
+    ];
+  });
+}
+
+export default async function SettingsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ added?: string }>;
+}) {
   const session = await requireSession();
-  const settings = await getSettings(session.user.id);
+  const [settings, methods, { added }] = await Promise.all([
+    getSettings(session.user.id),
+    signInMethods(),
+    searchParams,
+  ]);
   const user = session.user;
 
   return (
@@ -56,6 +97,12 @@ export default async function SettingsPage() {
               <p className="text-[12px] text-muted-foreground">{user.email}</p>
             </div>
           </div>
+        </Row>
+        <Row label="Sign-in methods" hint="Ways into this account. Keep at least one.">
+          <SignInMethodsSetting
+            methods={methods}
+            justAdded={isSignInProvider(added) ? added : null}
+          />
         </Row>
         <Row label="Timezone" hint="Schedules and the daily digest run in this time.">
           <span className="font-mono text-[13px]">{settings?.timezone ?? 'UTC'}</span>
