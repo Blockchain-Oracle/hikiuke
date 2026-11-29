@@ -7,6 +7,8 @@ export interface ShellUser {
   name: string;
   email: string;
   image: string | null;
+  /** The owner's time zone, so every time reads the same on the server and in the browser. */
+  timeZone: string;
 }
 
 const UserContext = createContext<ShellUser | null>(null);

@@ -26,3 +26,8 @@ export async function dismissNotice(userId: string, noticeId: string) {
     .returning();
   return row ?? null;
 }
+
+/** A run's notices (flagged instructions, failures), oldest first, for its thread. */
+export async function listRunNotices(runId: string) {
+  return db.select().from(notices).where(eq(notices.runId, runId)).orderBy(notices.createdAt);
+}

@@ -3,6 +3,7 @@
  * (same origin); the phone and desktop apps pass a base URL and a bearer token.
  */
 
+import type { Appearance } from '@hikiuke/core/appearance';
 import type {
   ApprovalView,
   ConnectionView,
@@ -15,6 +16,10 @@ import type {
   RunListItem,
   StopResult,
   Summary,
+  ThreadDetail,
+  ThreadListItem,
+  ThreadMessageResult,
+  TodayView,
 } from './types.ts';
 
 export interface ApiConfig {
@@ -65,6 +70,38 @@ export function createApi(config: ApiConfig) {
     resumeEverything: () => post<ResumeResult>('/api/v1/controls/resume'),
     setTimezone: (timezone: string) =>
       post<{ timezone: string }>('/api/v1/me/timezone', { timezone }),
+
+    today: () => request<TodayView>(config, '/api/v1/today'),
+    threads: (archived = false) =>
+      request<{ threads: ThreadListItem[] }>(
+        config,
+        `/api/v1/threads${archived ? '?archived=1' : ''}`,
+      ),
+    thread: (threadId: string) => request<ThreadDetail>(config, `/api/v1/threads/${threadId}`),
+    sendMessage: (threadId: string, text: string) =>
+      post<ThreadMessageResult>(`/api/v1/threads/${threadId}/messages`, { text }),
+    updateThread: (
+      threadId: string,
+      change: {
+        pinned?: boolean;
+        muted?: boolean;
+        archived?: boolean;
+        read?: true;
+        title?: string;
+      },
+    ) =>
+      request<{ ok: true }>(config, `/api/v1/threads/${threadId}`, {
+        method: 'PATCH',
+        body: JSON.stringify(change),
+      }),
+    deleteThread: (threadId: string) =>
+      request<{ ok: true }>(config, `/api/v1/threads/${threadId}`, { method: 'DELETE' }),
+    appearance: () => request<{ appearance: Appearance }>(config, '/api/v1/settings/appearance'),
+    setAppearance: (appearance: Appearance) =>
+      request<{ appearance: Appearance }>(config, '/api/v1/settings/appearance', {
+        method: 'PUT',
+        body: JSON.stringify(appearance),
+      }),
 
     handOver: (requestText: string) =>
       post<HandOverResult>('/api/v1/runs', { request: requestText }),

@@ -1,27 +1,20 @@
-import { queryKeys } from '@hikiuke/api-client/keys';
-import { dehydrate, HydrationBoundary } from '@tanstack/react-query';
-import type { Metadata } from 'next';
-import { RunView } from '@/components/runs/run-view';
-import { getQueryClient } from '@/lib/query-client';
-import { loadRunDetail } from '@/lib/server/run-detail';
+import { getRun } from '@hikiuke/db/queries/runs';
+import { redirect } from 'next/navigation';
+import { isUuid } from '@/lib/server/threads';
 import { requireSession } from '@/lib/session';
 
-export const metadata: Metadata = { title: 'Run' };
-
-export default async function RunPage({ params }: PageProps<'/runs/[runId]'>) {
-  const { runId } = await params;
+/** A run lives in its thread now; old links (alerts, shared URLs) open that thread. */
+export default async function RunPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ runId: string }>;
+  searchParams: Promise<Record<string, string>>;
+}) {
   const session = await requireSession();
-  const queryClient = getQueryClient();
-  const detail = await loadRunDetail(session.user.id, runId);
-  // JSON round-trip so the first paint has exactly the API's shape (dates as strings).
-  if (detail)
-    queryClient.setQueryData(
-      queryKeys.run(session.user.id, runId),
-      JSON.parse(JSON.stringify(detail)),
-    );
-  return (
-    <HydrationBoundary state={dehydrate(queryClient)}>
-      <RunView runId={runId} />
-    </HydrationBoundary>
-  );
+  const [{ runId }, search] = await Promise.all([params, searchParams]);
+  const run = isUuid(runId) ? await getRun(session.user.id, runId) : null;
+  if (!run?.threadId) redirect('/home');
+  const item = search.item ? `?item=${encodeURIComponent(search.item)}` : '';
+  redirect(`/t/${run.threadId}${item}`);
 }

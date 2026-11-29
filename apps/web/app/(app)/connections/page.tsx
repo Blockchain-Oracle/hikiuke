@@ -1,20 +1,10 @@
-import type { Metadata } from 'next';
-import { Suspense } from 'react';
-import { ConnectionsView } from '@/components/connections/connections-view';
-import { PageBody, PageHeader } from '@/components/page/page-header';
+import { forward } from '@/lib/server/old-route';
 
-export const metadata: Metadata = { title: 'Connections' };
-
-export default function ConnectionsPage() {
-  return (
-    <PageBody>
-      <PageHeader
-        title="Connections"
-        description="The accounts your agent works with. You connect them once on the provider's own screen, and can disconnect any time."
-      />
-      <Suspense>
-        <ConnectionsView />
-      </Suspense>
-    </PageBody>
-  );
+/** Connections live in Settings; provider returns (?connected=, ?installation_id=) are kept. */
+export default async function ConnectionsPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string>>;
+}) {
+  forward('/home', await searchParams, 'connections');
 }

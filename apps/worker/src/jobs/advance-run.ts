@@ -24,6 +24,7 @@ import {
 } from '@hikiuke/db/queries/approvals';
 import { getControls } from '@hikiuke/db/queries/controls';
 import { appendEvents } from '@hikiuke/db/queries/events';
+import { listUndeliveredRunNotes, markRunNotesDelivered } from '@hikiuke/db/queries/notes';
 import { getDailyUsage } from '@hikiuke/db/queries/owner';
 import {
   insertQuestion,
@@ -103,7 +104,35 @@ async function deliverDecisions(run: RunRow, deps: AdvanceDeps): Promise<ModelMe
     await markApprovalsDelivered(decisions.map((a) => a.id));
     await markQuestionsDelivered(answers.map((q) => q.id));
   }
+  await deliverOwnerNotes(run, messages);
   return messages;
+}
+
+/** True when the conversation ends on tool calls still waiting for their results. */
+function endsOnOpenToolCalls(messages: ModelMessage[]): boolean {
+  const last = messages.at(-1);
+  return (
+    last?.role === 'assistant' &&
+    Array.isArray(last.content) &&
+    last.content.some((part) => part.type === 'tool-call')
+  );
+}
+
+/**
+ * What the owner wrote to the job while it worked (messenger.md §5), handed to the model as their
+ * own words at the next step. Returns how many were delivered.
+ */
+async function deliverOwnerNotes(run: RunRow, messages: ModelMessage[]): Promise<number> {
+  if (endsOnOpenToolCalls(messages)) return 0;
+  const notes = await listUndeliveredRunNotes(run.id);
+  if (notes.length === 0) return 0;
+  messages.push({
+    role: 'user',
+    content: notes.map((n) => `While you were working, your owner added: ${n.text}`).join('\n'),
+  });
+  await updateRun(run.id, { messages });
+  await markRunNotesDelivered(notes.map((n) => n.id));
+  return notes.length;
 }
 
 export async function advanceRun(
@@ -262,7 +291,7 @@ export async function advanceRun(
       tag: `approval-${approval.id}`,
       title: 'Needs you',
       body: receiptHeadline(approval.preview),
-      url: `/runs/${run.id}#approval-${approval.id}`,
+      url: `/runs/${run.id}?item=approval-${approval.id}`,
     });
   }
   for (const call of result.finalStep.toolCalls) {
@@ -285,7 +314,7 @@ export async function advanceRun(
       tag: `question-${question?.id}`,
       title: 'A question for you',
       body: prompt,
-      url: `/runs/${run.id}#question-${question?.id}`,
+      url: `/runs/${run.id}?item=question-${question?.id}`,
     });
   }
   if (waiting > 0) {
@@ -294,6 +323,11 @@ export async function advanceRun(
   }
 
   if (result.finalStep.finishReason === 'stop' && result.finalStep.toolCalls.length === 0) {
+    // The owner wrote something while this step ran: take it into account before wrapping up.
+    if ((await listUndeliveredRunNotes(run.id)).length > 0) {
+      await enqueueAdvance(deps.boss, run.id);
+      return;
+    }
     await finishSucceeded(run, result.text.trim() || 'Done.');
     if (ctx.run.routineName === ROUTINE_TEMPLATE_INFO.daily_digest.name) {
       await notify({

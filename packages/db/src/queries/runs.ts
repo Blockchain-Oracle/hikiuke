@@ -3,6 +3,7 @@ import { ACTIVE_RUN_STATUSES, type RunSource, type RunStatus } from '@hikiuke/co
 import { and, desc, eq, inArray, lt } from 'drizzle-orm';
 import { db } from '../client.ts';
 import { runs } from '../schema.ts';
+import { threadForNewRun, touchThread } from './threads.ts';
 
 export async function getRun(userId: string, runId: string) {
   const [row] = await db
@@ -32,17 +33,40 @@ export async function listRuns(userId: string, before?: Date) {
     .limit(ACTIVITY_PAGE_SIZE);
 }
 
-/** Starts a run for the owner. The caller enqueues `run.advance`; the sweeper catches a lost send. */
+/**
+ * Starts a run for the owner, in the thread given or a new one (messenger.md §3). The caller
+ * enqueues `run.advance`; the sweeper catches a lost send.
+ */
 export async function createRun(values: {
   userId: string;
   source: RunSource;
   request: string;
   triggerSummary: string;
   routineId?: string | null;
+  threadId?: string | null;
 }) {
-  const [row] = await db.insert(runs).values(values).returning();
+  const threadId = values.threadId ?? (await threadForNewRun(values)).id;
+  const [row] = await db
+    .insert(runs)
+    .values({ ...values, threadId })
+    .returning();
   if (!row) throw new Error('Could not create the run');
+  await touchThread(threadId);
   return row;
+}
+
+/** The runs of one thread that are still working, so a follow-up can reach them. */
+export async function listActiveThreadRuns(userId: string, threadId: string) {
+  return db
+    .select({ id: runs.id, status: runs.status })
+    .from(runs)
+    .where(
+      and(
+        eq(runs.userId, userId),
+        eq(runs.threadId, threadId),
+        inArray(runs.status, [...ACTIVE_RUN_STATUSES]),
+      ),
+    );
 }
 
 /** The worker's view of a run: by id alone, because the job carries no user. */

@@ -6,6 +6,7 @@ import { type AccountProvider, PROVIDER_NAME, PROVIDER_PURPOSE } from '@hikiuke/
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { cn } from 'cn';
 import { Search } from 'lucide-react';
+import type { Route } from 'next';
 import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
@@ -67,7 +68,7 @@ function useGitHubInstallReturn() {
     const setupAction = params.get('setup_action') ?? '';
     if (handled.current || (!installationId && !GITHUB_SETUP[setupAction])) return;
     handled.current = true;
-    router.replace('/connections');
+    router.replace(window.location.pathname as Route);
     if (GITHUB_SETUP[setupAction]) {
       toast(GITHUB_SETUP[setupAction]);
       return;
@@ -102,7 +103,7 @@ function useCallbackToast() {
     if (connected && waiting > 0)
       toast.success(`${PROVIDER_NAME[connected] ?? 'Account'} connected`, {
         description: `${waiting === 1 ? '1 routine was' : `${waiting} routines were`} paused while it was disconnected. Resume ${waiting === 1 ? 'it' : 'them'} in Routines.`,
-        action: { label: 'Open Routines', onClick: () => router.push('/routines') },
+        action: { label: 'Open Routines', onClick: () => router.push('/home?settings=routines') },
         duration: 15_000,
       });
     else if (connected)
@@ -111,7 +112,7 @@ function useCallbackToast() {
       });
     if (error)
       toast.error("Couldn't connect", { description: CALLBACK_ERRORS[error] ?? 'Try again.' });
-    router.replace('/connections');
+    router.replace(window.location.pathname as Route);
   }, [params, router]);
 }
 

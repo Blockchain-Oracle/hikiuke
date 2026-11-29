@@ -8,7 +8,8 @@
     "build": "next build",
     "start": "next start --port 3000",
     "typecheck": "tsc --noEmit",
-    "auth:generate": "auth generate --adapter drizzle --dialect postgresql --config lib/auth-schema.config.ts --output ../../packages/db/src/schema/auth.ts --yes"
+    "auth:generate": "auth generate --adapter drizzle --dialect postgresql --config lib/auth-schema.config.ts --output ../../packages/db/src/schema/auth.ts --yes",
+    "wallpaper": "tsx scripts/make-wallpaper.tsx"
   },
   "dependencies": {
     "@hikiuke/agent": "workspace:*",

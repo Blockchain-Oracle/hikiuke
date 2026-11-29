@@ -6,8 +6,11 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --font-sans: var(--font-inter);
-  --font-heading: var(--font-inter);
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, var(--font-inter), "Segoe UI",
+    Roboto, sans-serif;
+  --font-heading:
+    -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, var(--font-inter), sans-serif;
   --font-mono: var(--font-geist-mono);
 
   --color-background: var(--background);
@@ -47,7 +50,15 @@
   --color-running: var(--running);
   --color-done: var(--done);
   --color-failed: var(--failed);
+  --color-panel: var(--panel);
   --color-panel-raised: var(--panel-raised);
+  --color-panel-glass: var(--panel-glass);
+  --color-bubble-in: var(--bubble-in);
+  --color-bubble-in-foreground: var(--bubble-in-foreground);
+  --color-bubble-out: var(--bubble-out);
+  --color-bubble-out-foreground: var(--bubble-out-foreground);
+  --color-chip: var(--chip);
+  --color-chip-foreground: var(--chip-foreground);
   --color-edge-strong: var(--edge-strong);
   --color-text-3: var(--text-3);
   --color-text-4: var(--text-4);
@@ -60,6 +71,7 @@
   --radius-2xl: calc(var(--radius) * 1.8);
 
   --shadow-float: var(--shadow-float);
+  --shadow-bubble: var(--shadow-bubble);
 }
 
 @layer base {
@@ -69,7 +81,6 @@
 
   html {
     @apply font-sans;
-    font-feature-settings: "cv01", "ss03";
     -webkit-font-smoothing: antialiased;
   }
 
@@ -80,12 +91,50 @@
   h1,
   h2,
   h3 {
-    font-weight: 510;
-    letter-spacing: -0.012em;
+    font-weight: 600;
+    letter-spacing: -0.01em;
   }
 
   ::selection {
-    background: color-mix(in oklab, var(--running) 22%, transparent);
+    background: color-mix(in oklab, var(--accent-color) 28%, transparent);
+  }
+}
+
+/* The doodle wallpaper behind every app screen (messenger.md §12). Two layers: the background
+   (a gradient, a plain colour, or near-black in dark mode) and the doodles, cut out of an ink
+   layer with the tile as a mask, so the doodles take the theme's colours. */
+@layer components {
+  .wallpaper {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    background: var(--wall-bg);
+    pointer-events: none;
+  }
+  .wallpaper::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--wall-ink);
+    opacity: var(--wall-ink-opacity);
+    filter: blur(var(--wall-blur));
+    -webkit-mask: url("/wallpaper/doodles.svg") repeat;
+    mask: url("/wallpaper/doodles.svg") repeat;
+    -webkit-mask-size: 420px;
+    mask-size: 420px;
+  }
+  .glass {
+    background: var(--panel-glass);
+    backdrop-filter: blur(24px) saturate(1.4);
+    -webkit-backdrop-filter: blur(24px) saturate(1.4);
+  }
+  .msg-text {
+    font-size: var(--msg-font-size);
+    line-height: 1.45;
+  }
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in oklab, var(--foreground) 18%, transparent) transparent;
   }
 }
 

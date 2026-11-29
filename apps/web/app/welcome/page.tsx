@@ -49,6 +49,7 @@ export default async function WelcomePage({
         name: session.user.name,
         email: session.user.email,
         image: session.user.image ?? null,
+        timeZone: settings?.timezone ?? 'UTC',
       }}
     >
       <WelcomeFlow initial={initial} />

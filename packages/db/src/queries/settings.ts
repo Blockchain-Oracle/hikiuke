@@ -1,4 +1,5 @@
 import type { ActionKind, AuthorityLevel } from '@hikiuke/core/actions';
+import type { Appearance } from '@hikiuke/core/appearance';
 import { eq } from 'drizzle-orm';
 import { db } from '../client.ts';
 import { userSettings } from '../schema.ts';
@@ -25,4 +26,13 @@ export async function setAuthority(userId: string, kind: ActionKind, level: Auth
     .values({ userId, authority })
     .onConflictDoUpdate({ target: userSettings.userId, set: { authority } });
   return authority;
+}
+
+/** The owner's look (messenger.md §12), saved so every device matches. */
+export async function setAppearance(userId: string, appearance: Appearance) {
+  await db
+    .insert(userSettings)
+    .values({ userId, appearance })
+    .onConflictDoUpdate({ target: userSettings.userId, set: { appearance } });
+  return appearance;
 }

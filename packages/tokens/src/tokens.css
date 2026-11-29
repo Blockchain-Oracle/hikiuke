@@ -1,102 +1,131 @@
 /*
- * Hikiuke design tokens (context/product-fidelity/look.md).
- * Linear's structure, a warm paper light mode, Linear's midnight dark mode.
- * One signal colour: amber means "needs you" and nothing else.
+ * Hikiuke design tokens (context/product-fidelity/messenger.md §12, Nov 30).
+ * A messenger look: floating panels over a recolourable doodle wallpaper. The accent comes from the
+ * owner's theme at runtime (--accent-color, set before first paint); everything else is here.
+ * Amber means "needs you" and nothing else; red means Stop or Decline and nothing else.
  * Names follow shadcn's variables so registry components pick them up unchanged.
  */
 
 :root {
-  --background: #fbfaf8;
-  --foreground: #161512;
+  --accent-color: #7c6cf2;
+  --accent-color-foreground: #ffffff;
+
+  --background: #eef0f3;
+  --foreground: #0f1012;
   --card: #ffffff;
-  --card-foreground: #161512;
-  --popover: #ffffff;
-  --popover-foreground: #161512;
-  --primary: #161512;
-  --primary-foreground: #f7f5f2;
-  --secondary: rgba(23, 21, 17, 0.06);
-  --secondary-foreground: #161512;
-  --muted: #f4f2ee;
-  --muted-foreground: #5c5953;
-  --accent: rgba(23, 21, 17, 0.05);
-  --accent-foreground: #161512;
-  --destructive: #c93c37;
-  --border: rgba(23, 21, 17, 0.1);
-  --input: rgba(23, 21, 17, 0.14);
-  --ring: rgba(23, 21, 17, 0.32);
-  --radius: 0.75rem;
+  --card-foreground: #0f1012;
+  --popover: rgba(255, 255, 255, 0.9);
+  --popover-foreground: #0f1012;
+  --primary: var(--accent-color);
+  --primary-foreground: var(--accent-color-foreground);
+  --secondary: rgba(15, 16, 18, 0.06);
+  --secondary-foreground: #0f1012;
+  --muted: #f2f3f5;
+  --muted-foreground: #6f7378;
+  --accent: rgba(15, 16, 18, 0.05);
+  --accent-foreground: #0f1012;
+  --destructive: #e0393e;
+  --border: rgba(15, 16, 18, 0.09);
+  --input: rgba(15, 16, 18, 0.12);
+  --ring: color-mix(in oklab, var(--accent-color) 55%, transparent);
+  --radius: 0.875rem;
 
-  --sidebar: #f1eee9;
-  --sidebar-foreground: #161512;
-  --sidebar-primary: #161512;
-  --sidebar-primary-foreground: #f7f5f2;
-  --sidebar-accent: rgba(23, 21, 17, 0.06);
-  --sidebar-accent-foreground: #161512;
-  --sidebar-border: rgba(23, 21, 17, 0.08);
-  --sidebar-ring: rgba(23, 21, 17, 0.32);
+  --sidebar: #ffffff;
+  --sidebar-foreground: #0f1012;
+  --sidebar-primary: var(--accent-color);
+  --sidebar-primary-foreground: var(--accent-color-foreground);
+  --sidebar-accent: rgba(15, 16, 18, 0.05);
+  --sidebar-accent-foreground: #0f1012;
+  --sidebar-border: rgba(15, 16, 18, 0.08);
+  --sidebar-ring: color-mix(in oklab, var(--accent-color) 55%, transparent);
 
-  --chart-1: #2f6fed;
-  --chart-2: #2e7d5b;
-  --chart-3: #c2570c;
-  --chart-4: #8a8680;
-  --chart-5: #c93c37;
+  --chart-1: #3a8ef0;
+  --chart-2: #2f9e5a;
+  --chart-3: #e08a12;
+  --chart-4: #8a8f98;
+  --chart-5: #e0393e;
 
-  /* Hikiuke additions */
-  --panel-raised: #fbfaf8;
-  --edge-strong: rgba(23, 21, 17, 0.16);
-  --text-3: #8a8680;
-  --text-4: #b3afa8;
-  --needs-you: #c2570c;
-  --running: #2f6fed;
-  --done: #2e7d5b;
-  --failed: #c93c37;
+  /* Messenger surfaces */
+  --panel: #ffffff;
+  --panel-raised: #f6f7f9;
+  --panel-glass: rgba(255, 255, 255, 0.86);
+  --bubble-in: #ffffff;
+  --bubble-in-foreground: #0f1012;
+  --bubble-out: var(--accent-color);
+  --bubble-out-foreground: var(--accent-color-foreground);
+  --chip: rgba(15, 16, 18, 0.32);
+  --chip-foreground: #ffffff;
+  --edge-strong: rgba(15, 16, 18, 0.16);
+  --text-3: #8a8f96;
+  --text-4: #b0b4ba;
+
+  /* Status: one meaning each */
+  --needs-you: #dd8a0b;
+  --running: #3a8ef0;
+  --done: #2f9e5a;
+  --failed: #e0393e;
   --citation: rgba(249, 232, 116, 0.55);
-  --shadow-float: 0 8px 30px rgba(23, 21, 17, 0.1);
+
+  --shadow-float: 0 10px 40px rgba(15, 16, 18, 0.12), 0 1px 3px rgba(15, 16, 18, 0.06);
+  --shadow-bubble: 0 1px 2px rgba(15, 16, 18, 0.12);
+
+  /* Wallpaper, overwritten at runtime from the owner's appearance */
+  --wall-bg: #dfe3ea;
+  --wall-ink: #0f1012;
+  --wall-ink-opacity: 0.12;
+  --wall-blur: 0px;
+  --msg-font-size: 15px;
 }
 
 .dark {
-  --background: #0e0f10;
-  --foreground: #f7f8f8;
-  --card: #141516;
-  --card-foreground: #f7f8f8;
-  --popover: #18191b;
-  --popover-foreground: #f7f8f8;
-  --primary: #e5e5e6;
-  --primary-foreground: #08090a;
-  --secondary: rgba(255, 255, 255, 0.06);
-  --secondary-foreground: #f7f8f8;
-  --muted: #17181a;
-  --muted-foreground: #b4bac5;
-  --accent: rgba(255, 255, 255, 0.05);
-  --accent-foreground: #f7f8f8;
-  --destructive: #ff6b66;
+  --background: #0d0d0f;
+  --foreground: #f5f5f7;
+  --card: #1e1e21;
+  --card-foreground: #f5f5f7;
+  --popover: rgba(32, 32, 36, 0.9);
+  --popover-foreground: #f5f5f7;
+  --secondary: rgba(255, 255, 255, 0.08);
+  --secondary-foreground: #f5f5f7;
+  --muted: #26262a;
+  --muted-foreground: #a3a6ad;
+  --accent: rgba(255, 255, 255, 0.06);
+  --accent-foreground: #f5f5f7;
+  --destructive: #ff5c5f;
   --border: rgba(255, 255, 255, 0.08);
   --input: rgba(255, 255, 255, 0.12);
-  --ring: rgba(255, 255, 255, 0.28);
 
-  --sidebar: #08090a;
-  --sidebar-foreground: #f7f8f8;
-  --sidebar-primary: #e5e5e6;
-  --sidebar-primary-foreground: #08090a;
-  --sidebar-accent: rgba(255, 255, 255, 0.05);
-  --sidebar-accent-foreground: #f7f8f8;
+  --sidebar: #1e1e21;
+  --sidebar-foreground: #f5f5f7;
+  --sidebar-accent: rgba(255, 255, 255, 0.06);
+  --sidebar-accent-foreground: #f5f5f7;
   --sidebar-border: rgba(255, 255, 255, 0.06);
-  --sidebar-ring: rgba(255, 255, 255, 0.28);
 
-  --chart-1: #6b9bff;
-  --chart-2: #5fb88f;
-  --chart-3: #f2994a;
+  --chart-1: #6aa8ff;
+  --chart-2: #5fc887;
+  --chart-3: #f5a524;
   --chart-4: #8a8f98;
-  --chart-5: #ff6b66;
+  --chart-5: #ff5c5f;
 
-  --panel-raised: #1a1b1d;
-  --edge-strong: rgba(255, 255, 255, 0.12);
+  --panel: #1e1e21;
+  --panel-raised: #26262a;
+  --panel-glass: rgba(30, 30, 33, 0.86);
+  --bubble-in: #242428;
+  --bubble-in-foreground: #f5f5f7;
+  --chip: rgba(255, 255, 255, 0.12);
+  --chip-foreground: #f5f5f7;
+  --edge-strong: rgba(255, 255, 255, 0.14);
   --text-3: #8a8f98;
-  --text-4: #62666d;
-  --needs-you: #f2994a;
-  --running: #6b9bff;
-  --done: #5fb88f;
-  --failed: #ff6b66;
-  --citation: rgba(249, 232, 116, 0.55);
-  --shadow-float: 0 2px 32px rgba(0, 0, 0, 0.25);
+  --text-4: #5f636a;
+
+  --needs-you: #f5a524;
+  --running: #6aa8ff;
+  --done: #5fc887;
+  --failed: #ff5c5f;
+
+  --shadow-float: 0 10px 40px rgba(0, 0, 0, 0.45), 0 1px 3px rgba(0, 0, 0, 0.3);
+  --shadow-bubble: 0 1px 2px rgba(0, 0, 0, 0.3);
+
+  --wall-bg: #0b0b0e;
+  --wall-ink: #7c6cf2;
+  --wall-ink-opacity: 0.4;
 }

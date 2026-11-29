@@ -15,4 +15,10 @@ export const queryKeys = {
   inboxRoutine: (userId: string) => [userId, 'routines', 'inbox'] as const,
   githubRoutine: (userId: string, path: string) => [userId, 'routines', path] as const,
   authority: (userId: string) => [userId, 'authority'] as const,
+  threads: (userId: string) => [userId, 'threads'] as const,
+  archivedThreads: (userId: string) => [userId, 'threads', 'archived'] as const,
+  thread: (userId: string, threadId: string) => [userId, 'thread', threadId] as const,
+  threadPrefix: (userId: string) => [userId, 'thread'] as const,
+  appearance: (userId: string) => [userId, 'appearance'] as const,
+  today: (userId: string) => [userId, 'today'] as const,
 };

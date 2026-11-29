@@ -1,17 +1,10 @@
-import type { Metadata } from 'next';
-import { PageBody, PageHeader } from '@/components/page/page-header';
-import { NeedsYouTabs } from '@/components/receipts/needs-you-tabs';
+import { forward } from '@/lib/server/old-route';
 
-export const metadata: Metadata = { title: 'Needs you' };
-
-export default function NeedsYouPage() {
-  return (
-    <PageBody>
-      <PageHeader
-        title="Needs you"
-        description="Decisions, questions and warnings your agent is waiting on, with the exact details."
-      />
-      <NeedsYouTabs />
-    </PageBody>
-  );
+/** Decisions now wait in the right rail beside your agent. */
+export default async function NeedsYouPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string>>;
+}) {
+  forward('/home', await searchParams);
 }

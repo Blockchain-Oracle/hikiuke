@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { clockTime } from '@/lib/format';
 
-interface ReplayFrame {
+export interface ReplayFrame {
   readonly seq: number;
   readonly key: string;
   readonly text: string;

@@ -137,3 +137,114 @@ export interface ConnectionView {
 }
 
 export type Decision = 'approve' | 'decline';
+
+export type ThreadKindView = 'agent' | 'job' | 'routine';
+
+/** One row of the thread list (messenger.md §4). */
+export interface ThreadListItem {
+  id: string;
+  kind: ThreadKindView;
+  title: string;
+  avatar: string;
+  routineId: string | null;
+  pinned: boolean;
+  muted: boolean;
+  archived: boolean;
+  lastActivityAt: string;
+  unread: boolean;
+  /** Decisions and questions waiting on the owner. */
+  waiting: number;
+  /** Runs still working. */
+  active: number;
+  runCount: number;
+  latestRun: {
+    id: string;
+    status: RunStatus;
+    source: RunSource;
+    createdAt: string;
+    endedAt: string | null;
+  } | null;
+  /** The latest thing in plain words, with who it came from. */
+  preview: { actor: 'agent' | 'you' | 'system'; text: string };
+}
+
+export interface AgentNoteView {
+  id: string;
+  kind: 'welcome' | 'brief' | 'filed' | 'suggestion' | 'handoff' | 'result' | 'tell';
+  body: string;
+  data: Record<string, unknown>;
+  runId: string | null;
+  threadId: string | null;
+  doneAt: string | null;
+  createdAt: string;
+}
+
+export interface RunNoteView {
+  id: string;
+  text: string;
+  deliveredAt: string | null;
+  createdAt: string;
+}
+
+/** A run inside a thread: the run detail plus its notices and the owner's notes to it. */
+export interface ThreadRunView extends RunDetail {
+  notices: NoticeView[];
+  notes: RunNoteView[];
+}
+
+export interface ThreadDetail {
+  thread: {
+    id: string;
+    kind: ThreadKindView;
+    title: string;
+    avatar: string;
+    routineId: string | null;
+    routineName: string | null;
+    pinned: boolean;
+    muted: boolean;
+    archived: boolean;
+    createdAt: string;
+    lastReadAt: string | null;
+  };
+  runs: ThreadRunView[];
+  /** The agent thread's own notes; empty for other threads. */
+  notes: AgentNoteView[];
+}
+
+export interface ThreadMessageResult {
+  /** What happened to the message: a new job, a follow-up run, or a note to a working run. */
+  outcome: 'new_job' | 'follow_up' | 'note';
+  threadId: string;
+  runId: string;
+}
+
+/** The Today rail's data (messenger.md §6). */
+export interface TodayView {
+  timeZone: string;
+  calendar: {
+    connected: boolean;
+    ok: boolean;
+    events: Array<{
+      id: string;
+      title: string;
+      start: string;
+      end: string;
+      link: string | null;
+      allDay: boolean;
+    }>;
+  };
+  schedule: Array<{ id: string; name: string; at: string }>;
+  watching: Array<{ id: string; name: string }>;
+  outcomes: {
+    counts: Record<string, number>;
+    done: Array<{
+      runId: string;
+      threadId: string | null;
+      title: string;
+      avatar: string;
+      summary: string | null;
+      endedAt: string | null;
+    }>;
+  };
+  filed: Record<string, number>;
+}

@@ -27,6 +27,10 @@ export function LiveEvents() {
       void queryClient.invalidateQueries({ queryKey: queryKeys.summary(user.id) });
       void queryClient.invalidateQueries({ queryKey: queryKeys.needsYou(user.id) });
       void queryClient.invalidateQueries({ queryKey: queryKeys.runs(user.id) });
+      // The messenger: the list and whichever thread is open. The Today rail refreshes on its own
+      // minute, because it reads the calendar and shouldn't do that on every step.
+      void queryClient.invalidateQueries({ queryKey: queryKeys.threads(user.id) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.threadPrefix(user.id) });
     });
     let reconnecting = false;
     source.onopen = () => {

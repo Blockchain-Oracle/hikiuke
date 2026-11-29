@@ -4,9 +4,11 @@
  */
 
 import type { ActionKind, ApprovalStatus, AuthorityLevel } from '@hikiuke/core/actions';
+import type { Appearance } from '@hikiuke/core/appearance';
 import type { AccountProvider, ConnectionStatus } from '@hikiuke/core/providers';
 import type { ReceiptPreview } from '@hikiuke/core/receipts';
 import type { RunEventKind, RunSource, RunStatus } from '@hikiuke/core/runs';
+import type { ThreadAvatar, ThreadKind } from '@hikiuke/core/threads';
 import {
   bigint,
   boolean,
@@ -40,6 +42,8 @@ export const userSettings = pgTable('user_settings', {
     .notNull()
     .default({}),
   onboardedAt: timestamp('onboarded_at', { withTimezone: true }),
+  /** Theme, accent, wallpaper and text size (messenger.md §12); null until the owner changes one. */
+  appearance: jsonb('appearance').$type<Partial<Appearance>>(),
   createdAt: createdAt(),
 });
 
@@ -90,12 +94,40 @@ export const routines = pgTable(
   (t) => [index('routines_user_idx').on(t.userId)],
 );
 
+/**
+ * The agent's own thread, a thread per job and a channel per routine (messenger.md §3). A routine
+ * that reacts to items (an email, a PR) opens a job thread per item with `routine_id` set; its
+ * channel (kind 'routine') holds the scheduled runs and the routine's controls.
+ */
+export const threads = pgTable(
+  'threads',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: ownerId(),
+    kind: text('kind').$type<ThreadKind>().notNull(),
+    title: text('title').notNull(),
+    avatar: text('avatar').$type<ThreadAvatar>().notNull().default('job'),
+    routineId: uuid('routine_id').references(() => routines.id, { onDelete: 'set null' }),
+    pinnedAt: timestamp('pinned_at', { withTimezone: true }),
+    muted: boolean('muted').notNull().default(false),
+    archivedAt: timestamp('archived_at', { withTimezone: true }),
+    lastActivityAt: timestamp('last_activity_at', { withTimezone: true }).notNull().defaultNow(),
+    lastReadAt: timestamp('last_read_at', { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index('threads_user_activity_idx').on(t.userId, t.lastActivityAt),
+    index('threads_routine_idx').on(t.routineId),
+  ],
+);
+
 export const runs = pgTable(
   'runs',
   {
     id: uuid('id').primaryKey().defaultRandom(),
     userId: ownerId(),
     routineId: uuid('routine_id').references(() => routines.id, { onDelete: 'set null' }),
+    threadId: uuid('thread_id').references(() => threads.id, { onDelete: 'cascade' }),
     source: text('source').$type<RunSource>().notNull(),
     /** One line saying what started it: "Email from Dana: 'Move Thursday?'". */
     triggerSummary: text('trigger_summary').notNull(),
@@ -114,7 +146,26 @@ export const runs = pgTable(
     endedAt: timestamp('ended_at', { withTimezone: true }),
     createdAt: createdAt(),
   },
-  (t) => [index('runs_user_created_idx').on(t.userId, t.createdAt)],
+  (t) => [
+    index('runs_user_created_idx').on(t.userId, t.createdAt),
+    index('runs_thread_idx').on(t.threadId, t.createdAt),
+  ],
+);
+
+/** Something the owner wrote to a job while it was working; handed to the agent at its next step. */
+export const runNotes = pgTable(
+  'run_notes',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    runId: uuid('run_id')
+      .notNull()
+      .references(() => runs.id, { onDelete: 'cascade' }),
+    userId: ownerId(),
+    text: text('text').notNull(),
+    deliveredAt: timestamp('delivered_at', { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [index('run_notes_run_idx').on(t.runId)],
 );
 
 /** Append-only audit trail: what the agent saw, decided, called and got back. */
@@ -301,4 +352,60 @@ export const triggerInbox = pgTable(
     receivedAt: timestamp('received_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.source, t.deliveryId] })],
+);
+
+export type MailBucket = 'needs_you' | 'worth_telling' | 'filed';
+
+/** Every email the inbox routine looked at, and what it decided (messenger.md §9). */
+export const mailItems = pgTable(
+  'mail_items',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: ownerId(),
+    connectionId: uuid('connection_id').references(() => connections.id, { onDelete: 'set null' }),
+    messageId: text('message_id').notNull(),
+    threadRef: text('thread_ref'),
+    fromName: text('from_name'),
+    fromAddress: text('from_address'),
+    subject: text('subject').notNull(),
+    bucket: text('bucket').$type<MailBucket>().notNull(),
+    /** The group it was filed under or the kind of mail it is ("Codes and sign-ins", "person_asks"). */
+    category: text('category').notNull(),
+    reason: text('reason').notNull(),
+    /** Which check decided: a named code rule or "classifier". */
+    decidedBy: text('decided_by').notNull(),
+    runId: uuid('run_id').references(() => runs.id, { onDelete: 'set null' }),
+    receivedAt: timestamp('received_at', { withTimezone: true }).notNull().defaultNow(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index('mail_items_user_idx').on(t.userId, t.receivedAt),
+    unique('mail_items_user_message').on(t.userId, t.messageId),
+  ],
+);
+
+export type AgentNoteKind =
+  | 'welcome'
+  | 'brief'
+  | 'filed'
+  | 'suggestion'
+  | 'handoff'
+  | 'result'
+  | 'tell';
+
+/** What the agent posts in its own thread without being asked (messenger.md §5, §6). */
+export const agentNotes = pgTable(
+  'agent_notes',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: ownerId(),
+    kind: text('kind').$type<AgentNoteKind>().notNull(),
+    body: text('body').notNull(),
+    data: jsonb('data').$type<Record<string, unknown>>().notNull().default({}),
+    runId: uuid('run_id').references(() => runs.id, { onDelete: 'set null' }),
+    threadId: uuid('thread_id').references(() => threads.id, { onDelete: 'set null' }),
+    doneAt: timestamp('done_at', { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [index('agent_notes_user_idx').on(t.userId, t.createdAt)],
 );

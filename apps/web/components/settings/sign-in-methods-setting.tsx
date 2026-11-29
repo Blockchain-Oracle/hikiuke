@@ -48,9 +48,12 @@ function removeRefusal(code: string | undefined, fallback: string | undefined): 
 export function SignInMethodsSetting({
   methods,
   justAdded,
+  onChanged,
 }: {
   methods: readonly SignInMethod[];
   justAdded: SignInProvider | null;
+  /** Called after a method is removed, so a client-side list can refetch. */
+  onChanged?: () => void;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState<SignInProvider | null>(null);
@@ -95,6 +98,7 @@ export function SignInMethodsSetting({
     }
     toast(`${name} removed`, { description: 'You can add it back any time.' });
     router.refresh();
+    onChanged?.();
   }
 
   return (

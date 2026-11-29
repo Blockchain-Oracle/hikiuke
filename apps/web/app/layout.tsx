@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { Geist_Mono, Inter } from 'next/font/google';
 import type { ReactNode } from 'react';
 import { Providers } from '@/components/providers';
+import { appearanceBootScript } from '@/lib/appearance/boot-script';
 import './globals.css';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
@@ -20,14 +21,21 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#f1eee9' },
-    { media: '(prefers-color-scheme: dark)', color: '#08090a' },
+    { media: '(prefers-color-scheme: light)', color: '#eef0f3' },
+    { media: '(prefers-color-scheme: dark)', color: '#0b0b0e' },
   ],
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning className={`${inter.variable} ${geistMono.variable}`}>
+      <head>
+        {/* Paints the saved theme, accent and wallpaper before anything shows, so nothing flashes. */}
+        <script
+          // biome-ignore lint/security/noDangerouslySetInnerHtml: our own script, built from constants
+          dangerouslySetInnerHTML={{ __html: appearanceBootScript(null) }}
+        />
+      </head>
       <body className="min-h-svh">
         <Providers>{children}</Providers>
       </body>
