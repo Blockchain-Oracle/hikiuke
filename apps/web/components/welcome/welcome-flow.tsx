@@ -22,9 +22,7 @@ import {
   type RoutinePick,
   type WelcomeProvider,
 } from './welcome-picks';
-
-export const WELCOME_STEPS = ['pick', 'connect', 'authority', 'enable', 'alerts'] as const;
-export type WelcomeStep = (typeof WELCOME_STEPS)[number];
+import { WELCOME_STEPS, type WelcomeStep } from './welcome-steps';
 
 export interface WelcomeInitial {
   readonly step: WelcomeStep;

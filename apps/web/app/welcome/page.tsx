@@ -4,22 +4,14 @@ import { getSettings } from '@hikiuke/db/queries/settings';
 import type { Metadata } from 'next';
 import { TimezoneSync } from '@/components/shell/timezone-sync';
 import { UserProvider } from '@/components/shell/user-context';
-import {
-  WELCOME_STEPS,
-  WelcomeFlow,
-  type WelcomeInitial,
-  type WelcomeStep,
-} from '@/components/welcome/welcome-flow';
+import { WelcomeFlow, type WelcomeInitial } from '@/components/welcome/welcome-flow';
 import type { WelcomeProvider } from '@/components/welcome/welcome-picks';
+import { toWelcomeStep } from '@/components/welcome/welcome-steps';
 import { requireSession } from '@/lib/session';
 
 export const metadata: Metadata = { title: 'Welcome' };
 
 const WELCOME_PROVIDERS: readonly WelcomeProvider[] = ['gmail', 'googlecalendar'];
-
-function toStep(value: string | undefined): WelcomeStep {
-  return WELCOME_STEPS.includes(value as WelcomeStep) ? (value as WelcomeStep) : 'pick';
-}
 
 /** First run, outside the app shell: one question at a time, nothing else on screen. */
 export default async function WelcomePage({
@@ -44,7 +36,7 @@ export default async function WelcomePage({
   }
 
   const initial: WelcomeInitial = {
-    step: toStep(params.step),
+    step: toWelcomeStep(params.step),
     connected,
     routinesOn: { inbox: inbox?.status === 'active', digest: digest?.status === 'active' },
     returned: { provider: params.connected ?? null, error: params.error ?? null },
