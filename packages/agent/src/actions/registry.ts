@@ -3,6 +3,7 @@
 import { browserSubmit } from './browser-submit.ts';
 import { calendarCreate, calendarMove } from './calendar-event.ts';
 import { emailReply } from './email-reply.ts';
+import { githubReview } from './github-review.ts';
 import type { ActionSpec } from './spec.ts';
 
 // biome-ignore lint/suspicious/noExplicitAny: specs are looked up by name; each validates its own input.
@@ -11,6 +12,7 @@ export const ACTION_SPECS: Record<string, ActionSpec<any>> = {
   [calendarCreate.toolName]: calendarCreate,
   [calendarMove.toolName]: calendarMove,
   [browserSubmit.toolName]: browserSubmit,
+  [githubReview.toolName]: githubReview,
 };
 
 export function actionSpecFor(toolName: string) {

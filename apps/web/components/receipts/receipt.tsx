@@ -234,6 +234,24 @@ export function Receipt({
         ) : (
           <p className="whitespace-pre-wrap font-mono text-[13px] leading-6">{preview.body}</p>
         )}
+        {preview.type === 'github_review' && (
+          <>
+            <p className="whitespace-pre-wrap font-mono text-[13px] leading-6">{preview.body}</p>
+            {preview.comments.map((comment) => (
+              <div
+                key={`${comment.path}:${comment.line}`}
+                className="mt-3 rounded-md border border-border bg-card px-3 py-2"
+              >
+                <p className="font-mono text-[11.5px] text-text-3">
+                  {comment.path}:{comment.line}
+                </p>
+                <p className="mt-1 whitespace-pre-wrap font-mono text-[12.5px] leading-5">
+                  {comment.body}
+                </p>
+              </div>
+            ))}
+          </>
+        )}
         {preview.type !== 'browser_action' && (
           <p className="mt-3 first:mt-0 whitespace-pre-wrap font-mono text-[12px] leading-5 text-text-3">
             {preview.footer}

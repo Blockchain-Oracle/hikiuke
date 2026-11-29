@@ -28,6 +28,13 @@ export interface CalendarAccess {
   readonly address: string;
 }
 
+/** The owner's Hikiuke GitHub App installation: only the repositories they chose on GitHub. */
+export interface GitHubAccess {
+  readonly installationId: number;
+  /** The GitHub account it is installed on, e.g. "amara-dev". */
+  readonly account: string;
+}
+
 /** A hosted browser for this run, opened on first use and released when the run ends. */
 export interface BrowserAccess {
   page(): Promise<Page>;
@@ -59,6 +66,7 @@ export interface RunContext {
   readonly gmail: GmailAccess | null;
   readonly calendar: CalendarAccess | null;
   readonly browser: BrowserAccess | null;
+  readonly github: GitHubAccess | null;
   readonly allowedRecipients: readonly string[];
   readonly signal: AbortSignal;
   /** Appends to the run's audit trail and tells every open screen. */

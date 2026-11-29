@@ -45,6 +45,17 @@ export function receiptCopy(preview: ReceiptPreview) {
       openUrl: preview.url,
     };
   }
+  if (preview.type === 'github_review') {
+    return {
+      logo: '/logos/github-light.svg',
+      approveLabel: 'Approve and post',
+      done: 'Posted on the pull request.',
+      doneAlone: 'Posted on its own, as your settings allow.',
+      nothingHappened: 'Nothing was posted.',
+      openLabel: 'Open on GitHub',
+      openUrl: preview.prUrl,
+    };
+  }
   const moved = preview.action === 'move';
   return {
     logo: '/logos/googlecalendar.svg',
@@ -95,6 +106,24 @@ export function ReceiptFields({ preview }: { preview: ReceiptPreview }) {
             </Field>
           ))
         )}
+      </>
+    );
+  }
+  if (preview.type === 'github_review') {
+    return (
+      <>
+        <Field label="Repo">{preview.repo}</Field>
+        <Field label="PR">
+          #{preview.number} {preview.title}
+        </Field>
+        <Field label="Commit">{preview.commitSha.slice(0, 12)}</Field>
+        <Field label="Posts">
+          One review comment
+          {preview.comments.length > 0
+            ? ` and ${preview.comments.length} inline ${preview.comments.length === 1 ? 'comment' : 'comments'}`
+            : ''}
+          . Never approves or merges.
+        </Field>
       </>
     );
   }

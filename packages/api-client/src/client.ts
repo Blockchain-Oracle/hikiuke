@@ -145,6 +145,10 @@ export function createApi(config: ApiConfig) {
       request<{ ok: true }>(config, `/api/v1/routines/${routineId}`, { method: 'DELETE' }),
     runRoutineNow: (routineId: string) =>
       post<{ run: { id: string } }>(`/api/v1/routines/${routineId}/run`),
+    reviewRoutine: () =>
+      request<{ enabled: boolean; exists: boolean }>(config, '/api/v1/routines/pull-requests'),
+    setReviewRoutine: (enabled: boolean) =>
+      post<{ enabled: boolean }>('/api/v1/routines/pull-requests', { enabled }),
     inboxRoutine: () =>
       request<{ enabled: boolean; exists: boolean }>(config, '/api/v1/routines/inbox'),
     setInboxRoutine: (enabled: boolean) =>

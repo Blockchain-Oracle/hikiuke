@@ -151,6 +151,19 @@ export default async function SettingsPage({
             ]}
           />
         </Row>
+        <Row
+          label="Posting code reviews"
+          hint="A review comment on a pull request, tied to the commit I tested. Never an approval or a merge."
+        >
+          <AuthoritySetting
+            kind="github_review"
+            choices={[
+              { level: 'ask', label: 'Ask me first' },
+              { level: 'alone', label: 'Post alone' },
+              { level: 'never', label: 'Never' },
+            ]}
+          />
+        </Row>
         <RecipientsSetting />
       </div>
     </PageBody>

@@ -25,6 +25,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { api } from '@/lib/web-api';
 import { InboxRoutineSwitch } from './inbox-routine-switch';
+import { ReviewRoutineSwitch } from './review-routine-switch';
 
 interface ProviderCard {
   provider: AccountProvider;
@@ -220,6 +221,7 @@ function ProviderRow({
         </div>
       </div>
       {active && card.provider === 'gmail' && <InboxRoutineSwitch />}
+      {active && card.provider === 'github' && <ReviewRoutineSwitch />}
       <AlertDialog open={confirming} onOpenChange={setConfirming}>
         <AlertDialogContent>
           <AlertDialogHeader>

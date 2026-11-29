@@ -25,9 +25,10 @@ export async function buildRunContext(
 ): Promise<RunContext> {
   const owner = await getOwner(run.userId);
   if (!owner) throw new Error(`Owner of run ${run.id} no longer exists`);
-  const [gmail, calendar, allowedRecipients, alreadyFlagged, routine] = await Promise.all([
+  const [gmail, calendar, github, allowedRecipients, alreadyFlagged, routine] = await Promise.all([
     getActiveConnection(run.userId, 'gmail'),
     getActiveConnection(run.userId, 'googlecalendar'),
+    getActiveConnection(run.userId, 'github'),
     listAllowedRecipients(run.userId),
     runHasEventKind(run.id, 'flag'),
     run.routineId ? getRoutine(run.userId, run.routineId) : null,
@@ -58,6 +59,10 @@ export async function buildRunContext(
           address: calendar.accountLabel,
         }
       : null,
+    github:
+      github && /^\d+$/.test(github.externalId)
+        ? { installationId: Number(github.externalId), account: github.accountLabel ?? 'GitHub' }
+        : null,
     browser: browserSessions.available()
       ? {
           page: () => browserSessions.page(run.id, run.userId),

@@ -53,7 +53,27 @@ export interface BrowserActionReceipt {
   readonly frameKey: string | null;
 }
 
-export type ReceiptPreview = EmailReplyReceipt | CalendarEventReceipt | BrowserActionReceipt;
+export interface GitHubReviewReceipt {
+  readonly type: 'github_review';
+  /** owner/name, exactly. */
+  readonly repo: string;
+  readonly number: number;
+  readonly title: string;
+  /** The commit the review is tied to; a newer push makes it outdated, not silently moved. */
+  readonly commitSha: string;
+  /** The walkthrough comment, exactly as it will appear. */
+  readonly body: string;
+  readonly comments: readonly { path: string; line: number; body: string }[];
+  /** Added by Hikiuke to every review; the reference also proves whether it was posted. */
+  readonly footer: string;
+  readonly prUrl: string;
+}
+
+export type ReceiptPreview =
+  | EmailReplyReceipt
+  | CalendarEventReceipt
+  | BrowserActionReceipt
+  | GitHubReviewReceipt;
 
 /** Who an action reaches: email recipients or calendar guests. */
 export function receiptPeople(preview: ReceiptPreview): readonly string[] {
@@ -67,6 +87,8 @@ export function receiptHeadline(preview: ReceiptPreview): string {
   if (preview.type === 'email_reply') return `${preview.subject} to ${preview.to.join(', ')}`;
   if (preview.type === 'browser_action')
     return `Press “${preview.button}” on ${preview.url.replace(/^https?:\/\//, '').split('/')[0]}`;
+  if (preview.type === 'github_review')
+    return `Review ${preview.repo}#${preview.number} at ${preview.commitSha.slice(0, 7)}`;
   const verb = preview.action === 'move' ? 'Move' : 'Add';
   return `${verb} “${preview.title}” to ${preview.start.replace('T', ' ')}`;
 }

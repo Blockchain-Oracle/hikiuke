@@ -103,3 +103,134 @@ export async function installationOctokit(installationId: number) {
 export async function uninstall(installationId: number): Promise<void> {
   await githubApp().octokit.rest.apps.deleteInstallation({ installation_id: installationId });
 }
+
+const PATCH_MAX_CHARS = 4_000;
+const DIFF_MAX_CHARS = 30_000;
+
+export interface PullRequestFile {
+  readonly path: string;
+  readonly status: string;
+  readonly additions: number;
+  readonly deletions: number;
+  /** The unified diff for this file, cut if very long. */
+  readonly patch: string | null;
+}
+
+export interface PullRequest {
+  readonly repo: string;
+  readonly number: number;
+  readonly title: string;
+  readonly body: string;
+  readonly author: string;
+  readonly authorAssociation: string;
+  readonly state: string;
+  readonly draft: boolean;
+  readonly baseRef: string;
+  readonly headRef: string;
+  readonly headSha: string;
+  readonly url: string;
+  readonly files: readonly PullRequestFile[];
+}
+
+function splitRepo(repo: string): { owner: string; repo: string } {
+  const [owner = '', name = ''] = repo.split('/');
+  return { owner, repo: name };
+}
+
+/** A pull request and its changed files, read as the installation (only repos the owner chose). */
+export async function readPullRequest(
+  installationId: number,
+  repo: string,
+  number: number,
+): Promise<PullRequest> {
+  const octokit = await installationOctokit(installationId);
+  const where = splitRepo(repo);
+  const { data: pr } = await octokit.rest.pulls.get({ ...where, pull_number: number });
+  const files = await octokit.paginate(octokit.rest.pulls.listFiles, {
+    ...where,
+    pull_number: number,
+    per_page: 100,
+  });
+  let budget = DIFF_MAX_CHARS;
+  return {
+    repo,
+    number,
+    title: pr.title,
+    body: pr.body ?? '',
+    author: pr.user?.login ?? 'unknown',
+    authorAssociation: pr.author_association,
+    state: pr.state,
+    draft: pr.draft ?? false,
+    baseRef: pr.base.ref,
+    headRef: pr.head.ref,
+    headSha: pr.head.sha,
+    url: pr.html_url,
+    files: files.map((file) => {
+      const raw = file.patch ?? null;
+      const cut =
+        raw && raw.length > PATCH_MAX_CHARS ? `${raw.slice(0, PATCH_MAX_CHARS)}\n… (cut)` : raw;
+      const patch = cut && budget > 0 ? cut.slice(0, budget) : null;
+      budget -= patch?.length ?? 0;
+      return {
+        path: file.filename,
+        status: file.status,
+        additions: file.additions,
+        deletions: file.deletions,
+        patch,
+      };
+    }),
+  };
+}
+
+export interface ReviewComment {
+  readonly path: string;
+  readonly line: number;
+  readonly body: string;
+}
+
+/**
+ * Posts one review as a comment (never an approval or a change request: those are the owner's),
+ * tied to the commit it was written for.
+ */
+export async function postReview(
+  installationId: number,
+  input: {
+    repo: string;
+    number: number;
+    commitSha: string;
+    body: string;
+    comments: readonly ReviewComment[];
+  },
+): Promise<{ id: number; url: string }> {
+  const octokit = await installationOctokit(installationId);
+  const { data } = await octokit.rest.pulls.createReview({
+    ...splitRepo(input.repo),
+    pull_number: input.number,
+    commit_id: input.commitSha,
+    event: 'COMMENT',
+    body: input.body,
+    comments: input.comments.map((c) => ({
+      path: c.path,
+      line: c.line,
+      side: 'RIGHT' as const,
+      body: c.body,
+    })),
+  });
+  return { id: data.id, url: data.html_url };
+}
+
+/** After an unknown outcome: is a review carrying this reference already on the PR? */
+export async function reviewWithMarkerExists(
+  installationId: number,
+  repo: string,
+  number: number,
+  marker: string,
+): Promise<boolean> {
+  const octokit = await installationOctokit(installationId);
+  const reviews = await octokit.paginate(octokit.rest.pulls.listReviews, {
+    ...splitRepo(repo),
+    pull_number: number,
+    per_page: 100,
+  });
+  return reviews.some((review) => review.body?.includes(marker));
+}
