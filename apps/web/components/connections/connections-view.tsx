@@ -23,6 +23,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 import { api } from '@/lib/web-api';
 import { GitHubRoutineSwitch } from './github-routine-switch';
 import { InboxRoutineSwitch } from './inbox-routine-switch';
@@ -117,9 +118,12 @@ function useCallbackToast() {
 function ProviderRow({
   card,
   connection,
+  loading,
 }: {
   card: ProviderCard;
   connection: ConnectionView | undefined;
+  /** Until the accounts load, no row may claim to be disconnected. */
+  loading: boolean;
 }) {
   const user = useUser();
   const queryClient = useQueryClient();
@@ -196,7 +200,9 @@ function ProviderRow({
           </div>
         </div>
         <div className="shrink-0 sm:pl-3">
-          {active ? (
+          {loading && !card.notYet ? (
+            <Skeleton className="h-8 w-28 rounded-md" aria-label="Loading" />
+          ) : active ? (
             <Button
               variant="outline"
               size="sm"
@@ -277,6 +283,7 @@ export function ConnectionsView() {
               key={card.provider}
               card={card}
               connection={byProvider.get(card.provider)}
+              loading={!data}
             />
           ))}
         </ul>
