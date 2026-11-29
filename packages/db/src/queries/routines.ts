@@ -86,6 +86,20 @@ export async function routineRunStats(userId: string) {
     .groupBy(runs.routineId);
 }
 
+/** Re-points what wakes a routine, e.g. Gmail's new-mail watch after the account is reconnected. */
+export async function setRoutineTrigger(
+  userId: string,
+  routineId: string,
+  trigger: (typeof routines.$inferSelect)['trigger'],
+) {
+  const [row] = await db
+    .update(routines)
+    .set({ trigger, updatedAt: new Date() })
+    .where(and(eq(routines.userId, userId), eq(routines.id, routineId)))
+    .returning();
+  return row ?? null;
+}
+
 /** The worker's view of a routine: by id alone, because the scheduled job carries no user. */
 export async function loadRoutineForWorker(routineId: string) {
   const [row] = await db.select().from(routines).where(eq(routines.id, routineId));

@@ -6,6 +6,7 @@ import { getOwnedAccountStatus } from '@hikiuke/integrations/composio';
 import { getMailboxAddress } from '@hikiuke/integrations/gmail';
 import { NextResponse } from 'next/server';
 import { auth } from '@/lib/auth';
+import { routinesWaitingFor } from '@/lib/server/routine-connections';
 
 /** Where the browser lands after a connect: the Connections page, or back inside the welcome steps. */
 export type ConnectDestination = '/connections' | '/welcome';
@@ -62,5 +63,7 @@ export async function finishConnection(request: Request, destination: ConnectDes
     status: 'active',
     accountLabel,
   });
-  return back(`connected=${attempt.provider}`);
+  // Routines paused when this account was disconnected are waiting: the page offers to resume.
+  const waiting = await routinesWaitingFor(session.user.id, attempt.provider);
+  return back(`connected=${attempt.provider}${waiting.length ? `&waiting=${waiting.length}` : ''}`);
 }

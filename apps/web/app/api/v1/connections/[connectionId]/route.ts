@@ -2,8 +2,12 @@ import { listConnections, setConnectionStatus } from '@hikiuke/db/queries/connec
 import { deleteConnectedAccount } from '@hikiuke/integrations/composio';
 import { NextResponse } from 'next/server';
 import { apiError, withUser } from '@/lib/api';
+import { afterDisconnect } from '@/lib/server/routine-connections';
 
-/** Disconnect: revoke at the provider through Composio, then mark it revoked here. */
+/**
+ * Disconnect: revoke at the provider through Composio, mark it revoked here, and pause every
+ * routine that needs it (named in the response, so the owner knows what stopped).
+ */
 export const DELETE = withUser<{ connectionId: string }>(async ({ userId, params }) => {
   const connection = (await listConnections(userId)).find((c) => c.id === params.connectionId);
   if (!connection)
@@ -19,5 +23,6 @@ export const DELETE = withUser<{ connectionId: string }>(async ({ userId, params
     );
   });
   await setConnectionStatus(userId, connection.id, 'revoked');
-  return NextResponse.json({ ok: true });
+  const paused = await afterDisconnect(userId, connection);
+  return NextResponse.json({ ok: true, paused });
 });

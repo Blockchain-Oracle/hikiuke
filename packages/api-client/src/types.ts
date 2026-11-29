@@ -130,6 +130,8 @@ export interface ConnectionView {
   accountLabel: string | null;
   status: ConnectionStatus;
   createdAt: string;
+  /** Active routines that need this account; they pause if it is disconnected. */
+  usedBy: Array<{ id: string; name: string }>;
 }
 
 export type Decision = 'approve' | 'decline';

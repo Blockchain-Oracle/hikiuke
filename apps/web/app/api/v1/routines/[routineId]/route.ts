@@ -4,11 +4,19 @@ import { stopWatching } from '@hikiuke/integrations/composio-triggers';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { apiError, readBody, withUser } from '@/lib/api';
+import { resumeRoutine } from '@/lib/server/routine-connections';
 
-/** Pause or resume one routine. */
+/** Pause or resume one routine. Resume needs every account it uses to be connected. */
 export const POST = withUser<{ routineId: string }>(async ({ userId, request, params }) => {
   const body = await readBody(request, z.object({ status: z.enum(['active', 'paused']) }));
   if (!body.ok) return body.response;
+  if (body.data.status === 'active') {
+    const resumed = await resumeRoutine(userId, params.routineId);
+    if (!resumed.ok) {
+      return apiError(resumed.code === 'not_found' ? 404 : 409, resumed.code, resumed.message);
+    }
+    return NextResponse.json({ status: 'active' });
+  }
   const routine = await setRoutineStatus(userId, params.routineId, body.data.status).catch(
     () => null,
   );

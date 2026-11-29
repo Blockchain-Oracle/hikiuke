@@ -8,10 +8,20 @@ import { cn } from 'cn';
 import { Search } from 'lucide-react';
 import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Section } from '@/components/page/section';
 import { useUser } from '@/components/shell/user-context';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { api } from '@/lib/web-api';
 import { InboxRoutineSwitch } from './inbox-routine-switch';
@@ -44,8 +54,15 @@ function useCallbackToast() {
   useEffect(() => {
     const connected = params.get('connected') as AccountProvider | null;
     const error = params.get('error');
+    const waiting = Number(params.get('waiting') ?? 0);
     if (!connected && !error) return;
-    if (connected)
+    if (connected && waiting > 0)
+      toast.success(`${PROVIDER_NAME[connected] ?? 'Account'} connected`, {
+        description: `${waiting === 1 ? '1 routine was' : `${waiting} routines were`} paused while it was disconnected. Resume ${waiting === 1 ? 'it' : 'them'} in Routines.`,
+        action: { label: 'Open Routines', onClick: () => router.push('/routines') },
+        duration: 15_000,
+      });
+    else if (connected)
       toast.success(`${PROVIDER_NAME[connected] ?? 'Account'} connected`, {
         description: 'Your agent can use it from now on.',
       });
@@ -70,16 +87,21 @@ function ProviderRow({
     onSuccess: ({ redirectUrl }) => window.location.assign(redirectUrl),
     onError: (error) => toast.error("Couldn't start connecting", { description: error.message }),
   });
+  const [confirming, setConfirming] = useState(false);
   const disconnect = useMutation({
     mutationFn: (id: string) => api.disconnect(id),
-    onSuccess: () =>
+    onSuccess: ({ paused }) =>
       toast(`${PROVIDER_NAME[card.provider]} disconnected`, {
-        description: 'Access was revoked at the provider.',
+        description: paused.length
+          ? `Access was revoked. Paused until you reconnect: ${paused.map((r) => r.name).join(', ')}.`
+          : 'Access was revoked at the provider.',
       }),
     onError: (error) => toast.error("Couldn't disconnect", { description: error.message }),
     onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.connections(user.id) }),
   });
   const active = connection?.status === 'active';
+  const expired = connection?.status === 'expired';
+  const usedBy = connection?.usedBy ?? [];
 
   return (
     <li className="space-y-3 px-4 py-4">
@@ -102,11 +124,23 @@ function ProviderRow({
                   Connected
                 </span>
               )}
+              {expired && (
+                <span className="ml-2 rounded-full bg-needs-you/12 px-2 py-0.5 text-[11px] font-medium text-needs-you">
+                  Needs reconnecting
+                </span>
+              )}
             </p>
             <p className="text-[13px] text-muted-foreground">
               {active ? `As ${connection.accountLabel ?? 'your account'}. ` : ''}
-              {PROVIDER_PURPOSE[card.provider]}
+              {expired
+                ? `${PROVIDER_NAME[card.provider]} stopped letting me in${connection.accountLabel ? ` as ${connection.accountLabel}` : ''}. Reconnect and I pick up where I left off.`
+                : PROVIDER_PURPOSE[card.provider]}
             </p>
+            {active && usedBy.length > 0 && (
+              <p className="mt-1 text-[12px] text-text-3">
+                Used by {usedBy.map((r) => r.name).join(', ')}
+              </p>
+            )}
           </div>
         </div>
         <div className="shrink-0 sm:pl-3">
@@ -115,9 +149,13 @@ function ProviderRow({
               variant="outline"
               size="sm"
               disabled={disconnect.isPending}
-              onClick={() => disconnect.mutate(connection.id)}
+              onClick={() => setConfirming(true)}
             >
               {disconnect.isPending ? 'Disconnecting…' : 'Disconnect'}
+            </Button>
+          ) : expired ? (
+            <Button size="sm" disabled={connect.isPending} onClick={() => connect.mutate()}>
+              {connect.isPending ? 'Opening the sign-in…' : 'Reconnect'}
             </Button>
           ) : card.notYet ? (
             <span className="text-[12px] text-text-3">{card.notYet}</span>
@@ -131,6 +169,32 @@ function ProviderRow({
         </div>
       </div>
       {active && card.provider === 'gmail' && <InboxRoutineSwitch />}
+      <AlertDialog open={confirming} onOpenChange={setConfirming}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Disconnect {PROVIDER_NAME[card.provider]}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Access is revoked at the provider.{' '}
+              {usedBy.length > 0
+                ? `These pause until you reconnect: ${usedBy.map((r) => r.name).join(', ')}. `
+                : ''}
+              Your runs and their trails stay.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Keep it connected</AlertDialogCancel>
+            <AlertDialogAction
+              variant="danger"
+              onClick={() => {
+                if (connection) disconnect.mutate(connection.id);
+                setConfirming(false);
+              }}
+            >
+              Disconnect
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </li>
   );
 }
@@ -140,9 +204,10 @@ export function ConnectionsView() {
   const user = useUser();
   useCallbackToast();
   const { data } = useQuery({ queryKey: queryKeys.connections(user.id), queryFn: api.connections });
-  const byProvider = new Map(
-    (data?.connections ?? []).filter((c) => c.status === 'active').map((c) => [c.provider, c]),
-  );
+  const byProvider = new Map<AccountProvider, ConnectionView>();
+  for (const status of ['expired', 'active'] as const) {
+    for (const c of data?.connections ?? []) if (c.status === status) byProvider.set(c.provider, c);
+  }
 
   return (
     <div className="space-y-8">

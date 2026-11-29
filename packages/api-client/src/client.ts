@@ -99,7 +99,11 @@ export function createApi(config: ApiConfig) {
       ),
     finishWelcome: () => post<{ ok: true }>('/api/v1/onboarding'),
     disconnect: (connectionId: string) =>
-      request<{ ok: true }>(config, `/api/v1/connections/${connectionId}`, { method: 'DELETE' }),
+      request<{ ok: true; paused: Array<{ id: string; name: string }> }>(
+        config,
+        `/api/v1/connections/${connectionId}`,
+        { method: 'DELETE' },
+      ),
     authority: () =>
       request<{ authority: Record<string, string> }>(config, '/api/v1/settings/authority'),
     setAuthority: (kind: string, level: string) =>

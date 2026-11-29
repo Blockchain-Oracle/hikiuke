@@ -11,6 +11,7 @@ import { costMicros } from '@hikiuke/agent/model';
 import { ASK_OWNER } from '@hikiuke/agent/tools/ask-owner';
 import type { ActionKind } from '@hikiuke/core/actions';
 import { RUN_STEP_BUDGET, SEND_UNDO_WINDOW_MS } from '@hikiuke/core/constants';
+import type { AccountProvider } from '@hikiuke/core/providers';
 import { QUEUES } from '@hikiuke/core/queues';
 import { receiptHeadline } from '@hikiuke/core/receipts';
 import { ROUTINE_TEMPLATE_INFO } from '@hikiuke/core/routines';
@@ -34,6 +35,7 @@ import { loadRunForWorker, transitionRun, updateRun } from '@hikiuke/db/queries/
 import { enqueueAdvance } from '@hikiuke/db/queue';
 import type { ModelMessage, ToolApprovalResponse, ToolResultPart } from 'ai';
 import type { PgBoss } from 'pg-boss';
+import { noteExpiredAccounts } from '../expired-accounts.ts';
 import { finishFailed, finishStopped, finishSucceeded } from '../finish.ts';
 import type { KillSwitch } from '../kill-switch.ts';
 import { notify } from '../notify.ts';
@@ -165,11 +167,18 @@ export async function advanceRun(
   const agent = buildAgent(ctx);
 
   let result: Awaited<ReturnType<typeof agent.generate>>;
+  // Accounts found expired during this run, so each is reported once.
+  const expiredNoted = new Set<AccountProvider>();
   try {
     result = await agent.generate({
       messages,
       abortSignal: signal,
       onStepEnd: async (step) => {
+        await noteExpiredAccounts(
+          run,
+          step.content.flatMap((part) => (part.type === 'tool-error' ? [part] : [])),
+          expiredNoted,
+        );
         const cost = costMicros('loop', step.usage, step.providerMetadata);
         const text = step.text.trim();
         await ctx.record({
