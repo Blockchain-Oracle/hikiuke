@@ -11,6 +11,7 @@ import { HomeNeedsYou, HomeRecentRuns } from '@/components/home/home-live';
 import { PageBody } from '@/components/page/page-header';
 import { Section } from '@/components/page/section';
 import { getQueryClient } from '@/lib/query-client';
+import { guideCards } from '@/lib/server/guide-cards';
 import { prefetchRuns } from '@/lib/server/prefetch';
 import { requireSession } from '@/lib/session';
 
@@ -34,9 +35,10 @@ export default async function HomePage() {
   // A brand-new account gets the welcome steps first; anyone who has started goes straight in.
   if (await needsWelcome(userId)) redirect('/welcome');
   const queryClient = getQueryClient();
-  const [settings, summary] = await Promise.all([
+  const [settings, summary, cards] = await Promise.all([
     getSettings(userId),
     getSummary(userId),
+    guideCards(userId),
     prefetchRuns(queryClient, userId),
   ]);
   const firstName = session.user.name.split(' ')[0] ?? session.user.name;
@@ -65,9 +67,11 @@ export default async function HomePage() {
           <HomeNeedsYou />
           <HomeRecentRuns />
 
-          <Section title="Get started">
-            <GettingStarted />
-          </Section>
+          {cards.length > 0 && (
+            <Section title="Get started">
+              <GettingStarted cards={cards} />
+            </Section>
+          )}
         </div>
       </PageBody>
     </HydrationBoundary>
