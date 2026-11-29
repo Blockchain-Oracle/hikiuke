@@ -102,7 +102,7 @@ ${phase === 'install' ? 'echo "$ $INSTALL"; [ -z "$INSTALL" ] && exit 0; sh -c "
 `;
 
 /** Reads Graphify's graph and lists what the changed files define and who uses it elsewhere. */
-const IMPACT_SCRIPT = String.raw`
+const IMPACT_SCRIPT = `
 import json, sys, collections
 changed = [p.strip('./') for p in sys.argv[1:]]
 g = json.load(open('graphify-out/graph.json'))
