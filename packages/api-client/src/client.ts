@@ -108,6 +108,16 @@ export function createApi(config: ApiConfig) {
       post<HandOverResult>('/api/v1/runs', { request: requestText }),
     runs: () => request<{ runs: RunListItem[] }>(config, '/api/v1/runs'),
     run: (runId: string) => request<RunDetail>(config, `/api/v1/runs/${runId}`),
+    /** A run's live public replay link, if any (the URL itself is shown once, when made). */
+    shareStatus: (runId: string) =>
+      request<{ link: { expiresAt: string; views: number; createdAt: string } | null }>(
+        config,
+        `/api/v1/runs/${runId}/share`,
+      ),
+    shareRun: (runId: string, days: 1 | 7) =>
+      post<{ url: string; expiresAt: string }>(`/api/v1/runs/${runId}/share`, { days }),
+    stopSharing: (runId: string) =>
+      request<{ ok: true }>(config, `/api/v1/runs/${runId}/share`, { method: 'DELETE' }),
     stopRun: (runId: string) =>
       post<{ runsStopped: number; approvalsCancelled: number }>(`/api/v1/runs/${runId}/stop`),
 

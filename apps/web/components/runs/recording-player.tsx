@@ -4,7 +4,7 @@ import { cn } from 'cn';
 import { Download, Maximize2, Pause, Play } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import type { ReplayFrame } from './replay-strip';
+import type { ReplayFrame } from '@/lib/replay-frames';
 
 /** How long each step stays on screen at 1×. */
 const STEP_MS = 1_600;
@@ -16,8 +16,13 @@ const CAPTION_HEIGHT = 84;
 const CAPTION_FONT = '600 26px -apple-system, "SF Pro Text", system-ui, sans-serif';
 const CAPTION_PADDING = 28;
 
-function frameUrl(runId: string, key: string) {
-  return `/api/v1/runs/${runId}/frames?key=${encodeURIComponent(key)}`;
+/** The owner's own frames route, unless a public replay page passes its own. */
+function ownFrames(runId: string): string {
+  return `/api/v1/runs/${runId}/frames`;
+}
+
+function frameUrl(base: string, key: string) {
+  return `${base}?key=${encodeURIComponent(key)}`;
 }
 
 async function loadBitmap(url: string): Promise<ImageBitmap> {
@@ -29,13 +34,13 @@ async function loadBitmap(url: string): Promise<ImageBitmap> {
  * Turns the steps into a video file in the browser (messenger.md §10): each step's picture with
  * its caption, held for a beat. Nothing leaves the owner's device to make it.
  */
-async function renderVideo(runId: string, frames: readonly ReplayFrame[]): Promise<Blob> {
+async function renderVideo(base: string, frames: readonly ReplayFrame[]): Promise<Blob> {
   const canvas = document.createElement('canvas');
   canvas.width = VIDEO_WIDTH;
   canvas.height = VIDEO_HEIGHT;
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('No canvas');
-  const bitmaps = await Promise.all(frames.map((f) => loadBitmap(frameUrl(runId, f.key))));
+  const bitmaps = await Promise.all(frames.map((f) => loadBitmap(frameUrl(base, f.key))));
   const stream = canvas.captureStream(VIDEO_FPS);
   const recorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
   const chunks: Blob[] = [];
@@ -77,9 +82,12 @@ export function RecordingPlayer({
   runId,
   frames,
   compact = false,
+  frameBase,
 }: {
   runId: string;
   frames: ReplayFrame[];
+  /** Where frames are fetched from; a public replay page uses its link's own route. */
+  frameBase?: string;
   /** In a chat bubble: a poster with a play button until it starts. */
   compact?: boolean;
 }) {
@@ -89,6 +97,7 @@ export function RecordingPlayer({
   const [started, setStarted] = useState(!compact);
   const [rendering, setRendering] = useState(false);
   const box = useRef<HTMLDivElement>(null);
+  const base = frameBase ?? ownFrames(runId);
   const current = frames[Math.min(Math.max(index, 0), frames.length - 1)];
 
   // Warm the cache so playback doesn't stall between steps.
@@ -96,9 +105,9 @@ export function RecordingPlayer({
     if (!started) return;
     for (const f of frames) {
       const img = new Image();
-      img.src = frameUrl(runId, f.key);
+      img.src = frameUrl(base, f.key);
     }
-  }, [frames, runId, started]);
+  }, [frames, base, started]);
 
   useEffect(() => {
     if (!playing) return;
@@ -123,7 +132,7 @@ export function RecordingPlayer({
     }
     setRendering(true);
     try {
-      const blob = await renderVideo(runId, frames);
+      const blob = await renderVideo(base, frames);
       const link = document.createElement('a');
       link.href = URL.createObjectURL(blob);
       link.download = `hikiuke-recording-${runId.slice(0, 8)}.webm`;
@@ -143,7 +152,7 @@ export function RecordingPlayer({
       <div className="relative">
         {/* biome-ignore lint/performance/noImgElement: private frames from an authenticated route. */}
         <img
-          src={frameUrl(runId, current.key)}
+          src={frameUrl(base, current.key)}
           alt={current.text}
           className="block aspect-[16/10] w-full object-contain"
         />

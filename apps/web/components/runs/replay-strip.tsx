@@ -1,30 +1,10 @@
 'use client';
 
-import type { RunEventView } from '@hikiuke/api-client/types';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { clockTime } from '@/lib/format';
-
-export interface ReplayFrame {
-  readonly seq: number;
-  readonly key: string;
-  readonly text: string;
-  readonly url: string;
-  readonly at: string;
-}
-
-export function replayFrames(events: RunEventView[]): ReplayFrame[] {
-  return events
-    .filter((e) => e.kind === 'session' && typeof e.payload.frame === 'string')
-    .map((e) => ({
-      seq: e.seq,
-      key: e.payload.frame as string,
-      text: e.payload.text ?? '',
-      url: String(e.payload.url ?? ''),
-      at: e.createdAt,
-    }));
-}
+import type { ReplayFrame } from '@/lib/replay-frames';
 
 /**
  * Replay: every browser step as a picture with what the agent did, scrubbable after the run (or

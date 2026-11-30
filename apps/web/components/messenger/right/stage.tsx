@@ -9,11 +9,12 @@ import { useState } from 'react';
 import { AgentText } from '@/components/runs/agent-text';
 import { LiveBrowser } from '@/components/runs/live-browser';
 import { RecordingPlayer } from '@/components/runs/recording-player';
-import { replayFrames } from '@/components/runs/replay-strip';
 import { RunTimeline } from '@/components/runs/run-timeline';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { duration, formatCost, timeAgo } from '@/lib/format';
+import { replayFrames } from '@/lib/replay-frames';
 import { browserOpen } from '../thread/build-items';
+import { ShareReplay } from './share-replay';
 
 /** The owner's words for the About tab, with any files named. */
 function askedLine(request: string): string {
@@ -171,6 +172,7 @@ export function Stage({ detail }: { detail: ThreadDetail }) {
           </a>
         </TabsContent>
       </Tabs>
+      {!isActiveRun(run.status) && run.status !== 'stopping' && <ShareReplay runId={run.id} />}
     </div>
   );
 }

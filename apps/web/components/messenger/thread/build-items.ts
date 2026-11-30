@@ -16,8 +16,8 @@ import type {
 } from '@hikiuke/api-client/types';
 import { type Attachment, ownerMessage, splitAttachments } from '@hikiuke/core/attachments';
 import { isActiveRun } from '@hikiuke/core/runs';
-import { type ReplayFrame, replayFrames } from '@/components/runs/replay-strip';
 import { sameDay } from '@/lib/format';
+import { type ReplayFrame, replayFrames } from '@/lib/replay-frames';
 
 export type ChatItem =
   | { type: 'day'; key: string; at: string }

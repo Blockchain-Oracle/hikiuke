@@ -22,6 +22,7 @@ const OWNED_TABLES = [
   'run_notes',
   'agent_notes',
   'connections',
+  'share_links',
 ] as const;
 
 /**

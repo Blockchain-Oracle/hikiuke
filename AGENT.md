@@ -47,6 +47,7 @@ trigger (email · pull request · failed build · schedule · chat · voice)
 | Mail triage before any run: code rules, then Claude Haiku; filed mail never becomes a job | `packages/agent/src/triage/` |
 | It notices, and suggests: a second look at non-noise mail proposes typed cards (calendar event, reminder, job); a tap executes the stored values and is audited | `packages/agent/src/notice/`, `apps/worker/src/jobs/mail-notice.ts`, `apps/web/lib/server/cards.ts` |
 | Calendar: free time, approved adds and moves; Web Push alerts that open the exact decision | `packages/agent/src/tools/calendar.ts`, `apps/worker/src/notify.ts` |
+| Public replay links: a finished job as a read-only page, redacted like a trace, expiring and revocable | `apps/web/app/r/[token]/page.tsx`, `apps/web/lib/server/replay.ts`, `packages/db/src/queries/shares.ts` |
 | Hosted browser (Solari): live view, take over, recordings that play and download | `apps/worker/src/browser`, `components/runs/recording-player.tsx` |
 | Developer jobs: PR review in a sandbox with Graphify, failed-build diagnosis | `packages/agent/src/tools/github.ts`, `packages/integrations/src/pr-sandbox.ts` |
 | Papers: arXiv and OpenAlex search, daily paper watch | `packages/integrations/src/papers.ts`, `packages/agent/src/tools/papers.ts` |

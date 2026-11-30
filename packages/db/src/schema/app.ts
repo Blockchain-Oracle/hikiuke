@@ -410,3 +410,24 @@ export const agentNotes = pgTable(
   },
   (t) => [index('agent_notes_user_idx').on(t.userId, t.createdAt)],
 );
+
+/**
+ * A read-only public link to one finished run (PLAN M9: the replay a judge can open without an
+ * account). Only the token's hash is kept; the owner can stop sharing, and links expire.
+ */
+export const shareLinks = pgTable(
+  'share_links',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: ownerId(),
+    runId: uuid('run_id')
+      .notNull()
+      .references(() => runs.id, { onDelete: 'cascade' }),
+    tokenHash: text('token_hash').notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    revokedAt: timestamp('revoked_at', { withTimezone: true }),
+    views: integer('views').notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (t) => [unique('share_links_token').on(t.tokenHash), index('share_links_run_idx').on(t.runId)],
+);

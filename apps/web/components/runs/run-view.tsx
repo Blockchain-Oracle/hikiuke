@@ -20,10 +20,11 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useRun } from '@/hooks/use-run';
 import { duration, formatCost, timeAgo } from '@/lib/format';
+import { replayFrames } from '@/lib/replay-frames';
 import { api } from '@/lib/web-api';
 import { AgentText } from './agent-text';
 import { LiveBrowser } from './live-browser';
-import { ReplayStrip, replayFrames } from './replay-strip';
+import { ReplayStrip } from './replay-strip';
 import { RunStatusBadge } from './run-status';
 import { RunTimeline } from './run-timeline';
 
