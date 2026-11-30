@@ -11,6 +11,7 @@ const LINE_MAX_CHARS = 2_000;
 const LINES_MAX = 200;
 const SECONDS_MAX = 60 * 60 * 3;
 const RECORDING_FIRST_TRY_SECONDS = 10;
+const SECONDS_PER_MINUTE = 60;
 
 const endSchema = z.object({
   seconds: z.number().int().min(0).max(SECONDS_MAX),
@@ -32,7 +33,10 @@ export const POST = withUser(async ({ userId, request }) => {
   const { seconds, transcript, opened, conversationId } = body.data;
   if (transcript.length === 0 && !conversationId)
     return NextResponse.json({ ok: true, threadId: null });
-  const minutes = Math.max(1, Math.round(seconds / 60));
+  const length =
+    seconds < SECONDS_PER_MINUTE
+      ? 'under a minute'
+      : `${Math.round(seconds / SECONDS_PER_MINUTE)} min`;
   const jobs =
     opened.length === 0
       ? 'No jobs opened.'
@@ -40,7 +44,7 @@ export const POST = withUser(async ({ userId, request }) => {
   const note = await insertAgentNote({
     userId,
     kind: 'call',
-    body: `Call with you · ${minutes} min. ${jobs}`,
+    body: `Call with you · ${length}. ${jobs}`,
     data: {
       seconds,
       transcript,
