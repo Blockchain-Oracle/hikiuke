@@ -11,6 +11,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { toast } from 'sonner';
 import { useUser } from '@/components/shell/user-context';
 import { BrowserEngine, recognitionClass } from './browser-engine';
 import { playConnected, playHangUp, startRinging } from './call-sounds';
@@ -70,6 +71,8 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
   const [supported, setSupported] = useState(false);
   const engine = useRef<CallEngineHandle | null>(null);
   const nextId = useRef(0);
+  /** One fallback per call: ElevenLabs couldn't connect, so the browser's own voice takes over. */
+  const fellBack = useRef(false);
   const mic = useMicPermission(open);
 
   const live = open && !['ended', 'failed', 'unsupported'].includes(snapshot.state);
@@ -88,6 +91,7 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
     }
     nextId.current += 1;
     const id = nextId.current;
+    fellBack.current = false;
     setSnapshot(EMPTY_SNAPSHOT);
     setMuted(false);
     setExpanded(false);
@@ -143,6 +147,22 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
     [queryClient, user.id],
   );
 
+  const onCouldNotConnect = useCallback((reason: string) => {
+    const browserSpeech = Boolean(recognitionClass()) && 'speechSynthesis' in window;
+    if (!fellBack.current && browserSpeech) {
+      fellBack.current = true;
+      nextId.current += 1;
+      setSnapshot(EMPTY_SNAPSHOT);
+      setSession({ id: nextId.current, engine: 'browser' });
+      toast("Using your browser's voice", {
+        description:
+          "The voice service didn't answer, so this call runs on your browser's own speech.",
+      });
+      return;
+    }
+    setSnapshot({ ...EMPTY_SNAPSHOT, state: 'failed', failure: reason });
+  }, []);
+
   const register = useCallback((handle: CallEngineHandle | null) => {
     engine.current = handle;
   }, []);
@@ -183,6 +203,7 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
           onSnapshot={setSnapshot}
           onJob={onJob}
           onEnded={onEnded}
+          onCouldNotConnect={onCouldNotConnect}
           register={register}
         />
       )}

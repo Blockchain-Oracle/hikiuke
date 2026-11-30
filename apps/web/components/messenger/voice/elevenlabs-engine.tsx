@@ -32,6 +32,8 @@ interface EngineProps {
   onSnapshot: (snapshot: CallSnapshot) => void;
   onJob: (job: CallJob) => void;
   onEnded: (summary: CallSummary) => void;
+  /** ElevenLabs never answered (no credit left, a network block): the parent can try another way. */
+  onCouldNotConnect: (reason: string) => void;
   register: (handle: CallEngineHandle | null) => void;
 }
 
@@ -49,7 +51,16 @@ export function ElevenLabsEngine(props: EngineProps) {
   );
 }
 
-function Session({ token, firstName, muted, onSnapshot, onJob, onEnded, register }: EngineProps) {
+function Session({
+  token,
+  firstName,
+  muted,
+  onSnapshot,
+  onJob,
+  onEnded,
+  onCouldNotConnect,
+  register,
+}: EngineProps) {
   const [entries, setEntries] = useState<CallEntry[]>([]);
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const [answered, setAnswered] = useState(false);
@@ -85,6 +96,17 @@ function Session({ token, firstName, muted, onSnapshot, onJob, onEnded, register
       });
     },
     [onEnded],
+  );
+
+  /** It never connected: nothing to save; the parent decides whether to try the browser's voice. */
+  const couldNotConnect = useCallback(
+    (reason: string) => {
+      if (finished.current) return;
+      finished.current = true;
+      setEnded(true);
+      onCouldNotConnect(reason);
+    },
+    [onCouldNotConnect],
   );
 
   /** Both job tools post to the app as the owner, add the job to the call, and tell the agent. */
@@ -149,11 +171,14 @@ function Session({ token, firstName, muted, onSnapshot, onJob, onEnded, register
       add({ kind: 'line', line: { role: message.role === 'user' ? 'owner' : 'agent', text } });
     },
     onDisconnect: (details) => {
-      const dropped = details.reason === 'error' && !startedRef.current;
-      finish(dropped ? "The call couldn't connect. Try again." : null);
+      if (details.reason === 'error' && !startedRef.current) {
+        couldNotConnect("The call couldn't connect. Try again.");
+        return;
+      }
+      finish(null);
     },
     onError: (message) => {
-      if (!startedRef.current) finish(`The call couldn't connect: ${message}`);
+      if (!startedRef.current) couldNotConnect(`The call couldn't connect: ${message}`);
     },
   });
 
@@ -218,10 +243,10 @@ function Session({ token, firstName, muted, onSnapshot, onJob, onEnded, register
     if (startedAt !== null || ended) return;
     const timer = setTimeout(() => {
       conversationRef.current.endSession();
-      finish("Hikiuke didn't pick up. Check your connection and try again.");
+      couldNotConnect("Hikiuke didn't pick up. Check your connection and try again.");
     }, CONNECT_TIMEOUT_MS);
     return () => clearTimeout(timer);
-  }, [ended, finish, startedAt]);
+  }, [couldNotConnect, ended, startedAt]);
 
   const handle = useMemo<CallEngineHandle>(
     () => ({
