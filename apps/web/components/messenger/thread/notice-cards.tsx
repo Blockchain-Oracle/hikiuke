@@ -199,9 +199,8 @@ export function NoticeCards({
                       ? 'Plan it'
                       : 'Do it'
               }
-              needsCalendar={
-                card.kind === 'calendar_event' && (needsCalendar || !calendarConnected)
-              }
+              // Asks to connect only when the server says so: it may have been connected since.
+              needsCalendar={card.kind === 'calendar_event' && needsCalendar}
               onConnectCalendar={() => settings.openSettings('connections')}
               onAccept={accept}
               onDismiss={dismiss}
