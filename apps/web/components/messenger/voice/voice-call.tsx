@@ -26,6 +26,7 @@ import {
 import { CallWindow } from './call-window';
 import { ElevenLabsEngine } from './elevenlabs-engine';
 import { useMicPermission } from './use-mic-permission';
+import { useScreenShare } from './use-screen-share';
 
 /** The agent has picked up and the call is under way. */
 const LIVE_STATES: readonly CallState[] = ['listening', 'thinking', 'speaking'];
@@ -74,8 +75,27 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
   /** One fallback per call: ElevenLabs couldn't connect, so the browser's own voice takes over. */
   const fellBack = useRef(false);
   const mic = useMicPermission(open);
+  const screen = useScreenShare();
 
   const live = open && !['ended', 'failed', 'unsupported'].includes(snapshot.state);
+
+  // A shared screen never outlives its call.
+  const stopSharing = screen.stop;
+  useEffect(() => {
+    if (!live) stopSharing();
+  }, [live, stopSharing]);
+
+  const shareScreen = useCallback(async () => {
+    try {
+      await screen.start();
+    } catch (error) {
+      // Closing the browser's picker isn't an error worth telling anyone about.
+      if (error instanceof DOMException && error.name === 'NotAllowedError') return;
+      toast.error("Couldn't share your screen", {
+        description: error instanceof Error ? error.message : undefined,
+      });
+    }
+  }, [screen.start]);
 
   useEffect(() => {
     setSupported(
@@ -204,6 +224,7 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
           onJob={onJob}
           onEnded={onEnded}
           onCouldNotConnect={onCouldNotConnect}
+          screen={{ shared: screen.shared, grab: screen.grab }}
           register={register}
         />
       )}
@@ -230,6 +251,13 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
           onToggleExpand={() => setExpanded((e) => !e)}
           onClose={close}
           onRetry={() => void startCall()}
+          screenShare={{
+            // Only the ElevenLabs agent can look; the browser's own speech can't.
+            available: screen.supported && session?.engine === 'elevenlabs',
+            shared: screen.shared,
+            onShare: () => void shareScreen(),
+            onStop: screen.stop,
+          }}
         />
       )}
     </VoiceContext.Provider>

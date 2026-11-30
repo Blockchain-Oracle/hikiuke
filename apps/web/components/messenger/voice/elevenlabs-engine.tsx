@@ -14,6 +14,7 @@ import {
   linesOf,
   spokenText,
 } from './call-types';
+import type { ScreenPicture, SharedScreen } from './use-screen-share';
 
 /** No answer from ElevenLabs by then: stop ringing and say so, instead of a silent call. */
 const CONNECT_TIMEOUT_MS = 20_000;
@@ -27,6 +28,11 @@ const MUTED_NOTE =
 const UNMUTED_NOTE = 'The owner unmuted their microphone.';
 /** A working job's step is passed on at most this often, so the agent's context isn't flooded. */
 const STEP_NOTE_MIN_MS = 6_000;
+
+export interface ScreenAccess {
+  readonly shared: SharedScreen | null;
+  readonly grab: () => Promise<ScreenPicture | null>;
+}
 
 /** What the agent is told about a job it opened, in words it can repeat. */
 function jobNote(title: string, progress: JobProgress): string | null {
@@ -53,6 +59,8 @@ interface EngineProps {
   onEnded: (summary: CallSummary) => void;
   /** ElevenLabs never answered (no credit left, a network block): the parent can try another way. */
   onCouldNotConnect: (reason: string) => void;
+  /** The screen the owner is sharing, if any, and a way to take one still picture of it. */
+  screen: ScreenAccess;
   register: (handle: CallEngineHandle | null) => void;
 }
 
@@ -78,6 +86,7 @@ function Session({
   onJob,
   onEnded,
   onCouldNotConnect,
+  screen,
   register,
 }: EngineProps) {
   const [entries, setEntries] = useState<CallEntry[]>([]);
@@ -85,6 +94,9 @@ function Session({
   const [answered, setAnswered] = useState(false);
   /** The agent has spoken at least once: from then on a drop is a call that ended, not a refusal. */
   const heardAgent = useRef(false);
+  // Client tools are fixed when the call starts, so they read the screen through a ref.
+  const screenRef = useRef(screen);
+  screenRef.current = screen;
   const [working, setWorking] = useState(false);
   const [ended, setEnded] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
@@ -175,6 +187,34 @@ function Session({
           (title) =>
             `Set up: "${title}". It's running once now and will post in its own thread each day.`,
         ),
+      look_at_screen: async ({ question }: { question: string }) => {
+        const access = screenRef.current;
+        if (!access.shared) {
+          return "They aren't sharing a screen right now. Tell them to press Share screen in the call window.";
+        }
+        setWorking(true);
+        try {
+          const shot = await access.grab();
+          if (!shot) return "The screen couldn't be captured just now. Ask them to share it again.";
+          const response = await fetch('/api/v1/voice/look', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ picture: shot.picture, question }),
+          });
+          const body = (await response.json().catch(() => null)) as
+            | { ok: true; answer: string }
+            | { error?: { message?: string } }
+            | null;
+          if (!body || !('ok' in body)) {
+            const reason = body && 'error' in body ? body.error?.message : null;
+            return `Looking didn't work: ${reason ?? 'the app did not answer'}. Say so.`;
+          }
+          add({ kind: 'look', look: { thumb: shot.thumb, question, answer: body.answer } });
+          return `What's on their screen: ${body.answer}`;
+        } finally {
+          setWorking(false);
+        }
+      },
       get_status: async () => {
         const response = await fetch('/api/v1/voice/status');
         const body = (await response.json().catch(() => null)) as { status?: string } | null;
@@ -261,6 +301,19 @@ function Session({
       if (note) conversationRef.current.sendContextualUpdate(note);
     }
   }, [callJobs, connectedNow, progress]);
+
+  // The agent knows when the owner starts or stops sharing, so it can say it sees the screen.
+  const sharedLabel = screen.shared?.label ?? null;
+  const sharedBefore = useRef<string | null>(null);
+  useEffect(() => {
+    if (!connectedNow || sharedLabel === sharedBefore.current) return;
+    conversationRef.current.sendContextualUpdate(
+      sharedLabel
+        ? `The owner started sharing ${sharedLabel} with you. Look only when they ask.`
+        : 'The owner stopped sharing their screen.',
+    );
+    sharedBefore.current = sharedLabel;
+  }, [connectedNow, sharedLabel]);
 
   // Muted means "hold on", not "I'm gone": tell the agent, and keep signalling that you're still
   // here so its silence timeout doesn't hang up on you.

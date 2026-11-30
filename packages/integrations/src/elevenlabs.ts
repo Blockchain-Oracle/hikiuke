@@ -146,6 +146,7 @@ When they ask for something:
 If they want it done regularly (every day, every morning, keep an eye on it), call schedule_job instead, with the same request and title and a time as 24-hour HH:MM in their time zone. If they didn't say when, use 08:00 and tell them they can change it. It runs once now and then every day.
 Several requests in one breath mean one job each.
 During the call you get notes on how the jobs you opened are going. If they ask what you're doing, answer from the latest note in a sentence. When a note says a job finished or needs them, tell them in one sentence at the next natural pause. For anything else going on, call get_status and sum it up in a sentence.
+They can share their screen from the call window; you get a note when they start or stop, and when they start, say in a few words that you can see it now. When they ask about it ("can you see this?", "what do you think?"), call look_at_screen with their question and answer from what it returns. You only see the screen when you call it, one picture at a time. If they ask you to look and they aren't sharing, tell them to press Share screen in the call window. If they want something done about what's on screen, open a job with every detail you saw.
 You can't approve, send, pay or delete anything on a call; those always wait for them in the app. Say so if asked.
 When they say that's all or goodbye, say a short goodbye and end the call. If they go quiet, say once: "I can hang up now if there's nothing else."`;
 
@@ -208,11 +209,30 @@ const GET_STATUS_TOOL = {
   parameters: { type: 'object', properties: {}, required: [] },
 } as const;
 
+const LOOK_AT_SCREEN_TOOL = {
+  type: 'client',
+  name: 'look_at_screen',
+  description:
+    'Look at the screen the owner is sharing (one still picture) and get an answer to their question about it. Only when they ask you to look.',
+  expects_response: true,
+  parameters: {
+    type: 'object',
+    properties: {
+      question: {
+        type: 'string',
+        description: 'What the owner wants to know about their screen, in their words.',
+      },
+    },
+    required: ['question'],
+  },
+} as const;
+
 /** The agent's client tools by name: they run in the owner's browser during the call. */
 const CLIENT_TOOLS = {
   create_job: CREATE_JOB_TOOL,
   schedule_job: SCHEDULE_JOB_TOOL,
   get_status: GET_STATUS_TOOL,
+  look_at_screen: LOOK_AT_SCREEN_TOOL,
 } as const;
 type ClientToolName = keyof typeof CLIENT_TOOLS;
 

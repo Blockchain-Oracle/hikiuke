@@ -1,7 +1,17 @@
 'use client';
 
 import { cn } from 'cn';
-import { ChevronDown, ChevronUp, Mic, MicOff, PhoneOff, RotateCcw, X } from 'lucide-react';
+import {
+  ChevronDown,
+  ChevronUp,
+  Mic,
+  MicOff,
+  PhoneOff,
+  RotateCcw,
+  ScreenShare,
+  ScreenShareOff,
+  X,
+} from 'lucide-react';
 import Link from 'next/link';
 import {
   type PointerEvent as ReactPointerEvent,
@@ -13,6 +23,7 @@ import {
 import { ThreadAvatar } from '../thread-avatar';
 import { CallJobRow, JobBrowserPeek, type JobProgress, useJobProgress } from './call-jobs';
 import type { CallEngineHandle, CallEntry, CallSnapshot, CallState } from './call-types';
+import type { SharedScreen } from './use-screen-share';
 
 const STATUS: Record<CallState, string> = {
   starting: 'Calling…',
@@ -117,6 +128,13 @@ export interface CallWindowProps {
   onToggleExpand: () => void;
   onClose: () => void;
   onRetry: () => void;
+  screenShare: {
+    /** The browser can share a screen and this call's agent can look at it. */
+    available: boolean;
+    shared: SharedScreen | null;
+    onShare: () => void;
+    onStop: () => void;
+  };
 }
 
 /**
@@ -239,6 +257,25 @@ export function CallWindow(props: CallWindowProps) {
         )}
       </div>
 
+      {live && props.screenShare.shared && (
+        <div
+          className="mx-3 mb-2 flex items-center gap-2 rounded-full bg-emerald-500/12 py-1.5 pr-1.5 pl-3 text-[12.5px] text-emerald-800 dark:text-emerald-300"
+          role="status"
+        >
+          <span className="size-2 shrink-0 animate-pulse rounded-full bg-emerald-500" />
+          <span className="min-w-0 flex-1 truncate">
+            Hikiuke can see {props.screenShare.shared.label}
+          </span>
+          <button
+            type="button"
+            onClick={props.screenShare.onStop}
+            className="shrink-0 rounded-full bg-emerald-600 px-2.5 py-0.5 text-[12px] font-semibold text-white"
+          >
+            Stop
+          </button>
+        </div>
+      )}
+
       {snapshot.state === 'failed' ? (
         <div className="px-4 pb-1 text-[14px] leading-snug">{snapshot.failure}</div>
       ) : expanded ? (
@@ -307,6 +344,31 @@ export function CallWindow(props: CallWindowProps) {
               ))}
             </span>
             <div className="flex-1" />
+            {props.screenShare.available && (
+              <button
+                type="button"
+                onClick={
+                  props.screenShare.shared ? props.screenShare.onStop : props.screenShare.onShare
+                }
+                aria-pressed={Boolean(props.screenShare.shared)}
+                aria-label={
+                  props.screenShare.shared ? 'Stop sharing your screen' : 'Share your screen'
+                }
+                title={props.screenShare.shared ? 'Stop sharing' : 'Share your screen with Hikiuke'}
+                className={cn(
+                  'flex size-10 items-center justify-center rounded-full transition-colors',
+                  props.screenShare.shared
+                    ? 'bg-emerald-600 text-white'
+                    : 'bg-foreground/[0.07] hover:bg-foreground/[0.12]',
+                )}
+              >
+                {props.screenShare.shared ? (
+                  <ScreenShareOff className="size-4.5" />
+                ) : (
+                  <ScreenShare className="size-4.5" />
+                )}
+              </button>
+            )}
             <button
               type="button"
               onClick={props.onToggleMute}
@@ -394,6 +456,23 @@ function Said({
 }
 
 function Entry({ entry, progress }: { entry: CallEntry; progress: Map<string, JobProgress> }) {
+  if (entry.kind === 'look')
+    return (
+      <div className="flex items-start gap-2.5">
+        {/* biome-ignore lint/performance/noImgElement: a still taken in this browser, as a data URL */}
+        <img
+          src={entry.look.thumb}
+          alt="The screen Hikiuke looked at"
+          className="w-20 shrink-0 rounded-lg border border-border/60"
+        />
+        <p className="min-w-0 text-[12.5px] leading-snug text-muted-foreground">
+          <span className="block text-[11px] font-semibold tracking-wide uppercase">
+            Looked at your screen
+          </span>
+          “{entry.look.question}”
+        </p>
+      </div>
+    );
   if (entry.kind === 'job')
     return (
       <CallJobRow

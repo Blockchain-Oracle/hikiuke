@@ -26,7 +26,17 @@ export interface CallJob {
 }
 
 /** One entry in the call's running transcript: something said, or a job opened. */
-export type CallEntry = { kind: 'line'; line: CallLine } | { kind: 'job'; job: CallJob };
+/** One look at the owner's shared screen: the still it took, what was asked, what it saw. */
+export interface CallLook {
+  thumb: string;
+  question: string;
+  answer: string;
+}
+
+export type CallEntry =
+  | { kind: 'line'; line: CallLine }
+  | { kind: 'job'; job: CallJob }
+  | { kind: 'look'; look: CallLook };
 
 export interface CallSnapshot {
   state: CallState;
