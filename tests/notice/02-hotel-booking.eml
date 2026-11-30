@@ -1,0 +1,22 @@
+From: Staybright <reservations@staybright.example>
+Subject: Reservation confirmed: The Larkspur, London, 19-22 December
+Date: {{DATE}}
+Message-ID: <{{ID}}@staybright.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+
+Your reservation is confirmed.
+
+Confirmation number: SB-77120-4
+
+The Larkspur Hotel
+14 Fenwick Street, London EC1V 9AB
+
+Check-in: Saturday 19 December 2026, from 14:00
+Check-out: Tuesday 22 December 2026, by 11:00
+Room: Double, city view. Paid in full.
+
+Free cancellation until Wednesday 16 December 2026, 23:59 London time.
+
+Staybright
+All names in this message are fictional.

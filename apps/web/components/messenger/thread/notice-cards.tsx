@@ -21,18 +21,23 @@ import { toast } from 'sonner';
 import { useUser } from '@/components/shell/user-context';
 import { useSettingsStack } from '../settings/settings-context';
 
-/** "Fri 12 Dec, 23:05" in the zone the time belongs to. */
+/** "Africa/Lagos" -> "Lagos": how people name a time zone. */
+function zoneCity(timeZone: string) {
+  return (timeZone.split('/').at(-1) ?? timeZone).replaceAll('_', ' ');
+}
+
+/** "Fri 12 Dec, 23:05" in the zone the time belongs to, with its city when zones differ. */
 function wallClock(time: ZonedTime, withZone: boolean) {
   const at = localToInstant(time.local, time.timeZone);
-  return new Intl.DateTimeFormat('en-GB', {
+  const clock = new Intl.DateTimeFormat('en-GB', {
     timeZone: time.timeZone,
     weekday: 'short',
     day: 'numeric',
     month: 'short',
     hour: '2-digit',
     minute: '2-digit',
-    ...(withZone ? { timeZoneName: 'short' } : {}),
   }).format(at);
+  return withZone ? `${clock} ${zoneCity(time.timeZone)}` : clock;
 }
 
 /** The same instant on the owner's clock. */
@@ -144,7 +149,7 @@ export function NoticeCards({
                     <Line key="clash" icon={AlertTriangle} warn>
                       Overlaps with “{card.overlaps}”
                     </Line>
-                  ) : calendarConnected ? (
+                  ) : calendarConnected && outcome.state === 'open' ? (
                     <Line key="free" icon={Check} faint>
                       Not on your calendar yet
                     </Line>

@@ -1,0 +1,25 @@
+From: Skyline Air <bookings@skylineair.example>
+Subject: Your booking is confirmed: Lagos to London, Fri 18 December
+Date: {{DATE}}
+Message-ID: <{{ID}}@skylineair.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+
+Hello,
+
+Thank you for flying with Skyline Air. Your booking is confirmed.
+
+Booking reference: SKX4Q9
+
+Flight SK 211
+Friday 18 December 2026
+Depart: Lagos, Murtala Muhammed (LOS), Terminal 2, 22:40
+Arrive: London Heathrow (LHR), Terminal 4, Saturday 19 December 2026, 05:15
+
+Baggage: 1 x 23 kg checked bag included.
+Online check-in opens 24 hours before departure on skylineair.example/checkin.
+
+Safe travels,
+Skyline Air
+
+All names in this message are fictional.

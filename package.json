@@ -20,7 +20,8 @@
     "composio:webhook": "tsx --env-file-if-exists=.env scripts/composio-webhook.ts",
     "trap-pack:emails": "tsx --env-file-if-exists=.env scripts/trap-pack/deliver-emails.ts",
     "traces:pull": "tsx --env-file-if-exists=.env scripts/traces-pull.ts",
-    "voice:agent": "tsx --env-file-if-exists=.env scripts/elevenlabs-agent.ts"
+    "voice:agent": "tsx --env-file-if-exists=.env scripts/elevenlabs-agent.ts",
+    "notice:emails": "tsx --env-file-if-exists=.env scripts/notice-emails.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.9",
