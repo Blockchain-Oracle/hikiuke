@@ -71,7 +71,7 @@ How Hikiuke keeps an agent you walk away from under control. Each item says whet
 ## Secrets
 
 - Keys live only in `.env` (local) or the host's environment, never in the repository. Gitleaks runs in CI on every push and in the pre-commit hook.
-- Google, Slack and every other app's tokens stay with Composio. Hikiuke stores only the connection id and the mailbox address. Composio requires the owning user's id alongside the account id on every proxied call.
+- Google, Slack and every other app's tokens stay with Composio. For apps that use an API key, the person types their own key on Composio's page; it never passes through Hikiuke, and no key is shared between people. Hikiuke stores only the connection id and the mailbox address. Composio requires the owning user's id alongside the account id on every proxied call.
 
 ## Added on Nov 30
 

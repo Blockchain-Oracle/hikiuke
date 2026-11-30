@@ -3,6 +3,7 @@ import { ACCOUNT_PROVIDERS, type AccountProvider } from '@hikiuke/core/providers
 import { upsertConnection } from '@hikiuke/db/queries/connections';
 import {
   isComposioConfigured,
+  type KeyScheme,
   listCatalogueApps,
   startConnection,
 } from '@hikiuke/integrations/composio';
@@ -27,15 +28,17 @@ export const POST = withUser<{ provider: string }>(async ({ userId, params, requ
   if (core && !CONNECTABLE.includes(provider)) {
     return apiError(400, 'not_connectable', 'This account type can’t be connected yet.');
   }
-  // Any other app must be one Composio can connect in one step (M2b).
+  // Any other app must be in Hikiuke's catalogue: one-click sign-in, or the person's own key.
+  let keyScheme: KeyScheme | null = null;
   if (!core) {
     if (!isComposioConfigured()) {
       return apiError(503, 'no_composio', 'COMPOSIO_API_KEY is not set on this server.');
     }
     const app = (await listCatalogueApps()).find((a) => a.slug === params.provider);
-    if (app?.auth !== 'managed') {
+    if (!app || app.auth === 'none') {
       return apiError(400, 'not_connectable', 'This app can’t be connected from Hikiuke.');
     }
+    keyScheme = app.keyScheme;
   }
   if (provider === 'github') {
     if (!isGitHubAppConfigured()) {
@@ -55,7 +58,7 @@ export const POST = withUser<{ provider: string }>(async ({ userId, params, requ
     fromWelcome ? '/api/v1/connections/callback/welcome' : '/api/v1/connections/callback',
     process.env.BETTER_AUTH_URL,
   ).toString();
-  const started = await startConnection(userId, provider, callbackUrl);
+  const started = await startConnection(userId, provider, callbackUrl, keyScheme);
   // A pending row ties the attempt to this user; the callback must find it.
   await upsertConnection({
     userId,

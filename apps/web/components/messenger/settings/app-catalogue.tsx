@@ -16,7 +16,8 @@ interface CatalogueApp {
   description: string;
   categories: string[];
   toolsCount: number;
-  auth: 'managed' | 'none';
+  /** 'key': the person pastes their own API key on Composio's page, which says where to find it. */
+  auth: 'managed' | 'key' | 'none';
   connected: boolean;
   accountLabel: string | null;
 }
@@ -44,7 +45,8 @@ function Logo({ app }: { app: CatalogueApp }) {
 
 /**
  * Any app, not a fixed list (Abu, Nov 30): Composio's catalogue with real logos and search.
- * Connect opens the app's own sign-in and comes straight back here.
+ * Connect opens the app's own sign-in, or for apps that use an API key, Composio's page where the
+ * person pastes their own key; either way it comes straight back here.
  */
 export function AppCatalogue() {
   const user = useUser();
@@ -111,7 +113,17 @@ export function AppCatalogue() {
               >
                 <Logo app={app} />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[14.5px] font-medium">{app.name}</p>
+                  <p className="flex items-center gap-1.5 text-[14.5px] font-medium">
+                    <span className="truncate">{app.name}</span>
+                    {app.auth === 'key' && !app.connected && (
+                      <span
+                        className="shrink-0 rounded-full bg-foreground/[0.07] px-1.5 py-px text-[10.5px] font-semibold text-muted-foreground"
+                        title="Connects with your own API key for this app. Composio's page says where to find it."
+                      >
+                        Your key
+                      </span>
+                    )}
+                  </p>
                   <p className="truncate text-[12.5px] text-muted-foreground">
                     {app.connected
                       ? `Connected${app.accountLabel ? ` as ${app.accountLabel}` : ''}`
@@ -134,7 +146,11 @@ export function AppCatalogue() {
                       'shrink-0 rounded-full bg-[var(--accent-color)] px-3 py-1.5 text-[12.5px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50',
                     )}
                   >
-                    {connect.isPending && connect.variables === app.slug ? 'Opening…' : 'Connect'}
+                    {connect.isPending && connect.variables === app.slug
+                      ? 'Opening…'
+                      : app.auth === 'key'
+                        ? 'Add your key'
+                        : 'Connect'}
                   </button>
                 )}
               </li>

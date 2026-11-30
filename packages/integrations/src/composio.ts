@@ -99,13 +99,38 @@ export interface ConnectionStart {
   readonly redirectUrl: string;
 }
 
-/** Starts the provider's consent screen. The callback is verified with `getConnectedAccount`. */
+/** Names the custom configs Hikiuke creates, so they're found again instead of duplicated. */
+const OWN_KEY_CONFIG_NAME = 'Hikiuke: the person brings their own key';
+
+/**
+ * An auth config with no credentials of ours: Composio's hosted page asks each person for their own
+ * key (and says where to find it), so no key is ever shared between people or stored by Hikiuke.
+ */
+async function ownKeyAuthConfigId(toolkit: string, scheme: KeyScheme): Promise<string> {
+  const existing = await composio().authConfigs.list({ toolkit, isComposioManaged: false });
+  const found = existing.items.find(
+    (item) => item.status === 'ENABLED' && item.name === OWN_KEY_CONFIG_NAME,
+  );
+  if (found) return found.id;
+  const created = await composio().authConfigs.create(toolkit, {
+    type: 'use_custom_auth',
+    name: OWN_KEY_CONFIG_NAME,
+    authScheme: scheme,
+    credentials: {},
+  } as never);
+  return created.id;
+}
+
+/** Starts the provider's consent screen, or Composio's page that asks for the person's own key. */
 export async function startConnection(
   userId: string,
   toolkit: string,
   callbackUrl: string,
+  keyScheme: KeyScheme | null = null,
 ): Promise<ConnectionStart> {
-  const authConfigId = await managedAuthConfigId(toolkit);
+  const authConfigId = keyScheme
+    ? await ownKeyAuthConfigId(toolkit, keyScheme)
+    : await managedAuthConfigId(toolkit);
   const request = await composio().connectedAccounts.link(userId, authConfigId, { callbackUrl });
   if (!request.redirectUrl) throw new Error('Composio returned no consent link.');
   return { connectedAccountId: request.id, redirectUrl: request.redirectUrl };
@@ -152,8 +177,13 @@ export interface CatalogueApp {
   readonly description: string;
   readonly categories: readonly string[];
   readonly toolsCount: number;
-  /** 'managed': one-click sign-in at the provider; 'none': nothing to connect. */
-  readonly auth: 'managed' | 'none';
+  /**
+   * 'managed': one-click sign-in at the provider; 'key': the person pastes their own API key on
+   * Composio's page (it says where to find it); 'none': nothing to connect.
+   */
+  readonly auth: CatalogueAuth;
+  /** For 'key' apps: which kind of key Composio's page asks for. */
+  readonly keyScheme: KeyScheme | null;
 }
 
 const CATALOGUE_LIMIT = 1000;
@@ -170,12 +200,29 @@ interface RawToolkit {
     categories?: Array<{ name: string }>;
   };
   composioManagedAuthSchemes?: string[];
+  authSchemes?: string[];
   noAuth?: boolean;
 }
 
+export type CatalogueAuth = 'managed' | 'key' | 'none';
+
+/** Schemes where the person supplies a key of their own, which Composio's hosted page collects. */
+const KEY_SCHEMES = ['API_KEY', 'BEARER_TOKEN'] as const;
+export type KeyScheme = (typeof KEY_SCHEMES)[number];
+
+function authOf(t: RawToolkit): CatalogueAuth | null {
+  if (t.noAuth) return 'none';
+  if ((t.composioManagedAuthSchemes ?? []).length > 0) return 'managed';
+  if ((t.authSchemes ?? []).some((s) => (KEY_SCHEMES as readonly string[]).includes(s)))
+    return 'key';
+  // OAuth with no Composio-managed app would need our own app registration: not offered.
+  return null;
+}
+
 /**
- * Every app Composio can connect for our users with no key of their own, most used first.
- * Cached for a day: the catalogue changes rarely and the Connections page shouldn't wait on it.
+ * Every app our users can connect, most used first: one-click sign-in, the person's own API key,
+ * or nothing to connect. Cached for a day: the catalogue changes rarely and the Connections page
+ * shouldn't wait on it.
  */
 export async function listCatalogueApps(): Promise<CatalogueApp[]> {
   if (catalogue && Date.now() - catalogue.at < CATALOGUE_TTL_MS) return catalogue.apps;
@@ -183,19 +230,25 @@ export async function listCatalogueApps(): Promise<CatalogueApp[]> {
     sortBy: 'usage',
     limit: CATALOGUE_LIMIT,
   })) as unknown as RawToolkit[];
-  const apps = raw
-    .filter(
-      (t) => t.slug !== 'composio' && (t.noAuth || (t.composioManagedAuthSchemes ?? []).length > 0),
-    )
-    .map<CatalogueApp>((t) => ({
-      slug: t.slug,
-      name: t.name,
-      logo: t.meta?.logo ?? null,
-      description: (t.meta?.description ?? '').slice(0, 160),
-      categories: (t.meta?.categories ?? []).map((c) => c.name),
-      toolsCount: t.meta?.toolsCount ?? 0,
-      auth: t.noAuth ? 'none' : 'managed',
-    }));
+  const apps = raw.flatMap<CatalogueApp>((t) => {
+    const auth = authOf(t);
+    if (t.slug === 'composio' || !auth) return [];
+    return [
+      {
+        slug: t.slug,
+        name: t.name,
+        logo: t.meta?.logo ?? null,
+        description: (t.meta?.description ?? '').slice(0, 160),
+        categories: (t.meta?.categories ?? []).map((c) => c.name),
+        toolsCount: t.meta?.toolsCount ?? 0,
+        auth,
+        keyScheme:
+          auth === 'key'
+            ? (KEY_SCHEMES.find((k) => (t.authSchemes ?? []).includes(k)) ?? null)
+            : null,
+      },
+    ];
+  });
   catalogue = { at: Date.now(), apps };
   return apps;
 }
