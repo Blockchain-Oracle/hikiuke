@@ -13,6 +13,7 @@ Built for [Agentware 2026](https://agentwarehack.com) · Open Track ([how it mee
 | | |
 |---|---|
 | **Live app** | **https://hikiuke.xyz** → **Try it now** (no sign-up, nothing of yours to connect). Also at https://hikiuke.84.46.247.92.sslip.io |
+| **Demo video** | [youtu.be/WQNfJjXgOok](https://youtu.be/WQNfJjXgOok) (2:58): one unattended pull-request review from trigger to result, then Receipts, the Trap Pack, the browser and Stop everything. Also at [hikiuke.xyz/demo](https://hikiuke.xyz/demo) |
 | **What starts it on its own** | A new email (Composio webhook), a pull request or a failed build (GitHub App webhook), a schedule (pg-boss cron) ([`apps/web/app/api/webhooks`](apps/web/app/api/webhooks), [`routine-tick.ts`](apps/worker/src/jobs/routine-tick.ts)) |
 | **What it does unattended** | Sorts mail and drafts replies, reviews pull requests with tests run in a sandbox, diagnoses failed builds, runs browser errands, researches and watches new papers |
 | **What always waits for you** | Sending, posting, submitting, changing a calendar or any connected app: a Read-back Receipt with the exact values, enforced on the server ([`packages/core/src/policy.ts`](packages/core/src/policy.ts)) |
@@ -63,7 +64,23 @@ sequenceDiagram
 
 ## Demo video
 
-The ≤3-minute demo shows one unattended run from trigger to result, then Stop everything. Until it's linked here, the fastest way to see a run is the live app: press **Try it now** at [hikiuke.xyz](https://hikiuke.xyz/try), hand it "Go to news.ycombinator.com and tell me what the first comment on the top story says", open the thread it creates, and watch the hosted browser work; when it finishes, the recording plays in the thread.
+[![Watch the Hikiuke demo (2:58)](apps/web/public/demo/poster.jpg)](https://youtu.be/WQNfJjXgOok)
+
+**[Watch the demo on YouTube (2:58)](https://youtu.be/WQNfJjXgOok)**, or at [hikiuke.xyz/demo](https://hikiuke.xyz/demo). The core of it is one unattended run from trigger to result: a pull request opens on GitHub, a routine picks it up with nobody at the keyboard, tests the commit in a Solari sandbox, maps what it touches with Graphify, screens it for hidden instructions and posts one review (it never approves or merges). Everything on screen is the live app; waits are cut. While recording, a computer-use agent drove the browser for some steps (typing the jobs, opening the pull request, pressing Approve and Stop); everything Hikiuke did is its own.
+
+| Time | Chapter |
+| --- | --- |
+| [0:00](https://youtu.be/WQNfJjXgOok?t=0) | My agent calls me in the middle of my hello |
+| [0:31](https://youtu.be/WQNfJjXgOok?t=31) | The problem: agents nobody trusts alone |
+| [0:45](https://youtu.be/WQNfJjXgOok?t=45) | Hikiuke: hand it over, walk away |
+| [1:00](https://youtu.be/WQNfJjXgOok?t=60) | Hand it a job in one sentence |
+| [1:12](https://youtu.be/WQNfJjXgOok?t=72) | A pull request reviewed with nobody at the keyboard |
+| [1:41](https://youtu.be/WQNfJjXgOok?t=101) | Receipts, and a Trap Pack attack it ignored |
+| [1:59](https://youtu.be/WQNfJjXgOok?t=119) | A real browser you can watch, take over and replay |
+| [2:18](https://youtu.be/WQNfJjXgOok?t=138) | Routines and Stop everything |
+| [2:36](https://youtu.be/WQNfJjXgOok?t=156) | Call it and share your screen |
+
+To see a run yourself, press **Try it now** at [hikiuke.xyz](https://hikiuke.xyz/try) and hand it "Go to news.ycombinator.com and tell me what the first comment on the top story says". Open the thread it creates and watch the hosted browser work; when it finishes, the recording plays in the thread.
 
 ## How it works
 

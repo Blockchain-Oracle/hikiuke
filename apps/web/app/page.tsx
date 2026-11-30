@@ -182,6 +182,9 @@ export default async function LandingPage() {
               <Mark className="size-6" />
               Hikiuke
             </Link>
+            <Link href="/demo" className={NAV_LINK}>
+              Demo
+            </Link>
             <a href="#how" className={NAV_LINK}>
               How it works
             </a>
