@@ -149,3 +149,33 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* A thread that just appeared in the list (use-thread-arrivals): it slides in, then glows in the
+   accent colour and fades back, so a job opened from a call or a routine is noticed. */
+@keyframes thread-arrive-slide {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.98);
+  }
+}
+@keyframes thread-arrive-glow {
+  0%,
+  35% {
+    background-color: color-mix(in oklab, var(--accent-color) 16%, transparent);
+    box-shadow: 0 0 0 2px color-mix(in oklab, var(--accent-color) 70%, transparent);
+  }
+  100% {
+    background-color: transparent;
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+.thread-arrived {
+  animation:
+    thread-arrive-slide 0.42s cubic-bezier(0.2, 0.9, 0.3, 1.2),
+    thread-arrive-glow 4s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .thread-arrived {
+    animation: thread-arrive-glow 4s ease-out;
+  }
+}

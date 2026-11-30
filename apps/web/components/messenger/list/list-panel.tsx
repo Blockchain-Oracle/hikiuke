@@ -13,6 +13,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useThreadArrivals } from '@/hooks/use-thread-arrivals';
 import { useArchivedThreads, useThreads } from '@/hooks/use-threads';
 import { useSettingsStack } from '../settings/settings-context';
 import { SettingsStack } from '../settings/settings-stack';
@@ -68,6 +69,7 @@ function activeThreadId(pathname: string, threads: ThreadListItem[]): string | n
 /** The left column (messenger.md §4): menu, search, Stop, folders, threads, compose. */
 export function ListPanel({ className }: { className?: string }) {
   const { data, isPending } = useThreads();
+  const arrivals = useThreadArrivals(data?.threads);
   const settings = useSettingsStack();
   const pathname = usePathname();
   const router = useRouter();
@@ -225,6 +227,7 @@ export function ListPanel({ className }: { className?: string }) {
                   selecting={selection !== null}
                   selected={selection?.has(thread.id) ?? false}
                   onSelect={toggleSelect}
+                  arrived={arrivals.has(thread.id)}
                 />
               </li>
             ))}

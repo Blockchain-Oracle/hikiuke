@@ -72,6 +72,7 @@ export function ThreadRow({
   selecting = false,
   selected = false,
   onSelect,
+  arrived = false,
 }: {
   thread: ThreadListItem;
   active: boolean;
@@ -80,6 +81,8 @@ export function ThreadRow({
   selected?: boolean;
   /** Toggles this row in the selection (and starts select mode from cmd/shift-click). */
   onSelect?: (threadId: string) => void;
+  /** Just appeared (a job from a call, a routine, a hand-off): slides in and glows a moment. */
+  arrived?: boolean;
 }) {
   const { timeZone } = useUser();
   const update = useUpdateThread();
@@ -95,7 +98,7 @@ export function ThreadRow({
     <>
       <ContextMenu>
         <ContextMenuTrigger asChild>
-          <div className="group relative">
+          <div className={cn('group relative rounded-2xl', arrived && 'thread-arrived')}>
             <Link
               href={href}
               onClick={(event) => {
