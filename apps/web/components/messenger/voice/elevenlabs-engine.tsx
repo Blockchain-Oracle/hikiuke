@@ -1,0 +1,269 @@
+'use client';
+
+import { ConversationProvider, useConversation } from '@elevenlabs/react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  type CallEngineHandle,
+  type CallEntry,
+  type CallJob,
+  type CallSnapshot,
+  type CallState,
+  type CallSummary,
+  jobsOf,
+  linesOf,
+  spokenText,
+} from './call-types';
+
+/** No answer from ElevenLabs by then: stop ringing and say so, instead of a silent call. */
+const CONNECT_TIMEOUT_MS = 20_000;
+/** Connected but the agent hasn't spoken yet: treat it as answered after this long. */
+const ANSWER_GRACE_MS = 6_000;
+const MS_PER_SECOND = 1000;
+/** While muted, how often to tell ElevenLabs the owner is still on the call. */
+const STILL_HERE_MS = 4_000;
+const MUTED_NOTE =
+  'The owner muted their microphone. Wait quietly until they speak again: do not ask if they are still there and do not end the call.';
+const UNMUTED_NOTE = 'The owner unmuted their microphone.';
+
+interface EngineProps {
+  token: string;
+  firstName: string;
+  muted: boolean;
+  onSnapshot: (snapshot: CallSnapshot) => void;
+  onJob: (job: CallJob) => void;
+  onEnded: (summary: CallSummary) => void;
+  register: (handle: CallEngineHandle | null) => void;
+}
+
+/**
+ * A live speech-to-speech call through ElevenLabs Agents (PLAN M6). ElevenLabs hears and speaks,
+ * Claude thinks, and the agent's two tools (open a job, say what's going on) run here as the
+ * signed-in owner. Mounted fresh for every call (the parent keys it), so nothing from the last
+ * call's session can stop the next one from connecting.
+ */
+export function ElevenLabsEngine(props: EngineProps) {
+  return (
+    <ConversationProvider>
+      <Session {...props} />
+    </ConversationProvider>
+  );
+}
+
+function Session({ token, firstName, muted, onSnapshot, onJob, onEnded, register }: EngineProps) {
+  const [entries, setEntries] = useState<CallEntry[]>([]);
+  const [startedAt, setStartedAt] = useState<number | null>(null);
+  const [answered, setAnswered] = useState(false);
+  const [working, setWorking] = useState(false);
+  const [ended, setEnded] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
+  const entriesRef = useRef<CallEntry[]>([]);
+  const conversationId = useRef<string | null>(null);
+  const startedRef = useRef<number | null>(null);
+  const finished = useRef(false);
+  const mounted = useRef(false);
+  const began = useRef(false);
+  const mutedBefore = useRef(false);
+
+  const add = useCallback((entry: CallEntry) => {
+    entriesRef.current = [...entriesRef.current, entry];
+    setEntries(entriesRef.current);
+  }, []);
+
+  const finish = useCallback(
+    (reason: string | null) => {
+      if (finished.current) return;
+      finished.current = true;
+      setEnded(true);
+      if (reason) setFailure(reason);
+      onEnded({
+        seconds: startedRef.current
+          ? Math.round((Date.now() - startedRef.current) / MS_PER_SECOND)
+          : 0,
+        lines: linesOf(entriesRef.current),
+        jobs: jobsOf(entriesRef.current),
+        conversationId: conversationId.current,
+      });
+    },
+    [onEnded],
+  );
+
+  /** Both job tools post to the app as the owner, add the job to the call, and tell the agent. */
+  const openJob = useCallback(
+    async (path: string, params: object, said: (title: string) => string) => {
+      setWorking(true);
+      try {
+        const response = await fetch(path, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(params),
+        });
+        const body = (await response.json().catch(() => null)) as
+          | { ok: true; threadId: string | null; title: string }
+          | { ok: false; reason: string }
+          | null;
+        if (!body?.ok) {
+          return `It didn't start: ${body && !body.ok ? body.reason : 'the app did not answer'}. Tell them, and offer to try again.`;
+        }
+        const job = { threadId: body.threadId, title: body.title };
+        add({ kind: 'job', job });
+        onJob(job);
+        return said(body.title);
+      } finally {
+        setWorking(false);
+      }
+    },
+    [add, onJob],
+  );
+
+  const conversation = useConversation({
+    micMuted: muted,
+    clientTools: {
+      create_job: (params: { request: string; title?: string }) =>
+        openJob(
+          '/api/v1/voice/job',
+          params,
+          (title) => `Started. It has its own thread called "${title}".`,
+        ),
+      schedule_job: (params: { request: string; title: string; time: string }) =>
+        openJob(
+          '/api/v1/voice/routine',
+          params,
+          (title) =>
+            `Set up: "${title}". It's running once now and will post in its own thread each day.`,
+        ),
+      get_status: async () => {
+        const response = await fetch('/api/v1/voice/status');
+        const body = (await response.json().catch(() => null)) as { status?: string } | null;
+        return body?.status ?? "I couldn't check just now.";
+      },
+    },
+    onConnect: ({ conversationId: id }) => {
+      conversationId.current = id;
+      startedRef.current = Date.now();
+      setStartedAt(startedRef.current);
+    },
+    onMessage: (message) => {
+      const text = message.role === 'agent' ? spokenText(message.message) : message.message.trim();
+      if (message.role === 'agent') setAnswered(true);
+      if (!text) return;
+      add({ kind: 'line', line: { role: message.role === 'user' ? 'owner' : 'agent', text } });
+    },
+    onDisconnect: (details) => {
+      const dropped = details.reason === 'error' && !startedRef.current;
+      finish(dropped ? "The call couldn't connect. Try again." : null);
+    },
+    onError: (message) => {
+      if (!startedRef.current) finish(`The call couldn't connect: ${message}`);
+    },
+  });
+
+  const conversationRef = useRef(conversation);
+  conversationRef.current = conversation;
+
+  // Start once. React's development double mount re-runs this effect on the same instance, so
+  // the session is only ended when the component is really gone (checked a tick later).
+  useEffect(() => {
+    mounted.current = true;
+    if (!began.current) {
+      began.current = true;
+      void (async () => {
+        try {
+          const probe = await navigator.mediaDevices.getUserMedia({ audio: true });
+          for (const track of probe.getTracks()) track.stop();
+        } catch {
+          finish('Microphone blocked. Allow it for this site in your browser, then call again.');
+          return;
+        }
+        conversationRef.current.startSession({
+          conversationToken: token,
+          connectionType: 'webrtc',
+          dynamicVariables: { first_name: firstName },
+        });
+      })();
+    }
+    return () => {
+      mounted.current = false;
+      setTimeout(() => {
+        if (!mounted.current) conversationRef.current.endSession();
+      }, 0);
+    };
+  }, [finish, firstName, token]);
+
+  // Muted means "hold on", not "I'm gone": tell the agent, and keep signalling that you're still
+  // here so its silence timeout doesn't hang up on you.
+  const connected = conversation.status === 'connected';
+  useEffect(() => {
+    if (!connected) return;
+    const live = conversationRef.current;
+    if (!muted) {
+      if (mutedBefore.current) live.sendContextualUpdate(UNMUTED_NOTE);
+      mutedBefore.current = false;
+      return;
+    }
+    mutedBefore.current = true;
+    live.sendContextualUpdate(MUTED_NOTE);
+    live.sendUserActivity();
+    const timer = setInterval(() => conversationRef.current.sendUserActivity(), STILL_HERE_MS);
+    return () => clearInterval(timer);
+  }, [connected, muted]);
+
+  // Ringing stops when the agent says hello; a connected call that stays quiet counts as answered.
+  useEffect(() => {
+    if (startedAt === null || answered) return;
+    const timer = setTimeout(() => setAnswered(true), ANSWER_GRACE_MS);
+    return () => clearTimeout(timer);
+  }, [answered, startedAt]);
+
+  useEffect(() => {
+    if (startedAt !== null || ended) return;
+    const timer = setTimeout(() => {
+      conversationRef.current.endSession();
+      finish("Hikiuke didn't pick up. Check your connection and try again.");
+    }, CONNECT_TIMEOUT_MS);
+    return () => clearTimeout(timer);
+  }, [ended, finish, startedAt]);
+
+  const handle = useMemo<CallEngineHandle>(
+    () => ({
+      hangUp: () => {
+        conversationRef.current.endSession();
+        // A call that never connected gets no disconnect event.
+        if (!startedRef.current) finish(null);
+      },
+      levels: () => {
+        try {
+          return {
+            input: conversationRef.current.getInputVolume(),
+            output: conversationRef.current.getOutputVolume(),
+          };
+        } catch {
+          return { input: 0, output: 0 };
+        }
+      },
+    }),
+    [finish],
+  );
+
+  useEffect(() => {
+    register(handle);
+    return () => register(null);
+  }, [handle, register]);
+
+  const state: CallState = failure
+    ? 'failed'
+    : ended
+      ? 'ended'
+      : conversation.status !== 'connected' || !answered
+        ? 'starting'
+        : conversation.isSpeaking
+          ? 'speaking'
+          : working
+            ? 'thinking'
+            : 'listening';
+
+  useEffect(() => {
+    onSnapshot({ state, entries, interim: '', startedAt, failure });
+  }, [entries, failure, onSnapshot, startedAt, state]);
+
+  return null;
+}

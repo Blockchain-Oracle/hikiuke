@@ -9,10 +9,19 @@
 const API = 'https://api.elevenlabs.io';
 const REQUEST_TIMEOUT_MS = 20_000;
 
-/** Seconds of silence before it re-engages, and before it ends the call (turn config). */
+/**
+ * Seconds of quiet before it speaks up ("I can hang up now if there's nothing else"), and before
+ * it ends the call. The end timer runs from the owner's last words, and the agent's own reply
+ * takes 10–15 s of that, so it has to leave room for an answer after the reply.
+ */
 const TURN_TIMEOUT_S = 8;
-const SILENCE_END_CALL_S = 22;
+const SILENCE_END_CALL_S = 45;
 const VOICE_LLM = 'claude-sonnet-5-5';
+/** The voice and speech model the agent speaks with. */
+const VOICE = {
+  model_id: 'eleven_v4_turbo',
+  voice_id: 'cjVigY5qzO86Huf0OWal',
+};
 
 export function isElevenLabsConfigured(): boolean {
   return Boolean(process.env.ELEVENLABS_API_KEY && process.env.ELEVENLABS_AGENT_ID);
@@ -59,6 +68,14 @@ export interface VoiceConversation {
   readonly transcript: ReadonlyArray<{ role: 'user' | 'agent'; message: string; seconds: number }>;
 }
 
+/** Expressive voices write tags like "[happy]" into the text; a transcript reads without them. */
+function withoutVoiceTags(text: string): string {
+  return text
+    .replace(/\[[a-z][a-z ]{0,30}\]\s*/gi, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 /** A finished (or finishing) conversation, only if it belongs to our agent. */
 export async function getConversation(conversationId: string): Promise<VoiceConversation | null> {
   const body = await call<{
@@ -79,8 +96,12 @@ export async function getConversation(conversationId: string): Promise<VoiceConv
     durationSecs: body.metadata?.call_duration_secs ?? null,
     hasAudio: Boolean(body.has_audio),
     transcript: (body.transcript ?? [])
-      .filter((t) => t.message)
-      .map((t) => ({ role: t.role, message: t.message ?? '', seconds: t.time_in_call_secs ?? 0 })),
+      .map((t) => ({
+        role: t.role,
+        message: withoutVoiceTags(t.message ?? ''),
+        seconds: t.time_in_call_secs ?? 0,
+      }))
+      .filter((t) => t.message),
   };
 }
 
@@ -99,70 +120,173 @@ export async function getConversationAudio(
   };
 }
 
-const AGENT_PROMPT = `You are Hikiuke, {{first_name}}'s personal agent, on a voice call with them. Speak naturally and briefly: one or two short sentences, no lists, no markdown.
-When they hand you a job, call create_job with their request in their own words. Then say in a few words what you understood, say it has its own thread in the app where the result will appear and that you'll ping them if you need them, and ask "Anything else?".
-If they ask what's going on, call get_status and say it in a sentence.
-You cannot approve, send, pay or delete anything on a call; those always wait for them in the app. Say so if asked.
-If they go quiet, say once: "I can hang up now if there's nothing else." If they say that's all or goodbye, say a short goodbye and end the call.`;
+const AGENT_PROMPT = `You are Hikiuke, {{first_name}}'s personal agent, on a live voice call. You take jobs off their hands and run them in the background while they get on with their day.
 
-/** Creates the agent with its two client tools. Run once per ElevenLabs account (pnpm voice:agent). */
-export async function createVoiceAgent(): Promise<string> {
-  const createJob = await call<{ id: string }>('/v1/convai/tools', {
-    method: 'POST',
-    body: JSON.stringify({
-      tool_config: {
-        type: 'client',
-        name: 'create_job',
+How you talk: natural and brief, one or two short sentences at a time. No lists, no markdown.
+
+Jobs you can take on (each one opens its own thread in the app, where the result appears):
+- research a question and cite sources, or find recent papers on a topic
+- go to a website and do something there: look something up, compare prices, fill in a form (it stops before any payment)
+- read their email, draft replies, find a time for a meeting, put events in their calendar (anything sent waits for their OK)
+- do something every day: check a page or a price, look for new papers on a topic, sum up their inbox
+- review a pull request or a failed build on GitHub
+- work in any app they connected
+
+When they ask for something:
+1. If it's clear, call create_job straight away. request: the job written as a clear instruction, keeping every detail they gave (names, dates, amounts, places, links). title: three to six words naming it.
+2. If something essential is missing or you can't tell what they want, ask one short question first, then create the job.
+3. Once it has started, say in one sentence what you understood and that it's in its own thread called by its title, and that you'll ping them if you need anything. Then ask "What else?"
+If they want it done regularly (every day, every morning, keep an eye on it), call schedule_job instead, with the same request and title and a time as 24-hour HH:MM in their time zone. If they didn't say when, use 08:00 and tell them they can change it. It runs once now and then every day.
+Several requests in one breath mean one job each.
+If they ask how things are going, call get_status and sum it up in a sentence.
+You can't approve, send, pay or delete anything on a call; those always wait for them in the app. Say so if asked.
+When they say that's all or goodbye, say a short goodbye and end the call. If they go quiet, say once: "I can hang up now if there's nothing else."`;
+
+const FIRST_MESSAGE = 'Hi {{first_name}}. What can I take off your hands?';
+/** Helps speech recognition hear the product's name instead of a lookalike word. */
+const ASR_KEYWORDS = ['Hikiuke'];
+
+const CREATE_JOB_TOOL = {
+  type: 'client',
+  name: 'create_job',
+  description:
+    'Hand a job to Hikiuke. It opens its own thread in the app and runs in the background.',
+  expects_response: true,
+  parameters: {
+    type: 'object',
+    properties: {
+      request: {
+        type: 'string',
         description:
-          "Hand a job to Hikiuke. It opens its own thread and runs in the background. Use the owner's own words.",
-        expects_response: true,
-        parameters: {
-          type: 'object',
-          properties: {
-            request: { type: 'string', description: "The owner's request, in their own words." },
+          'The job as a clear instruction, keeping every detail the owner gave: names, dates, amounts, places, links.',
+      },
+      title: {
+        type: 'string',
+        description: 'Three to six words naming the job, e.g. "Flights Lagos to London".',
+      },
+    },
+    required: ['request', 'title'],
+  },
+} as const;
+
+const SCHEDULE_JOB_TOOL = {
+  type: 'client',
+  name: 'schedule_job',
+  description:
+    'Set up a job that runs every day at a set time (it also runs once now). Its results post in its own thread.',
+  expects_response: true,
+  parameters: {
+    type: 'object',
+    properties: {
+      request: {
+        type: 'string',
+        description:
+          'What to do each day, as a clear instruction keeping every detail the owner gave.',
+      },
+      title: { type: 'string', description: 'Three to six words naming it.' },
+      time: {
+        type: 'string',
+        description: 'When to run each day, 24-hour HH:MM in the owner\'s time zone, e.g. "08:00".',
+      },
+    },
+    required: ['request', 'title', 'time'],
+  },
+} as const;
+
+const GET_STATUS_TOOL = {
+  type: 'client',
+  name: 'get_status',
+  description: "What's working right now and what waits on the owner.",
+  expects_response: true,
+  parameters: { type: 'object', properties: {}, required: [] },
+} as const;
+
+/** The agent's client tools by name: they run in the owner's browser during the call. */
+const CLIENT_TOOLS = {
+  create_job: CREATE_JOB_TOOL,
+  schedule_job: SCHEDULE_JOB_TOOL,
+  get_status: GET_STATUS_TOOL,
+} as const;
+type ClientToolName = keyof typeof CLIENT_TOOLS;
+
+async function createTool(name: ClientToolName): Promise<string> {
+  const tool = await call<{ id: string }>('/v1/convai/tools', {
+    method: 'POST',
+    body: JSON.stringify({ tool_config: CLIENT_TOOLS[name] }),
+  });
+  return tool.id;
+}
+
+/** Everything about how the agent talks, shared by create and update. */
+function conversationConfig(toolIds: readonly string[]) {
+  return {
+    agent: {
+      first_message: FIRST_MESSAGE,
+      language: 'en',
+      prompt: {
+        prompt: AGENT_PROMPT,
+        llm: VOICE_LLM,
+        tool_ids: toolIds,
+        built_in_tools: {
+          end_call: {
+            type: 'system',
+            name: 'end_call',
+            description: '',
+            params: { system_tool_type: 'end_call' },
           },
-          required: ['request'],
         },
       },
-    }),
-  });
-  const getStatus = await call<{ id: string }>('/v1/convai/tools', {
-    method: 'POST',
-    body: JSON.stringify({
-      tool_config: {
-        type: 'client',
-        name: 'get_status',
-        description: "What's working right now and what waits on the owner.",
-        expects_response: true,
-        parameters: { type: 'object', properties: {}, required: [] },
-      },
-    }),
-  });
+    },
+    tts: VOICE,
+    asr: { keywords: ASR_KEYWORDS },
+    turn: { turn_timeout: TURN_TIMEOUT_S, silence_end_call_timeout: SILENCE_END_CALL_S },
+  };
+}
+
+/** Creates the agent with its client tools. Run once per ElevenLabs account (pnpm voice:agent). */
+export async function createVoiceAgent(): Promise<string> {
+  const toolIds: string[] = [];
+  for (const name of Object.keys(CLIENT_TOOLS) as ClientToolName[]) {
+    toolIds.push(await createTool(name));
+  }
   const agent = await call<{ agent_id: string }>('/v1/convai/agents/create', {
     method: 'POST',
-    body: JSON.stringify({
-      name: 'Hikiuke',
-      conversation_config: {
-        agent: {
-          first_message: 'Hi {{first_name}}. What can I take off your hands?',
-          language: 'en',
-          prompt: {
-            prompt: AGENT_PROMPT,
-            llm: VOICE_LLM,
-            tool_ids: [createJob.id, getStatus.id],
-            built_in_tools: {
-              end_call: {
-                type: 'system',
-                name: 'end_call',
-                description: '',
-                params: { system_tool_type: 'end_call' },
-              },
-            },
-          },
-        },
-        turn: { turn_timeout: TURN_TIMEOUT_S, silence_end_call_timeout: SILENCE_END_CALL_S },
-      },
-    }),
+    body: JSON.stringify({ name: 'Hikiuke', conversation_config: conversationConfig(toolIds) }),
   });
   return agent.agent_id;
+}
+
+/**
+ * Brings the existing agent (ELEVENLABS_AGENT_ID) up to this file: its tools' shapes, prompt,
+ * voice and turn-taking (pnpm voice:agent --update). Tool ids stay the same.
+ */
+export async function updateVoiceAgent(): Promise<void> {
+  const agentId = process.env.ELEVENLABS_AGENT_ID;
+  if (!agentId) throw new Error('ELEVENLABS_AGENT_ID is not set.');
+  const agent = await call<{
+    conversation_config: { agent: { prompt: { tool_ids?: string[] } } };
+  }>(`/v1/convai/agents/${encodeURIComponent(agentId)}`);
+  const toolIds: string[] = [];
+  const present = new Set<string>();
+  for (const toolId of agent.conversation_config.agent.prompt.tool_ids ?? []) {
+    const tool = await call<{ tool_config: { name: string } }>(
+      `/v1/convai/tools/${encodeURIComponent(toolId)}`,
+    );
+    const name = tool.tool_config.name;
+    if (!(name in CLIENT_TOOLS)) continue;
+    await call(`/v1/convai/tools/${encodeURIComponent(toolId)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ tool_config: CLIENT_TOOLS[name as ClientToolName] }),
+    });
+    toolIds.push(toolId);
+    present.add(name);
+  }
+  // Tools added since the agent was made get created and attached.
+  for (const name of Object.keys(CLIENT_TOOLS) as ClientToolName[]) {
+    if (!present.has(name)) toolIds.push(await createTool(name));
+  }
+  await call(`/v1/convai/agents/${encodeURIComponent(agentId)}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ conversation_config: conversationConfig(toolIds) }),
+  });
 }

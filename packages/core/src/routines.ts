@@ -11,6 +11,7 @@ export const ROUTINE_TEMPLATES = [
   'pr_review',
   'build_diagnosis',
   'paper_watch',
+  'daily_job',
 ] as const;
 export type RoutineTemplate = (typeof ROUTINE_TEMPLATES)[number];
 
@@ -59,7 +60,18 @@ export const ROUTINE_TEMPLATE_INFO: Record<RoutineTemplate, RoutineTemplateInfo>
     instruction: 'Check for new papers on the topic below.',
     needs: [],
   },
+  daily_job: {
+    name: 'Every day',
+    description: 'A job you handed over that runs again every day at the time you chose.',
+    instruction: 'Run the job below.',
+    needs: [],
+  },
 };
+
+/** A job handed over as "every day" (by voice or in a chat): the owner's words, run daily. */
+export function dailyJobInstruction(request: string): string {
+  return `${request}\n\nThis runs every day. Lead with what is new or changed today; if nothing is, say so in one line. Do not send, buy or change anything without asking me.`;
+}
 
 /** A paper watch's standing request, for one topic (PLAN S05). */
 export function paperWatchInstruction(topic: string): string {

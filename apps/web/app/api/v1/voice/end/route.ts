@@ -1,5 +1,6 @@
 import { QUEUES } from '@hikiuke/core/queues';
 import { insertAgentNote } from '@hikiuke/db/queries/notes';
+import { ensureAgentThread } from '@hikiuke/db/queries/threads';
 import { getSender } from '@hikiuke/db/queue';
 import { isElevenLabsConfigured } from '@hikiuke/integrations/elevenlabs';
 import { NextResponse } from 'next/server';
@@ -29,7 +30,8 @@ export const POST = withUser(async ({ userId, request }) => {
   const body = await readBody(request, endSchema);
   if (!body.ok) return body.response;
   const { seconds, transcript, opened, conversationId } = body.data;
-  if (transcript.length === 0 && !conversationId) return NextResponse.json({ ok: true });
+  if (transcript.length === 0 && !conversationId)
+    return NextResponse.json({ ok: true, threadId: null });
   const minutes = Math.max(1, Math.round(seconds / 60));
   const jobs =
     opened.length === 0
@@ -53,5 +55,7 @@ export const POST = withUser(async ({ userId, request }) => {
       { startAfter: RECORDING_FIRST_TRY_SECONDS },
     );
   }
-  return NextResponse.json({ ok: true });
+  // The call window links to where the note landed: the agent thread.
+  const agentThread = await ensureAgentThread(userId);
+  return NextResponse.json({ ok: true, threadId: agentThread.id });
 });

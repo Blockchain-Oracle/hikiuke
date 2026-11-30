@@ -1,43 +1,30 @@
 'use client';
 
-import { queryKeys } from '@hikiuke/api-client/keys';
-import { useQueryClient } from '@tanstack/react-query';
-import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { toast } from 'sonner';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useUser } from '@/components/shell/user-context';
+import {
+  type CallEngineHandle,
+  type CallEntry,
+  type CallJob,
+  type CallSnapshot,
+  type CallState,
+  type CallSummary,
+  jobsOf,
+  linesOf,
+} from './call-types';
 
 /**
- * A voice call with your agent (PLAN M6, Abu: "voice to voice, like a call"): the browser hears
- * you, Hikiuke answers out loud, and the conversation keeps going until you hang up. After a
- * silence it offers to hang up; after another, it says goodbye and ends. Jobs it opens get their
- * own threads and a pop-up that says so.
+ * The keyless fallback call (PLAN M6), used when the server has no ElevenLabs key: the browser
+ * hears you (Web Speech), the server's agent answers (/api/v1/voice/turn), and the browser speaks
+ * the answer. After a silence it offers to hang up; after another, it says goodbye and ends.
  */
 
-export type CallState =
-  | 'idle'
-  | 'starting'
-  | 'listening'
-  | 'thinking'
-  | 'speaking'
-  | 'ended'
-  | 'unsupported';
-
-export interface CallLine {
-  role: 'owner' | 'agent';
-  text: string;
-}
-
-interface Opened {
-  threadId: string | null;
-  title: string;
-}
-
-/** Silence before it offers to hang up, then before it says goodbye. */
 const SILENCE_PROMPT_MS = 9_000;
 const SILENCE_END_MS = 7_000;
 const OFFER_HANG_UP = "I can hang up now if there's nothing else.";
 const GOODBYE = "Okay, I'll carry on with it. Talk soon.";
+const SPEECH_RATE = 1.03;
+const MS_PER_SECOND = 1000;
 const PREFERRED_VOICES = [
   /samantha/i,
   /google uk english female/i,
@@ -45,7 +32,6 @@ const PREFERRED_VOICES = [
   /natural/i,
   /premium/i,
 ];
-const MS_PER_SECOND = 1000;
 
 interface RecognitionResultList {
   length: number;
@@ -63,7 +49,7 @@ interface Recognition {
   onerror: ((event: { error: string }) => void) | null;
 }
 
-function recognitionClass(): (new () => Recognition) | null {
+export function recognitionClass(): (new () => Recognition) | null {
   if (typeof window === 'undefined') return null;
   const w = window as unknown as {
     SpeechRecognition?: new () => Recognition;
@@ -81,30 +67,37 @@ function pickVoice(): SpeechSynthesisVoice | null {
   return voices[0] ?? null;
 }
 
-export function useVoiceCall() {
+interface EngineProps {
+  muted: boolean;
+  onSnapshot: (snapshot: CallSnapshot) => void;
+  onJob: (job: CallJob) => void;
+  onEnded: (summary: CallSummary) => void;
+  register: (handle: CallEngineHandle | null) => void;
+}
+
+export function BrowserEngine({ muted, onSnapshot, onJob, onEnded, register }: EngineProps) {
   const user = useUser();
-  const router = useRouter();
-  const queryClient = useQueryClient();
-  const [state, setState] = useState<CallState>('idle');
-  const [lines, setLines] = useState<CallLine[]>([]);
+  const [state, setState] = useState<CallState>('starting');
+  const [entries, setEntries] = useState<CallEntry[]>([]);
   const [interim, setInterim] = useState('');
-  const [muted, setMuted] = useState(false);
   const [startedAt, setStartedAt] = useState<number | null>(null);
-  const [opened, setOpened] = useState<Opened[]>([]);
+  const [failure, setFailure] = useState<string | null>(null);
 
   const recognition = useRef<Recognition | null>(null);
   const silenceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const offeredHangUp = useRef(false);
   const live = useRef(false);
-  const linesRef = useRef<CallLine[]>([]);
-  const openedRef = useRef<Opened[]>([]);
-  const mutedRef = useRef(false);
+  const entriesRef = useRef<CallEntry[]>([]);
+  const mutedRef = useRef(muted);
+  const startedRef = useRef<number | null>(null);
+  const began = useRef(false);
   /** What the call is doing right now; recognition restarts only while it is listening. */
-  const phase = useRef<CallState>('idle');
+  const phase = useRef<CallState>('starting');
+  const listenRef = useRef<() => void>(() => {});
 
-  const addLine = useCallback((line: CallLine) => {
-    linesRef.current = [...linesRef.current, line];
-    setLines(linesRef.current);
+  const add = useCallback((entry: CallEntry) => {
+    entriesRef.current = [...entriesRef.current, entry];
+    setEntries(entriesRef.current);
   }, []);
 
   const clearSilence = useCallback(() => {
@@ -112,7 +105,7 @@ export function useVoiceCall() {
     silenceTimer.current = null;
   }, []);
 
-  const end = useCallback(async () => {
+  const end = useCallback(() => {
     if (!live.current) return;
     live.current = false;
     phase.current = 'ended';
@@ -120,44 +113,41 @@ export function useVoiceCall() {
     recognition.current?.abort();
     window.speechSynthesis.cancel();
     setState('ended');
-    const seconds = startedAt ? Math.round((Date.now() - startedAt) / MS_PER_SECOND) : 0;
-    await fetch('/api/v1/voice/end', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ seconds, transcript: linesRef.current, opened: openedRef.current }),
-    }).catch(() => null);
-    void queryClient.invalidateQueries({ queryKey: queryKeys.threadPrefix(user.id) });
-    void queryClient.invalidateQueries({ queryKey: queryKeys.threads(user.id) });
-  }, [clearSilence, queryClient, startedAt, user.id]);
-
-  // Declared before use through refs so speak/listen/send can call each other.
-  const listenRef = useRef<() => void>(() => {});
+    onEnded({
+      seconds: startedRef.current
+        ? Math.round((Date.now() - startedRef.current) / MS_PER_SECOND)
+        : 0,
+      lines: linesOf(entriesRef.current),
+      jobs: jobsOf(entriesRef.current),
+      conversationId: null,
+    });
+  }, [clearSilence, onEnded]);
 
   const speak = useCallback(
     (text: string, then: 'listen' | 'end' = 'listen') => {
       if (!live.current) return;
-      addLine({ role: 'agent', text });
+      add({ kind: 'line', line: { role: 'agent', text } });
       phase.current = 'speaking';
       recognition.current?.abort();
       setState('speaking');
       const utterance = new SpeechSynthesisUtterance(text);
       const voice = pickVoice();
       if (voice) utterance.voice = voice;
-      utterance.rate = 1.03;
+      utterance.rate = SPEECH_RATE;
       utterance.onend = () => {
         if (!live.current) return;
-        if (then === 'end') void end();
+        if (then === 'end') end();
         else listenRef.current();
       };
       window.speechSynthesis.cancel();
       window.speechSynthesis.speak(utterance);
     },
-    [addLine, end],
+    [add, end],
   );
 
   const send = useCallback(
     async (text: string) => {
-      addLine({ role: 'owner', text });
+      add({ kind: 'line', line: { role: 'owner', text } });
       phase.current = 'thinking';
       setState('thinking');
       offeredHangUp.current = false;
@@ -165,26 +155,19 @@ export function useVoiceCall() {
         const response = await fetch('/api/v1/voice/turn', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ text, history: linesRef.current.slice(0, -1) }),
+          body: JSON.stringify({ text, history: linesOf(entriesRef.current).slice(0, -1) }),
         });
-        const body = (await response.json()) as { reply?: string; opened?: Opened[] };
+        const body = (await response.json()) as { reply?: string; opened?: CallJob[] };
         for (const job of body.opened ?? []) {
-          openedRef.current = [...openedRef.current, job];
-          setOpened(openedRef.current);
-          toast.success('Opened a thread', {
-            description: job.title,
-            action: job.threadId
-              ? { label: 'Open', onClick: () => router.push(`/t/${job.threadId}`) }
-              : undefined,
-          });
+          add({ kind: 'job', job });
+          onJob(job);
         }
-        void queryClient.invalidateQueries({ queryKey: queryKeys.threads(user.id) });
         speak(body.reply ?? 'Sorry, I lost that. Could you say it again?');
       } catch {
-        speak("I couldn't reach the server just now. Say it again?");
+        speak("I couldn't reach the app just now. Say it again?");
       }
     },
-    [addLine, queryClient, router, speak, user.id],
+    [add, onJob, speak],
   );
 
   const listen = useCallback(() => {
@@ -246,52 +229,71 @@ export function useVoiceCall() {
   }, [clearSilence, send, speak]);
   listenRef.current = listen;
 
-  const start = useCallback(async () => {
+  // Muting stops listening (and the silence timer); unmuting listens again.
+  useEffect(() => {
+    mutedRef.current = muted;
+    if (!live.current) return;
+    if (muted) {
+      clearSilence();
+      recognition.current?.abort();
+    } else if (phase.current === 'listening') {
+      listenRef.current();
+    }
+  }, [clearSilence, muted]);
+
+  useEffect(() => {
+    if (began.current) return;
+    began.current = true;
     if (!recognitionClass() || !('speechSynthesis' in window)) {
       setState('unsupported');
       return;
     }
-    setState('starting');
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      for (const track of stream.getTracks()) track.stop();
-    } catch {
-      setState('idle');
-      toast.error('Microphone blocked', {
-        description: 'Allow the microphone for this site in your browser, then call again.',
-      });
-      return;
-    }
-    live.current = true;
-    linesRef.current = [];
-    openedRef.current = [];
-    offeredHangUp.current = false;
-    setLines([]);
-    setOpened([]);
-    setStartedAt(Date.now());
-    speak(`Hi ${user.name.split(' ')[0]}. What can I take off your hands?`);
+    void (async () => {
+      try {
+        const probe = await navigator.mediaDevices.getUserMedia({ audio: true });
+        for (const track of probe.getTracks()) track.stop();
+      } catch {
+        setFailure('Microphone blocked. Allow it for this site in your browser, then call again.');
+        setState('failed');
+        return;
+      }
+      live.current = true;
+      startedRef.current = Date.now();
+      setStartedAt(startedRef.current);
+      speak(`Hi ${user.name.split(' ')[0]}. What can I take off your hands?`);
+    })();
   }, [speak, user.name]);
-
-  const toggleMute = useCallback(() => {
-    mutedRef.current = !mutedRef.current;
-    setMuted(mutedRef.current);
-    if (mutedRef.current) {
-      clearSilence();
-      recognition.current?.abort();
-    } else if (live.current) {
-      listenRef.current();
-    }
-  }, [clearSilence]);
 
   useEffect(
     () => () => {
       live.current = false;
       clearSilence();
       recognition.current?.abort();
-      if (typeof window !== 'undefined') window.speechSynthesis?.cancel();
+      window.speechSynthesis?.cancel();
     },
     [clearSilence],
   );
 
-  return { state, lines, interim, muted, startedAt, opened, start, end, toggleMute };
+  const handle = useMemo<CallEngineHandle>(
+    () => ({
+      hangUp: () => {
+        if (live.current) end();
+        else onEnded({ seconds: 0, lines: [], jobs: [], conversationId: null });
+      },
+      // The browser's speech APIs expose no loudness; the window shows the state instead.
+      levels: () => ({ input: 0, output: 0 }),
+    }),
+    [end, onEnded],
+  );
+
+  useEffect(() => {
+    register(handle);
+    return () => register(null);
+  }, [handle, register]);
+
+  useEffect(() => {
+    onSnapshot({ state: failure ? 'failed' : state, entries, interim, startedAt, failure });
+  }, [entries, failure, interim, onSnapshot, startedAt, state]);
+
+  return null;
 }

@@ -2,9 +2,13 @@
 
 import 'server-only';
 
+import { dailyCron, dailyJobInstruction } from '@hikiuke/core/routines';
 import { insertAgentNote } from '@hikiuke/db/queries/notes';
+import { insertRoutine } from '@hikiuke/db/queries/routines';
 import { createRun } from '@hikiuke/db/queries/runs';
-import { listThreads } from '@hikiuke/db/queries/threads';
+import { getSettings } from '@hikiuke/db/queries/settings';
+import { ensureRoutineChannel, listThreads } from '@hikiuke/db/queries/threads';
+import { getSender, scheduleRoutine } from '@hikiuke/db/queue';
 import { advance } from './queue.ts';
 import { refuseNewRun, summaryFromRequest } from './run-gate.ts';
 
@@ -13,18 +17,19 @@ export type VoiceJobResult =
   | { ok: false; reason: string };
 
 /** A job handed over by voice is a normal job: its own thread, the same approvals, marked voice. */
-export async function createVoiceJob(userId: string, request: string): Promise<VoiceJobResult> {
+export async function createVoiceJob(
+  userId: string,
+  request: string,
+  title?: string,
+): Promise<VoiceJobResult> {
   const refused = await refuseNewRun(userId);
   if (refused) {
     const body = (await refused.json()) as { error?: { message?: string } };
     return { ok: false, reason: body.error?.message ?? 'it was refused' };
   }
-  const run = await createRun({
-    userId,
-    source: 'voice',
-    request,
-    triggerSummary: summaryFromRequest(request),
-  });
+  // The voice agent names the job in a few words; without one, the request's first line.
+  const name = summaryFromRequest(title ?? request);
+  const run = await createRun({ userId, source: 'voice', request, triggerSummary: name });
   await insertAgentNote({
     userId,
     kind: 'handoff',
@@ -34,7 +39,54 @@ export async function createVoiceJob(userId: string, request: string): Promise<V
     data: { via: 'voice' },
   });
   await advance(run.id);
-  return { ok: true, threadId: run.threadId, title: summaryFromRequest(request) };
+  return { ok: true, threadId: run.threadId, title: name };
+}
+
+/**
+ * "Every morning, check …": a routine that runs the owner's request every day at that time, in its
+ * own channel. It also runs once now, so the first answer doesn't wait until tomorrow.
+ */
+export async function createVoiceRoutine(
+  userId: string,
+  job: { request: string; title: string; time: string },
+): Promise<VoiceJobResult> {
+  const refused = await refuseNewRun(userId);
+  if (refused) {
+    const body = (await refused.json()) as { error?: { message?: string } };
+    return { ok: false, reason: body.error?.message ?? 'it was refused' };
+  }
+  const timezone = (await getSettings(userId))?.timezone ?? 'UTC';
+  const cron = dailyCron(job.time);
+  const name = summaryFromRequest(job.title);
+  const instruction = dailyJobInstruction(job.request);
+  const routine = await insertRoutine({
+    userId,
+    template: 'daily_job',
+    name,
+    instruction,
+    trigger: { kind: 'schedule', cron, time: job.time, timezone },
+    authority: {},
+  });
+  if (!routine) return { ok: false, reason: "the routine couldn't be saved" };
+  await scheduleRoutine(await getSender(), routine.id, cron, timezone);
+  const channel = await ensureRoutineChannel(userId, routine.id);
+  const run = await createRun({
+    userId,
+    source: 'voice',
+    routineId: routine.id,
+    request: instruction,
+    triggerSummary: `${name}, first run`,
+  });
+  await insertAgentNote({
+    userId,
+    kind: 'handoff',
+    body: `Every day at ${job.time}: ${job.request}`,
+    runId: run.id,
+    threadId: channel.id,
+    data: { via: 'voice', routineId: routine.id },
+  });
+  await advance(run.id);
+  return { ok: true, threadId: channel.id, title: `${name} · every day at ${job.time}` };
 }
 
 export async function voiceStatus(userId: string): Promise<string> {
