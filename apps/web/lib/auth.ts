@@ -6,13 +6,20 @@
 
 import 'server-only';
 
-import { DEFAULT_DAILY_COST_LIMIT_MICROS, DEFAULT_DAILY_RUN_LIMIT } from '@hikiuke/core/constants';
+import {
+  DEFAULT_DAILY_COST_LIMIT_MICROS,
+  DEFAULT_DAILY_RUN_LIMIT,
+  TRIAL_DAILY_COST_LIMIT_MICROS,
+  TRIAL_DAILY_RUN_LIMIT,
+  TRIALS_PER_NETWORK_PER_DAY,
+} from '@hikiuke/core/constants';
 import { db } from '@hikiuke/db/client';
+import { moveAccount } from '@hikiuke/db/queries/account';
 import * as schema from '@hikiuke/db/schema';
 import { type BetterAuthOptions, betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { nextCookies } from 'better-auth/next-js';
-import { bearer } from 'better-auth/plugins';
+import { anonymous, bearer } from 'better-auth/plugins';
 import { env } from './env.ts';
 
 type SocialProviders = NonNullable<BetterAuthOptions['socialProviders']>;
@@ -28,16 +35,24 @@ function socialProviders(): SocialProviders {
   return providers;
 }
 
-/** A new account starts safe: ask before anything consequential, modest daily limits. */
-async function createAccountDefaults(userId: string): Promise<void> {
-  await db.insert(schema.userSettings).values({ userId }).onConflictDoNothing();
+const SECONDS_PER_DAY = 86_400;
+
+/**
+ * A new account starts safe: ask before anything consequential, modest daily limits. A trial
+ * (Try it now) skips the welcome steps and gets its own smaller limits (messenger.md §8).
+ */
+async function createAccountDefaults(userId: string, trial: boolean): Promise<void> {
+  await db
+    .insert(schema.userSettings)
+    .values({ userId, onboardedAt: trial ? new Date() : null })
+    .onConflictDoNothing();
   await db.insert(schema.agentControls).values({ userId }).onConflictDoNothing();
   await db
     .insert(schema.budgets)
     .values({
       userId,
-      dailyRunLimit: DEFAULT_DAILY_RUN_LIMIT,
-      dailyCostLimitMicros: DEFAULT_DAILY_COST_LIMIT_MICROS,
+      dailyRunLimit: trial ? TRIAL_DAILY_RUN_LIMIT : DEFAULT_DAILY_RUN_LIMIT,
+      dailyCostLimitMicros: trial ? TRIAL_DAILY_COST_LIMIT_MICROS : DEFAULT_DAILY_COST_LIMIT_MICROS,
     })
     .onConflictDoNothing();
 }
@@ -54,12 +69,33 @@ export const auth = betterAuth({
     user: {
       create: {
         after: async (user) => {
-          await createAccountDefaults(user.id);
+          await createAccountDefaults(
+            user.id,
+            (user as { isAnonymous?: boolean }).isAnonymous === true,
+          );
         },
       },
     },
   },
-  plugins: [bearer(), nextCookies()],
+  // Try it now: a trial account with no sign-up, limited per network per day.
+  rateLimit: {
+    customRules: {
+      '/sign-in/anonymous': { window: SECONDS_PER_DAY, max: TRIALS_PER_NETWORK_PER_DAY },
+    },
+  },
+  plugins: [
+    bearer(),
+    // Keep it: signing in with Google or GitHub from a trial moves everything it made to that
+    // account, then the empty trial user is deleted.
+    anonymous({
+      generateName: () => 'Guest',
+      emailDomainName: 'trial.hikiuke.invalid',
+      onLinkAccount: async ({ anonymousUser, newUser }) => {
+        await moveAccount(anonymousUser.user.id, newUser.user.id);
+      },
+    }),
+    nextCookies(),
+  ],
 });
 
 export type Session = typeof auth.$Infer.Session;

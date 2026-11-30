@@ -1,5 +1,6 @@
 import { queryKeys } from '@hikiuke/api-client/keys';
 import { sanitizeAppearance } from '@hikiuke/core/appearance';
+import { TRIAL_LIFETIME_MS } from '@hikiuke/core/constants';
 import { getSettings } from '@hikiuke/db/queries/settings';
 import { getSummary } from '@hikiuke/db/queries/summary';
 import { ensureAgentThread, listThreads } from '@hikiuke/db/queries/threads';
@@ -11,6 +12,7 @@ import { LiveEvents } from '@/components/shell/live-events';
 import { TimezoneSync } from '@/components/shell/timezone-sync';
 import { UserProvider } from '@/components/shell/user-context';
 import { AppearanceProvider } from '@/lib/appearance/provider';
+import { hasGitHubSignIn, hasGoogleSignIn } from '@/lib/env';
 import { getQueryClient } from '@/lib/query-client';
 import { threadListView } from '@/lib/server/threads';
 import { requireSession } from '@/lib/session';
@@ -40,6 +42,13 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         email: session.user.email,
         image: session.user.image ?? null,
         timeZone: settings?.timezone ?? 'UTC',
+        trialEndsAt: (session.user as { isAnonymous?: boolean | null }).isAnonymous
+          ? new Date(new Date(session.user.createdAt).getTime() + TRIAL_LIFETIME_MS).toISOString()
+          : null,
+        signInProviders: [
+          ...(hasGoogleSignIn ? (['google'] as const) : []),
+          ...(hasGitHubSignIn ? (['github'] as const) : []),
+        ],
       }}
     >
       <AppearanceProvider initial={sanitizeAppearance(settings?.appearance)}>

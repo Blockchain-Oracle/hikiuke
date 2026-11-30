@@ -13,12 +13,19 @@ const LABEL: Record<Provider, string> = {
   github: 'Continue with GitHub',
 };
 
-export function SocialSignIn({ providers }: { providers: Provider[] }) {
+export function SocialSignIn({
+  providers,
+  callbackURL = '/home',
+}: {
+  providers: Provider[];
+  /** Where to land after signing in (a kept trial lands on Home with a word that it's kept). */
+  callbackURL?: string;
+}) {
   const [pending, setPending] = useState<Provider | null>(null);
 
   async function signIn(provider: Provider) {
     setPending(provider);
-    const result = await authClient.signIn.social({ provider, callbackURL: '/home' });
+    const result = await authClient.signIn.social({ provider, callbackURL });
     if (result.error) {
       setPending(null);
       toast.error("Couldn't start sign-in", { description: result.error.message });

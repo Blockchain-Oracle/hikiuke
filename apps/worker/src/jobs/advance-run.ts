@@ -24,7 +24,11 @@ import {
 } from '@hikiuke/db/queries/approvals';
 import { getControls } from '@hikiuke/db/queries/controls';
 import { appendEvents } from '@hikiuke/db/queries/events';
-import { listUndeliveredRunNotes, markRunNotesDelivered } from '@hikiuke/db/queries/notes';
+import {
+  insertAgentNote,
+  listUndeliveredRunNotes,
+  markRunNotesDelivered,
+} from '@hikiuke/db/queries/notes';
 import { getDailyUsage } from '@hikiuke/db/queries/owner';
 import {
   insertQuestion,
@@ -330,6 +334,14 @@ export async function advanceRun(
     }
     await finishSucceeded(run, result.text.trim() || 'Done.');
     if (ctx.run.routineName === ROUTINE_TEMPLATE_INFO.daily_digest.name) {
+      // The brief also lands in the agent's own thread, where the owner reads it like a message.
+      await insertAgentNote({
+        userId: run.userId,
+        kind: 'brief',
+        body: result.text.trim() || 'Your daily brief is ready.',
+        runId: run.id,
+        threadId: run.threadId,
+      });
       await notify({
         userId: run.userId,
         kind: 'digest',

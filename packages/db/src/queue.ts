@@ -43,6 +43,7 @@ export async function ensureQueues(boss: PgBoss): Promise<void> {
   });
   await boss.createQueue(QUEUES.sweepRuns);
   await boss.createQueue(QUEUES.routineTick);
+  await boss.createQueue(QUEUES.expireTrials);
   await boss.createQueue(QUEUES.notify, {
     retryLimit: RECONCILE_RETRY_LIMIT,
     retryDelay: RUN_RETRY_DELAY_SECONDS,

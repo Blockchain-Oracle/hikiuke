@@ -92,10 +92,10 @@ export default async function LandingPage() {
         <Wordmark />
         <nav className="flex items-center gap-2">
           <Button asChild variant="ghost" size="sm" className="rounded-full">
-            <Link href="/sign-in">Sign in</Link>
+            <Link href="/sign-in">Open the app</Link>
           </Button>
           <Button asChild size="sm" className="rounded-full px-3.5">
-            <Link href="/sign-in">Get started</Link>
+            <Link href="/try">Try it now</Link>
           </Button>
         </nav>
       </header>
@@ -117,8 +117,9 @@ export default async function LandingPage() {
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <Button asChild size="lg" className="h-11 rounded-full px-5 text-[14px]">
-              <Link href="/sign-in">
-                Get started
+              <Link href="/try">
+                Try it now
+                <span className="font-normal opacity-75">· free, no sign-up</span>
                 <ArrowRight data-icon="inline-end" />
               </Link>
             </Button>

@@ -16,6 +16,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useArchivedThreads, useThreads } from '@/hooks/use-threads';
 import { useSettingsStack } from '../settings/settings-context';
 import { SettingsStack } from '../settings/settings-stack';
+import { TrialPill } from '../trial/trial-pill';
 import { MainMenu } from './main-menu';
 import { SelectionBar } from './selection-bar';
 import { StopButton } from './stop-button';
@@ -140,6 +141,7 @@ export function ListPanel({ className }: { className?: string }) {
         </label>
         <StopButton />
       </div>
+      {!showArchived && <TrialPill />}
 
       {!showArchived && (
         <nav

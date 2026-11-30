@@ -9,6 +9,7 @@ import { createBoss, ensureQueues, RUN_RETRY_LIMIT } from '@hikiuke/db/queue';
 import { browserSessions } from './browser/sessions.ts';
 import { advanceRun } from './jobs/advance-run.ts';
 import { expireApproval } from './jobs/expire-approval.ts';
+import { expireTrials } from './jobs/expire-trials.ts';
 import { reconcileAction } from './jobs/reconcile-action.ts';
 import { routineTick } from './jobs/routine-tick.ts';
 import { sweepRuns } from './jobs/sweep-runs.ts';
@@ -17,6 +18,8 @@ import { startLiveServer } from './live-server.ts';
 import { configureNotify, sendAlert } from './notify.ts';
 
 const RUN_CONCURRENCY = 4;
+/** Every hour, on the hour: trials past their day are deleted. */
+const TRIAL_EXPIRY_CRON = '0 * * * *';
 const SWEEP_CRON = '* * * * *';
 
 const boss = createBoss('worker');
@@ -52,7 +55,9 @@ await boss.work<NotifyJob>(QUEUES.notify, async ([job]) => {
 await boss.work<{ routineId: string }>(QUEUES.routineTick, async ([job]) => {
   if (job) await routineTick(job.data.routineId, boss);
 });
+await boss.work(QUEUES.expireTrials, async () => expireTrials());
 await boss.schedule(QUEUES.sweepRuns, SWEEP_CRON);
+await boss.schedule(QUEUES.expireTrials, TRIAL_EXPIRY_CRON);
 
 console.info('[worker] ready');
 

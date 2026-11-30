@@ -35,6 +35,7 @@ import { Switch } from '@/components/ui/switch';
 import { authClient } from '@/lib/auth-client';
 import { setSoundsEnabled, soundsEnabled } from '@/lib/sounds';
 import { AppearancePage } from './appearance-page';
+import { DeleteAccount } from './delete-account';
 import { type SettingsPage, useSettingsStack } from './settings-context';
 import { ControlRow, Group, SettingsRow } from './settings-ui';
 
@@ -270,6 +271,9 @@ function AccountPage() {
         <ControlRow label="Sessions" hint="Sign out on every device, including phones.">
           <SessionsSetting />
         </ControlRow>
+      </Group>
+      <Group>
+        <DeleteAccount />
       </Group>
     </div>
   );

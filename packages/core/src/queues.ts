@@ -16,6 +16,8 @@ export const QUEUES = {
   notify: 'notify.send',
   /** A scheduled routine's moment came (pg-boss cron, in the owner's time zone). */
   routineTick: 'routine.tick',
+  /** Deletes Try it now workspaces past their day, with everything they connected (hourly). */
+  expireTrials: 'trials.expire',
 } as const;
 
 export type QueueName = (typeof QUEUES)[keyof typeof QUEUES];

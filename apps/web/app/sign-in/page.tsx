@@ -8,8 +8,13 @@ import { optionalSession } from '@/lib/session';
 
 export const metadata: Metadata = { title: 'Sign in' };
 
-export default async function SignInPage() {
+export default async function SignInPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ deleted?: string }>;
+}) {
   if (await optionalSession()) redirect('/home');
+  const { deleted } = await searchParams;
 
   const providers = [
     ...(hasGoogleSignIn ? (['google'] as const) : []),
@@ -32,7 +37,23 @@ export default async function SignInPage() {
           </div>
         </div>
 
+        {deleted === '1' && (
+          <p className="rounded-2xl bg-done/10 px-4 py-3 text-center text-[14px] text-done">
+            Your workspace and everything it kept are gone.
+          </p>
+        )}
+
         {providers.length > 0 && <SocialSignIn providers={[...providers]} />}
+
+        <div className="space-y-2 text-center">
+          <p className="text-[13px] text-muted-foreground">Just looking?</p>
+          <Link
+            href="/try"
+            className="inline-flex h-11 w-full items-center justify-center rounded-full bg-[var(--accent-color)] text-[14px] font-semibold text-white transition-opacity hover:opacity-90"
+          >
+            Try it now · free, no sign-up
+          </Link>
+        </div>
 
         {missing.length > 0 && (
           <div className="space-y-3 rounded-xl border border-needs-you/30 bg-needs-you/8 p-4 text-[13px]">
