@@ -1,5 +1,6 @@
 'use client';
 
+import { useQuery } from '@tanstack/react-query';
 import { cn } from 'cn';
 import {
   ArrowUp,
@@ -14,11 +15,13 @@ import {
   Plus,
 } from 'lucide-react';
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
+import { useUser } from '@/components/shell/user-context';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { playSound } from '@/lib/sounds';
@@ -57,6 +60,23 @@ export function Composer({
 }) {
   const [text, setText] = useState('');
   const voice = useVoice();
+  const user = useUser();
+  // Connected apps for the menu, fetched the first time the menu opens.
+  const [menuOpened, setMenuOpened] = useState(false);
+  const apps = useQuery({
+    queryKey: [user.id, 'apps', 'connected'],
+    queryFn: async () => {
+      const response = await fetch('/api/v1/apps?connected=1');
+      if (!response.ok) return [];
+      return (
+        (await response.json()) as {
+          apps: Array<{ slug: string; name: string; logo: string | null }>;
+        }
+      ).apps;
+    },
+    enabled: menuOpened,
+    staleTime: 5 * 60_000,
+  });
   const box = useRef<HTMLTextAreaElement>(null);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: grows the box whenever the text changes
@@ -111,7 +131,7 @@ export function Composer({
   return (
     <div className="flex items-end gap-2">
       <div className="flex min-h-[52px] flex-1 items-end gap-1 rounded-[26px] bg-panel py-1.5 pr-2 pl-1.5 shadow-float">
-        <DropdownMenu>
+        <DropdownMenu onOpenChange={(open) => open && setMenuOpened(true)}>
           <DropdownMenuTrigger
             className="flex size-10 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-[var(--accent-color)]"
             aria-label="Start something"
@@ -136,6 +156,27 @@ export function Composer({
                 {s.label}
               </DropdownMenuItem>
             ))}
+            {(apps.data ?? []).length > 0 && (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuLabel className="text-[12px] text-muted-foreground">
+                  In your apps
+                </DropdownMenuLabel>
+                {(apps.data ?? []).map((app) => (
+                  <DropdownMenuItem
+                    key={app.slug}
+                    className="rounded-xl py-2"
+                    onSelect={() => start(`In ${app.name}, `)}
+                  >
+                    {app.logo ? (
+                      // biome-ignore lint/performance/noImgElement: logos come from Composio's CDN
+                      <img src={app.logo} alt="" className="size-4 rounded-sm" />
+                    ) : null}
+                    {app.name}
+                  </DropdownMenuItem>
+                ))}
+              </>
+            )}
           </DropdownMenuContent>
         </DropdownMenu>
         <textarea

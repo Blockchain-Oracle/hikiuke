@@ -208,7 +208,12 @@ export default async function LandingPage() {
         </header>
 
         <main>
-          <section className="mx-auto max-w-6xl px-5 pt-20 pb-12 text-center md:pt-28">
+          <section className="relative mx-auto max-w-6xl px-5 pt-20 pb-12 text-center md:pt-28">
+            {/* A soft pool of the page colour behind the words, so they read over the doodles. */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 top-10 -z-10 mx-auto h-[520px] max-w-4xl rounded-full bg-[radial-gradient(ellipse_at_center,var(--background)_35%,transparent_72%)] opacity-90"
+            />
             <p className="mx-auto inline-flex items-center gap-2 rounded-full bg-panel/80 px-3.5 py-1.5 text-[13px] text-muted-foreground shadow-bubble backdrop-blur">
               <span className="size-2 rounded-full bg-done" />
               引き受け · to take something on

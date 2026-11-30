@@ -17,6 +17,8 @@ export const metadata: Metadata = {
   description:
     'A personal agent you hand work to and walk away from. It asks before anything that matters, and you can always watch, step in or stop it.',
   applicationName: 'Hikiuke',
+  // Added to a phone's home screen, it opens full screen like an app.
+  appleWebApp: { capable: true, title: 'Hikiuke', statusBarStyle: 'black-translucent' },
 };
 
 export const viewport: Viewport = {
