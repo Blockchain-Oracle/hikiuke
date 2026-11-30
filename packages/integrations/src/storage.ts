@@ -44,6 +44,11 @@ export async function getObject(
   }
 }
 
+/** Files the owner hands over live under the owner, so only their own runs can read them. */
+export function uploadPrefix(userId: string): string {
+  return `uploads/${userId}/`;
+}
+
 /** Replay frames live under the run, so access checks and deletion follow the run. */
 export function frameKey(runId: string, stamp: number): string {
   return `runs/${runId}/frames/${stamp}.jpg`;

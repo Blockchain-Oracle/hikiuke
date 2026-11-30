@@ -1,6 +1,7 @@
 'use client';
 
 import type { AgentNoteView, ResultView, ThreadListItem } from '@hikiuke/api-client/types';
+import type { Attachment } from '@hikiuke/core/attachments';
 import { cn } from 'cn';
 import { ArrowUpRight, ChevronRight, Film } from 'lucide-react';
 import Image from 'next/image';
@@ -107,13 +108,24 @@ function statusLine(thread: ThreadListItem | undefined): {
  * A job you handed over in the agent thread: your words, the agent saying where it went, and a
  * live card of that thread (messenger.md §5, rule 1: say where the result will appear).
  */
+/** The files on a handed-over job, as the messages route stored them on the note. */
+function noteAttachments(note: AgentNoteView): Attachment[] {
+  const list = note.data.attachments;
+  return Array.isArray(list) ? (list as Attachment[]) : [];
+}
+
 export function HandoffItems({ note }: { note: AgentNoteView }) {
   const { data } = useThreads();
   const thread = data?.threads.find((t) => t.id === note.threadId);
   const status = statusLine(thread);
   return (
     <>
-      <OwnerBubble text={note.body} at={note.createdAt} delivered />
+      <OwnerBubble
+        text={note.body}
+        at={note.createdAt}
+        delivered
+        attachments={noteAttachments(note)}
+      />
       <AgentBubble
         text="On it. I opened a thread for this and I'll post everything there, so you can walk away."
         at={note.createdAt}

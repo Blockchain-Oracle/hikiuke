@@ -68,3 +68,12 @@ export function threadAvatarFor(text: string, source?: string): ThreadAvatar {
   if (/search|look up|find\b/.test(t)) return 'search';
   return 'job';
 }
+
+/** Where a follow-up's request moves from the earlier context to what the owner says now. */
+export const FOLLOW_UP_MARKER = 'Now the owner says: ';
+
+/** The owner's own words for a run (a follow-up's request carries earlier context first). */
+export function ownerWords(request: string): string {
+  const at = request.lastIndexOf(FOLLOW_UP_MARKER);
+  return at >= 0 ? request.slice(at + FOLLOW_UP_MARKER.length) : request;
+}

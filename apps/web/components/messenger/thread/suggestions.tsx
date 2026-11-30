@@ -1,8 +1,8 @@
 'use client';
 
 import type { ThreadDetail } from '@hikiuke/api-client/types';
+import { type Attachment, ownerMessage } from '@hikiuke/core/attachments';
 import { BookOpen, Globe, Plane, RotateCcw, Search } from 'lucide-react';
-import { ownerWords } from './build-items';
 
 /** Jobs that work before any account is connected: search, read, browse, compare. */
 const STARTERS = [
@@ -41,7 +41,7 @@ export function Suggestions({
   detail: ThreadDetail;
   started: boolean;
   onPick: (text: string) => void;
-  onRunAgain: (text: string) => void;
+  onRunAgain: (asked: { text: string; attachments: Attachment[] }) => void;
 }) {
   let chips: Array<{ key: string; icon: typeof Search; label: string; onClick: () => void }> = [];
   if (detail.thread.kind === 'agent' && !started) {
@@ -59,7 +59,7 @@ export function Suggestions({
           key: 'again',
           icon: RotateCcw,
           label: 'Run again',
-          onClick: () => onRunAgain(ownerWords(last.request)),
+          onClick: () => onRunAgain(ownerMessage(last.request)),
         },
       ];
     }

@@ -1,5 +1,6 @@
 'use client';
 
+import { ATTACHMENTS_ONLY_TEXT, type Attachment } from '@hikiuke/core/attachments';
 import { cn } from 'cn';
 import { Check, CheckCheck, CircleAlert, CircleStop, RotateCcw, Zap } from 'lucide-react';
 import type { ReactNode } from 'react';
@@ -7,6 +8,7 @@ import { AgentText } from '@/components/runs/agent-text';
 import { useUser } from '@/components/shell/user-context';
 import { clockTime, dayLabel } from '@/lib/format';
 import { WorkingDots } from '../list/thread-row';
+import { AttachmentTiles } from './attachment-tiles';
 
 /** A pill floating over the wallpaper, readable on any colour. */
 function FloatingChip({ children, className }: { children: ReactNode; className?: string }) {
@@ -63,23 +65,37 @@ function Time({
   );
 }
 
-/** Your words: on the right, in your accent colour. ✓ sent, ✓✓ the agent has them. */
+/**
+ * Your words: on the right, in your accent colour. ✓ sent, ✓✓ the agent has them. Photos and
+ * files you attached sit above the words; a files-only message shows just the files.
+ */
 export function OwnerBubble({
   text,
   at,
   delivered,
+  attachments = [],
 }: {
   text: string;
   at: string;
   delivered: boolean;
+  attachments?: readonly Attachment[];
 }) {
+  const filesOnly = attachments.length > 0 && text === ATTACHMENTS_ONLY_TEXT;
   return (
     <div className="flex justify-end pl-12">
-      <div className="msg-text max-w-[min(560px,100%)] rounded-[20px] rounded-br-md bg-bubble-out px-3.5 py-2 text-bubble-out-foreground shadow-bubble">
-        <span className="whitespace-pre-wrap break-words">{text}</span>
-        <Time at={at} inverted>
-          {delivered ? <CheckCheck className="size-3.5" /> : <Check className="size-3.5" />}
-        </Time>
+      <div
+        className={cn(
+          'msg-text max-w-[min(560px,100%)] rounded-[20px] rounded-br-md bg-bubble-out px-3.5 py-2 text-bubble-out-foreground shadow-bubble',
+          attachments.length > 0 && 'w-[min(340px,100%)] px-1.5 pt-1.5',
+        )}
+      >
+        {attachments.length > 0 && <AttachmentTiles attachments={attachments} inverted />}
+        <div className={cn(attachments.length > 0 && 'flow-root px-2 pt-1')}>
+          {!filesOnly && <span className="whitespace-pre-wrap break-words">{text}</span>}
+          <Time at={at} inverted>
+            {delivered ? <CheckCheck className="size-3.5" /> : <Check className="size-3.5" />}
+          </Time>
+        </div>
       </div>
     </div>
   );

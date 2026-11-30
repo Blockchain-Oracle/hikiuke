@@ -248,3 +248,6 @@ export interface TodayView {
   };
   filed: Record<string, number>;
 }
+
+/** A photo or file uploaded with POST /api/v1/uploads, attached to a message. */
+export type { Attachment as MessageAttachment } from '@hikiuke/core/attachments';

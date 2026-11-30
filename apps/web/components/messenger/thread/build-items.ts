@@ -14,6 +14,7 @@ import type {
   ThreadDetail,
   ThreadRunView,
 } from '@hikiuke/api-client/types';
+import { type Attachment, ownerMessage, splitAttachments } from '@hikiuke/core/attachments';
 import { isActiveRun } from '@hikiuke/core/runs';
 import { type ReplayFrame, replayFrames } from '@/components/runs/replay-strip';
 import { sameDay } from '@/lib/format';
@@ -21,7 +22,14 @@ import { sameDay } from '@/lib/format';
 export type ChatItem =
   | { type: 'day'; key: string; at: string }
   | { type: 'trigger'; key: string; at: string; text: string }
-  | { type: 'owner'; key: string; at: string; text: string; delivered: boolean }
+  | {
+      type: 'owner';
+      key: string;
+      at: string;
+      text: string;
+      attachments: Attachment[];
+      delivered: boolean;
+    }
   | { type: 'agent'; key: string; at: string; text: string }
   | { type: 'steps'; key: string; at: string; run: ThreadRunView; events: RunEventView[] }
   | { type: 'approval'; key: string; at: string; approval: ApprovalView; run: ThreadRunView }
@@ -41,14 +49,6 @@ export type ChatItem =
   | { type: 'working'; key: string; at: string; run: ThreadRunView; text: string | null }
   | { type: 'handoff'; key: string; at: string; note: AgentNoteView }
   | { type: 'note'; key: string; at: string; note: AgentNoteView };
-
-const FOLLOW_UP_MARKER = 'Now the owner says: ';
-
-/** The owner's own words for a run (a follow-up's request carries earlier context first). */
-export function ownerWords(request: string): string {
-  const at = request.lastIndexOf(FOLLOW_UP_MARKER);
-  return at >= 0 ? request.slice(at + FOLLOW_UP_MARKER.length) : request;
-}
 
 /** True when the browser for this run is open right now (opened and not yet closed). */
 export function browserOpen(events: RunEventView[]): boolean {
@@ -81,7 +81,7 @@ function runItems(run: ThreadRunView): ChatItem[] {
       type: 'owner',
       key: `${run.run.id}-ask`,
       at: start,
-      text: ownerWords(run.run.request),
+      ...ownerMessage(run.run.request),
       delivered: run.run.status !== 'queued',
     });
   } else {
@@ -111,7 +111,7 @@ function runItems(run: ThreadRunView): ChatItem[] {
       type: 'owner',
       key: `note-${note.id}`,
       at: note.createdAt,
-      text: note.text,
+      ...splitAttachments(note.text),
       delivered: note.deliveredAt !== null,
     });
   }

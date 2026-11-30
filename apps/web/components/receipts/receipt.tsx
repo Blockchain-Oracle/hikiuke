@@ -373,7 +373,12 @@ export function Receipt({
 
       {pending && (
         <div className="absolute inset-x-0 bottom-0 h-px bg-border" aria-hidden="true">
-          <div className="h-full bg-needs-you/70" style={{ width: `${remaining * 100}%` }} />
+          {/* The first paint's clock differs between server and browser by a moment. */}
+          <div
+            className="h-full bg-needs-you/70"
+            style={{ width: `${Math.round(remaining * 1000) / 10}%` }}
+            suppressHydrationWarning
+          />
         </div>
       )}
     </div>

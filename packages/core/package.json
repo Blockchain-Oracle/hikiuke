@@ -17,7 +17,8 @@
     "./routines": "./src/routines.ts",
     "./threads": "./src/threads.ts",
     "./appearance": "./src/appearance.ts",
-    "./suggestions": "./src/suggestions.ts"
+    "./suggestions": "./src/suggestions.ts",
+    "./attachments": "./src/attachments.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p ."

@@ -9,6 +9,7 @@ import type {
   ConnectionView,
   Decision,
   HandOverResult,
+  MessageAttachment,
   NeedsYou,
   QuestionView,
   ResumeResult,
@@ -78,8 +79,8 @@ export function createApi(config: ApiConfig) {
         `/api/v1/threads${archived ? '?archived=1' : ''}`,
       ),
     thread: (threadId: string) => request<ThreadDetail>(config, `/api/v1/threads/${threadId}`),
-    sendMessage: (threadId: string, text: string) =>
-      post<ThreadMessageResult>(`/api/v1/threads/${threadId}/messages`, { text }),
+    sendMessage: (threadId: string, text: string, attachments: MessageAttachment[] = []) =>
+      post<ThreadMessageResult>(`/api/v1/threads/${threadId}/messages`, { text, attachments }),
     updateThread: (
       threadId: string,
       change: {

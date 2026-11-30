@@ -2,6 +2,7 @@
 
 import 'server-only';
 
+import { ATTACHMENTS_ONLY_TEXT } from '@hikiuke/core/attachments';
 import type { RunSource, RunStatus } from '@hikiuke/core/runs';
 import { threadAvatarFor } from '@hikiuke/core/threads';
 import type { AgentNoteRow } from '@hikiuke/db/queries/notes';
@@ -28,6 +29,12 @@ function firstLine(text: string): string {
   return line.trim().slice(0, PREVIEW_MAX_CHARS);
 }
 
+/** The owner's words in a preview; a message of only files reads as what it was. */
+function ownerLine(text: string): string {
+  const line = firstLine(text);
+  return line === ATTACHMENTS_ONLY_TEXT ? 'Sent a photo or file' : line;
+}
+
 function plural(n: number, one: string, many: string) {
   return n === 1 ? one : `${n} ${many}`;
 }
@@ -36,7 +43,7 @@ function previewFor(row: ThreadListRow): { actor: 'agent' | 'you' | 'system'; te
   if (row.kind === 'agent') {
     return {
       actor: 'agent',
-      text: row.latestNote ? firstLine(row.latestNote) : AGENT_THREAD_EMPTY,
+      text: row.latestNote ? ownerLine(row.latestNote) : AGENT_THREAD_EMPTY,
     };
   }
   if (row.waiting > 0) {
@@ -71,7 +78,7 @@ function previewFor(row: ThreadListRow): { actor: 'agent' | 'you' | 'system'; te
         text: `Couldn't finish${row.runStopReason ? `: ${firstLine(row.runStopReason)}` : ''}`,
       };
     default:
-      return { actor: 'you', text: firstLine(row.runRequest ?? row.title) };
+      return { actor: 'you', text: ownerLine(row.runRequest ?? row.title) };
   }
 }
 

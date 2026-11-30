@@ -46,6 +46,7 @@ const TITLES: Record<SettingsPage, string> = {
   appearance: 'Appearance',
   notifications: 'Notifications and sounds',
   connections: 'Connections',
+  apps: 'Add apps',
   routines: 'Routines',
   authority: 'What it may do alone',
   recipients: 'Allowed recipients',
@@ -332,6 +333,8 @@ function Page({ page }: { page: SettingsPage }) {
           <AppCatalogue />
         </div>
       );
+    case 'apps':
+      return <AppCatalogue autoFocus />;
     case 'routines':
       return <RoutinesView />;
     case 'authority':

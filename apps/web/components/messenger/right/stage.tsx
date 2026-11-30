@@ -1,6 +1,7 @@
 'use client';
 
 import type { ThreadDetail, ThreadRunView } from '@hikiuke/api-client/types';
+import { ATTACHMENTS_ONLY_TEXT, ownerMessage } from '@hikiuke/core/attachments';
 import { isActiveRun, RUN_STATUS_LABEL } from '@hikiuke/core/runs';
 import { cn } from 'cn';
 import { ArrowUpRight } from 'lucide-react';
@@ -12,7 +13,15 @@ import { replayFrames } from '@/components/runs/replay-strip';
 import { RunTimeline } from '@/components/runs/run-timeline';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { duration, formatCost, timeAgo } from '@/lib/format';
-import { browserOpen, ownerWords } from '../thread/build-items';
+import { browserOpen } from '../thread/build-items';
+
+/** The owner's words for the About tab, with any files named. */
+function askedLine(request: string): string {
+  const { text, attachments } = ownerMessage(request);
+  if (attachments.length === 0) return text;
+  const names = attachments.map((a) => a.name).join(', ');
+  return text === ATTACHMENTS_ONLY_TEXT ? `Sent ${names}` : `${text} (with ${names})`;
+}
 
 const SOURCE_LABEL: Record<string, string> = {
   hand_over: 'You handed it over',
@@ -149,7 +158,7 @@ export function Stage({ detail }: { detail: ThreadDetail }) {
             <Row label="Model cost">{formatCost(run.costMicros)}</Row>
             <Row label="Asked">
               <span className="line-clamp-3 max-w-[220px] font-normal">
-                {ownerWords(run.request)}
+                {askedLine(run.request)}
               </span>
             </Row>
           </div>

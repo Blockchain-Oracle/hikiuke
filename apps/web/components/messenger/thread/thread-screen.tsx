@@ -1,6 +1,7 @@
 'use client';
 
 import type { ThreadDetail } from '@hikiuke/api-client/types';
+import { type Attachment, ownerMessage } from '@hikiuke/core/attachments';
 import { cn } from 'cn';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -21,7 +22,7 @@ import {
   TriggerChip,
   WorkingBubble,
 } from './bubbles';
-import { buildItems, type ChatItem, ownerWords } from './build-items';
+import { buildItems, type ChatItem } from './build-items';
 import { HandoffItems, LiveCard, RecordingCard, ResultCard } from './cards';
 import { Composer } from './composer';
 import { NoteBubble } from './note-bubble';
@@ -39,7 +40,7 @@ function ChatRow({
   retrying,
 }: {
   item: ChatItem;
-  onRetry: (text: string) => void;
+  onRetry: (asked: { text: string; attachments: Attachment[] }) => void;
   retrying: boolean;
 }) {
   switch (item.type) {
@@ -48,7 +49,14 @@ function ChatRow({
     case 'trigger':
       return <TriggerChip text={item.text} at={item.at} />;
     case 'owner':
-      return <OwnerBubble text={item.text} at={item.at} delivered={item.delivered} />;
+      return (
+        <OwnerBubble
+          text={item.text}
+          at={item.at}
+          delivered={item.delivered}
+          attachments={item.attachments}
+        />
+      );
     case 'agent':
       return <AgentBubble text={item.text} at={item.at} />;
     case 'steps':
@@ -84,7 +92,7 @@ function ChatRow({
           tone={item.tone}
           retrying={retrying}
           onRetry={
-            item.retry ? () => onRetry(ownerWords(item.retry?.run.request ?? '')) : undefined
+            item.retry ? () => onRetry(ownerMessage(item.retry?.run.request ?? '')) : undefined
           }
         />
       );
@@ -208,7 +216,9 @@ export function ThreadScreen({ threadId }: { threadId: string }) {
                 <ChatRow
                   item={item}
                   retrying={send.isPending}
-                  onRetry={(text) => send.mutate(`Try again: ${text}`)}
+                  onRetry={({ text, attachments }) =>
+                    send.mutate({ text: `Try again: ${text}`, attachments })
+                  }
                 />
               </div>
             ))}
@@ -223,7 +233,9 @@ export function ThreadScreen({ threadId }: { threadId: string }) {
               detail={data}
               started={hasStarted}
               onPick={(text) => setPrefill({ text, nonce: Date.now() })}
-              onRunAgain={(text) => send.mutate(`Run this again: ${text}`)}
+              onRunAgain={({ text, attachments }) =>
+                send.mutate({ text: `Run this again: ${text}`, attachments })
+              }
             />
           )}
           <Composer
@@ -231,7 +243,7 @@ export function ThreadScreen({ threadId }: { threadId: string }) {
             sending={send.isPending}
             autoFocus={params.get('compose') === '1'}
             prefill={prefill}
-            onSend={(text) => send.mutateAsync(text)}
+            onSend={(text, attachments) => send.mutateAsync({ text, attachments })}
           />
         </div>
       </section>

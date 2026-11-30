@@ -1,7 +1,7 @@
 'use client';
 
 import { queryKeys } from '@hikiuke/api-client/keys';
-import type { ThreadListItem } from '@hikiuke/api-client/types';
+import type { MessageAttachment, ThreadListItem } from '@hikiuke/api-client/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
@@ -40,7 +40,8 @@ export function useSendMessage(threadId: string) {
   const user = useUser();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (text: string) => api.sendMessage(threadId, text),
+    mutationFn: ({ text, attachments }: { text: string; attachments?: MessageAttachment[] }) =>
+      api.sendMessage(threadId, text, attachments),
     onSuccess: (result) => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.threads(user.id) });
       void queryClient.invalidateQueries({ queryKey: queryKeys.thread(user.id, threadId) });

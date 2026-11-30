@@ -3,7 +3,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { cn } from 'cn';
 import { Check, Search } from 'lucide-react';
-import { useDeferredValue, useMemo, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { useUser } from '@/components/shell/user-context';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -48,9 +48,21 @@ function Logo({ app }: { app: CatalogueApp }) {
  * Connect opens the app's own sign-in, or for apps that use an API key, Composio's page where the
  * person pastes their own key; either way it comes straight back here.
  */
-export function AppCatalogue() {
+const FOCUS_AFTER_SLIDE_MS = 320;
+
+/** `autoFocus` when it's opened to add an app, so you can type the app's name straight away. */
+export function AppCatalogue({ autoFocus }: { autoFocus?: boolean } = {}) {
   const user = useUser();
   const [query, setQuery] = useState('');
+  const search = useRef<HTMLInputElement>(null);
+  // Opened from "Add more apps": you came here to type an app's name.
+  // A menu that opened this page hands focus back to its own button as it closes, so wait for
+  // the page to finish sliding in.
+  useEffect(() => {
+    if (!autoFocus) return;
+    const timer = setTimeout(() => search.current?.focus(), FOCUS_AFTER_SLIDE_MS);
+    return () => clearTimeout(timer);
+  }, [autoFocus]);
   const deferred = useDeferredValue(query);
   const { data, isPending, isError } = useQuery({
     queryKey: [user.id, 'apps'],
@@ -87,6 +99,7 @@ export function AppCatalogue() {
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
+          ref={search}
           placeholder="Notion, Linear, HubSpot, Outlook…"
           className="min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-muted-foreground"
         />

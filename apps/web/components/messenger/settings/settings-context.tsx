@@ -17,6 +17,7 @@ export const SETTINGS_PAGES = [
   'appearance',
   'notifications',
   'connections',
+  'apps',
   'routines',
   'authority',
   'recipients',
