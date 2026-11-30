@@ -29,6 +29,13 @@
       "when": 1795994366821,
       "tag": "0003_messenger",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796004045725,
+      "tag": "0004_append_only_events",
+      "breakpoints": true
     }
   ]
 }

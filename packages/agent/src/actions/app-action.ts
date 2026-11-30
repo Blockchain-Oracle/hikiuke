@@ -4,7 +4,7 @@
  * app, the exact action and every value, and nothing runs until the owner approves.
  */
 
-import { listAppActions, runTool } from '@hikiuke/integrations/composio';
+import { getAppAction, runTool } from '@hikiuke/integrations/composio';
 import { z } from 'zod';
 import type { ConnectedApp, RunContext } from '../context.ts';
 import { findCanaries } from '../untrusted.ts';
@@ -37,8 +37,11 @@ export function connectedApp(ctx: RunContext, slug: string): ConnectedApp {
 }
 
 async function findAction(app: string, action: string) {
-  const found = (await listAppActions(app)).find((a) => a.slug === action);
-  if (!found) throw new Error(`${app} has no action ${action}. Call apps_actions to see them.`);
+  const found = await getAppAction(app, action);
+  if (!found)
+    throw new Error(
+      `${app} has no action ${action}. Call apps_actions with a few words to find it.`,
+    );
   return found;
 }
 

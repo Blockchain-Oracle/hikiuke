@@ -211,7 +211,9 @@ export interface AppAction {
   readonly parameters: Record<string, unknown>;
 }
 
+/** How many actions a plain listing returns; big apps (Slack 174, HubSpot 355) need a search. */
 const APP_ACTIONS_LIMIT = 60;
+const APP_SEARCH_LIMIT = 25;
 const appActions = new Map<string, { at: number; actions: AppAction[] }>();
 
 interface RawTool {
@@ -219,29 +221,60 @@ interface RawTool {
   name: string;
   description?: string;
   tags?: string[];
+  toolkit?: { slug?: string };
   inputParameters?: { required?: string[]; properties?: Record<string, unknown> };
 }
 
-/** The actions of one app, cached for a day like the catalogue. */
-export async function listAppActions(app: string): Promise<AppAction[]> {
-  const cached = appActions.get(app);
+function toAction(t: RawTool): AppAction {
+  const tags = t.tags ?? [];
+  return {
+    slug: t.slug,
+    name: t.name,
+    description: (t.description ?? '').slice(0, 300),
+    readOnly: tags.includes('readOnlyHint'),
+    destructive: tags.includes('destructiveHint'),
+    required: t.inputParameters?.required ?? [],
+    parameters: t.inputParameters?.properties ?? {},
+  };
+}
+
+async function cachedActions(key: string, load: () => Promise<RawTool[]>): Promise<AppAction[]> {
+  const cached = appActions.get(key);
   if (cached && Date.now() - cached.at < CATALOGUE_TTL_MS) return cached.actions;
-  const raw = (await composio().tools.getRawComposioTools({
-    toolkits: [app],
-    limit: APP_ACTIONS_LIMIT,
-  })) as unknown as RawTool[];
-  const actions = raw.map<AppAction>((t) => {
-    const tags = t.tags ?? [];
-    return {
-      slug: t.slug,
-      name: t.name,
-      description: (t.description ?? '').slice(0, 300),
-      readOnly: tags.includes('readOnlyHint'),
-      destructive: tags.includes('destructiveHint'),
-      required: t.inputParameters?.required ?? [],
-      parameters: t.inputParameters?.properties ?? {},
-    };
-  });
-  appActions.set(app, { at: Date.now(), actions });
+  const actions = (await load()).map(toAction);
+  appActions.set(key, { at: Date.now(), actions });
   return actions;
+}
+
+/**
+ * What one app can do, cached for a day like the catalogue. With words, Composio's own search
+ * finds the actions that match by meaning across all of the app's actions, not just the first 60.
+ */
+export async function listAppActions(app: string, search?: string): Promise<AppAction[]> {
+  const words = search?.trim();
+  return cachedActions(
+    `${app}:${words?.toLowerCase() ?? ''}`,
+    async () =>
+      (await composio().tools.getRawComposioTools(
+        words
+          ? { toolkits: [app], search: words, limit: APP_SEARCH_LIMIT }
+          : { toolkits: [app], limit: APP_ACTIONS_LIMIT },
+      )) as unknown as RawTool[],
+  );
+}
+
+/** One action by its exact slug, only if it belongs to that app. */
+export async function getAppAction(app: string, slug: string): Promise<AppAction | null> {
+  const [action] = await cachedActions(`${app}#${slug}`, async () => {
+    const raw = (await composio().tools.getRawComposioTools({
+      tools: [slug],
+    })) as unknown as RawTool[];
+    // Never run another app's action under this app's connection.
+    return raw.filter(
+      (t) =>
+        t.slug === slug &&
+        (t.toolkit?.slug ? t.toolkit.slug === app : slug.toLowerCase().startsWith(`${app}_`)),
+    );
+  });
+  return action ?? null;
 }

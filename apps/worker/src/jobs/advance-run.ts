@@ -167,6 +167,15 @@ export async function advanceRun(
   }
 
   const usage = await getDailyUsage(run.userId);
+  // Jobs you hand over are refused before they exist; jobs started by an email, a pull request or a
+  // routine meet the same daily limit here, at their first step (this run is in the count).
+  if (run.stepCount === 0 && usage.runs > usage.runLimit) {
+    await finishFailed(
+      run,
+      `Today's limit of ${usage.runLimit} jobs is reached, so this one didn't start. It resets within 24 hours.`,
+    );
+    return;
+  }
   if (usage.costMicros >= usage.costLimitMicros) {
     await finishFailed(
       run,

@@ -4,7 +4,7 @@
  * What an app returns is other people's data, screened and fenced like an email.
  */
 
-import { listAppActions, runTool } from '@hikiuke/integrations/composio';
+import { getAppAction, listAppActions, runTool } from '@hikiuke/integrations/composio';
 import { type ToolSet, tool } from 'ai';
 import { z } from 'zod';
 import { appAction, appActionInput, connectedApp } from '../actions/app-action.ts';
@@ -20,18 +20,20 @@ export function appTools(ctx: RunContext): ToolSet {
   const names = ctx.apps.map((a) => `${a.slug} (${a.name})`).join(', ');
   return {
     apps_actions: tool({
-      description: `List what one of the owner's connected apps can do. Connected: ${names}.`,
+      description: `Find what one of the owner's connected apps can do. Connected: ${names}. Pass a few words for what you need ("send a message to a channel", "find a file by name"): it searches all of the app's actions by meaning. Without words it lists the main ones.`,
       inputSchema: z.object({
         app: z.string().describe('The app slug.'),
-        search: z.string().optional().describe('Words to narrow the list, e.g. "page" or "issue".'),
+        search: z
+          .string()
+          .optional()
+          .describe('What you want to do, in a few words, e.g. "post a message" or "list files".'),
       }),
       execute: async ({ app, search }) => {
         const connected = connectedApp(ctx, app);
         await noteCall(ctx, `${app}_actions`, `Looking at what ${connected.name} can do`);
-        const q = search?.toLowerCase();
-        const actions = (await listAppActions(app)).filter(
-          (a) => !q || `${a.slug} ${a.description}`.toLowerCase().includes(q),
-        );
+        const actions = await listAppActions(app, search);
+        if (actions.length === 0)
+          return `Nothing in ${connected.name} matched "${search}". Try other words.`;
         return actions
           .map(
             (a) =>
@@ -50,7 +52,7 @@ export function appTools(ctx: RunContext): ToolSet {
       }),
       execute: async ({ app, action, arguments: args }) => {
         const connected = connectedApp(ctx, app);
-        const spec = (await listAppActions(app)).find((a) => a.slug === action);
+        const spec = await getAppAction(app, action);
         if (!spec) return `${connected.name} has no action ${action}.`;
         if (!spec.readOnly) {
           return `${action} changes something in ${connected.name}, so it isn't a read. Propose it with apps_do; the owner decides.`;

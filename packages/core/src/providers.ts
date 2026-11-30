@@ -12,7 +12,13 @@ export const ACCOUNT_PROVIDERS = [
 ] as const;
 export type AccountProvider = (typeof ACCOUNT_PROVIDERS)[number];
 
-export const PROVIDED_SERVICES = ['solari', 'keenable', 'treg', 'graphify'] as const;
+/**
+ * Accounts with tools of their own (gmail_*, calendar_*, github_*). Every other connection,
+ * Drive and Slack included, works through the any-app tools.
+ */
+export const OWN_TOOL_PROVIDERS: readonly AccountProvider[] = ['gmail', 'googlecalendar', 'github'];
+
+export const PROVIDED_SERVICES = ['solari', 'keenable', 'graphify'] as const;
 export type ProvidedService = (typeof PROVIDED_SERVICES)[number];
 
 export const PROVIDER_NAME: Record<AccountProvider | ProvidedService, string> = {
@@ -23,7 +29,6 @@ export const PROVIDER_NAME: Record<AccountProvider | ProvidedService, string> = 
   slack: 'Slack',
   solari: 'Solari',
   keenable: 'Keenable',
-  treg: 'Treg',
   graphify: 'Graphify',
 };
 
@@ -37,9 +42,8 @@ export const PROVIDER_PURPOSE: Record<AccountProvider, string> = {
 };
 
 export const SERVICE_PURPOSE: Record<ProvidedService, string> = {
-  solari: 'Hosted browsers, desktops and sandboxes the agent works in.',
+  solari: 'Hosted browsers and code sandboxes the agent works in.',
   keenable: 'Web search and page reading.',
-  treg: 'Fares, prices and other live data.',
   graphify: 'A map of what a code change affects.',
 };
 

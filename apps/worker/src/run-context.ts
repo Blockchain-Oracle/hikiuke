@@ -2,7 +2,7 @@
 
 import type { RunContext } from '@hikiuke/agent/context';
 import { DEFAULT_AUTHORITY } from '@hikiuke/core/actions';
-import { ACCOUNT_PROVIDERS } from '@hikiuke/core/providers';
+import { OWN_TOOL_PROVIDERS, PROVIDER_NAME } from '@hikiuke/core/providers';
 import { QUEUES } from '@hikiuke/core/queues';
 import { getActiveConnection, listConnections } from '@hikiuke/db/queries/connections';
 import { getControls } from '@hikiuke/db/queries/controls';
@@ -37,16 +37,17 @@ export async function buildRunContext(
       run.routineId ? getRoutine(run.userId, run.routineId) : null,
       listConnections(run.userId),
     ]);
-  // Every other app the owner connected; names and logos from the catalogue when it answers.
+  // Every other app the owner connected (Drive and Slack included); names and logos from the
+  // catalogue when it answers.
   const other = all.filter(
-    (c) => c.status === 'active' && !ACCOUNT_PROVIDERS.includes(c.provider as never),
+    (c) => c.status === 'active' && !OWN_TOOL_PROVIDERS.includes(c.provider as never),
   );
   const catalogue = other.length ? await listCatalogueApps().catch(() => []) : [];
   const apps = other.map((c) => {
     const known = catalogue.find((a) => a.slug === c.provider);
     return {
       slug: c.provider as string,
-      name: known?.name ?? c.provider,
+      name: known?.name ?? PROVIDER_NAME[c.provider as keyof typeof PROVIDER_NAME] ?? c.provider,
       logo: known?.logo ?? null,
       target: { userId: run.userId, connectedAccountId: c.externalId },
     };
