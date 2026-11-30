@@ -176,6 +176,8 @@ export function createApi(config: ApiConfig) {
       }>(config, '/api/v1/routines'),
     addDailyDigest: (time: string) =>
       post<{ id: string }>('/api/v1/routines', { template: 'daily_digest', time }),
+    addFollowUps: (time: string) =>
+      post<{ id: string }>('/api/v1/routines', { template: 'follow_ups', time }),
     addPaperWatch: (topic: string, time: string) =>
       post<{ id: string }>('/api/v1/routines', { template: 'paper_watch', topic, time }),
     setRoutineStatus: (routineId: string, status: 'active' | 'paused') =>

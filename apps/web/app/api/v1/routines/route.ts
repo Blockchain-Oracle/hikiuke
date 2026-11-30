@@ -39,6 +39,7 @@ const TOPIC_MAX_CHARS = 120;
 
 const createSchema = z.discriminatedUnion('template', [
   z.object({ template: z.literal('daily_digest'), time: TIME }),
+  z.object({ template: z.literal('follow_ups'), time: TIME }),
   z.object({
     template: z.literal('paper_watch'),
     time: TIME,
@@ -46,7 +47,7 @@ const createSchema = z.discriminatedUnion('template', [
   }),
 ]);
 
-/** Add a scheduled routine (the daily digest). Look after new mail lives at /routines/inbox. */
+/** Add a scheduled routine (daily digest, chase replies, paper watch). Look after new mail lives at /routines/inbox. */
 export const POST = withUser(async ({ userId, request }) => {
   const body = await readBody(request, createSchema);
   if (!body.ok) return body.response;
@@ -66,20 +67,21 @@ export const POST = withUser(async ({ userId, request }) => {
     await scheduleRoutine(await getSender(), routine.id, cron, timezone);
     return NextResponse.json({ id: routine.id }, { status: 201 });
   }
-  if (await getRoutineByTemplate(userId, body.data.template)) {
+  const template = body.data.template;
+  const info = ROUTINE_TEMPLATE_INFO[template];
+  if (await getRoutineByTemplate(userId, template)) {
     return apiError(
       409,
       'exists',
-      'You already have a daily digest. Change its time by removing and adding it again.',
+      `You already have ${info.name}. Change its time by removing and adding it again.`,
     );
   }
   if (!(await getActiveConnection(userId, 'gmail')))
     return apiError(409, 'not_connected:gmail', 'Connect Gmail first.');
-  const info = ROUTINE_TEMPLATE_INFO.daily_digest;
   const cron = dailyCron(body.data.time);
   const routine = await insertRoutine({
     userId,
-    template: 'daily_digest',
+    template,
     name: info.name,
     instruction: info.instruction,
     trigger: { kind: 'schedule', cron, time: body.data.time, timezone },

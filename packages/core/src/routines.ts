@@ -12,6 +12,7 @@ export const ROUTINE_TEMPLATES = [
   'build_diagnosis',
   'paper_watch',
   'daily_job',
+  'follow_ups',
 ] as const;
 export type RoutineTemplate = (typeof ROUTINE_TEMPLATES)[number];
 
@@ -59,6 +60,13 @@ export const ROUTINE_TEMPLATE_INFO: Record<RoutineTemplate, RoutineTemplateInfo>
       'Every day: new papers on a topic from arXiv and OpenAlex, each with why it matters and a link. Quiet when there is nothing new.',
     instruction: 'Check for new papers on the topic below.',
     needs: [],
+  },
+  follow_ups: {
+    name: 'Chase replies',
+    description:
+      'Each morning: emails you sent that got no reply in a few days. It drafts a short follow-up for the ones worth chasing, and asks before sending.',
+    instruction: `It's my daily follow-up check. Search my sent mail with gmail_search for "in:sent older_than:3d newer_than:14d". Open the threads with gmail_read_thread and keep only those where my message is still the last one, it went to a real person (not a no-reply address, a company's automated mail, a newsletter or a receipt), and it asked them a question or asked them to do something. For at most three of those, the most important first, propose a follow-up as a reply in that thread with send_email_reply: one or two friendly sentences in my voice that remind them of what I asked, with no apology and no pressure. Then say which threads you nudged and which you left alone and why. If nothing needs chasing, say so in one line. Never chase the same thread twice in a row of days unless they replied in between.`,
+    needs: ['gmail'],
   },
   daily_job: {
     name: 'Every day',

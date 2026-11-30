@@ -12,7 +12,7 @@ Open Track. One agent runtime does the jobs of several everyday tracks: Inbox & 
 |---|---|---|
 | A new email | Composio Gmail webhook (signed, deduplicated), triaged before any run exists | `apps/web/app/api/webhooks/composio/route.ts`, `packages/agent/src/triage/` |
 | A pull request opens or changes, a build fails | GitHub App webhook (signed) | `apps/web/app/api/webhooks/github/route.ts` |
-| A schedule | Routines on pg-boss cron in the owner's time zone: daily digest, paper watch, any job set to run every day | `apps/worker/src/jobs/routine-tick.ts`, `packages/core/src/routines.ts` |
+| A schedule | Routines on pg-boss cron in the owner's time zone: daily digest, chase replies, paper watch, any job set to run every day | `apps/worker/src/jobs/routine-tick.ts`, `packages/core/src/routines.ts` |
 | You hand it over | A sentence in the app, or a voice call | `apps/web/app/api/v1/threads`, `apps/web/components/messenger/voice` |
 
 ## Architecture

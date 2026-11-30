@@ -3,7 +3,7 @@
 import { queryKeys } from '@hikiuke/api-client/keys';
 import { ROUTINE_TEMPLATE_INFO } from '@hikiuke/core/routines';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { BookOpen, CalendarClock, Inbox, Play, Repeat, Trash2 } from 'lucide-react';
+import { BookOpen, CalendarClock, Inbox, Play, Repeat, Reply, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -17,10 +17,12 @@ import { timeAgo } from '@/lib/format';
 import { api } from '@/lib/web-api';
 
 const DIGEST_DEFAULT_TIME = '08:00';
+const FOLLOW_UPS_DEFAULT_TIME = '09:00';
 const TEMPLATE_ICON = {
   inbox_assistant: Inbox,
   daily_digest: CalendarClock,
   paper_watch: BookOpen,
+  follow_ups: Reply,
 } as const;
 const PAPER_WATCH_DEFAULT_TIME = '08:00';
 
@@ -33,6 +35,7 @@ export function RoutinesView() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const [digestTime, setDigestTime] = useState(DIGEST_DEFAULT_TIME);
+  const [followUpsTime, setFollowUpsTime] = useState(FOLLOW_UPS_DEFAULT_TIME);
   const { data } = useQuery({ queryKey: queryKeys.routines(user.id), queryFn: api.routines });
   const { data: connections } = useQuery({
     queryKey: queryKeys.connections(user.id),
@@ -93,6 +96,16 @@ export function RoutinesView() {
     onSuccess: () =>
       toast.success('Daily digest added', {
         description: `Every day at ${digestTime}, your time.`,
+      }),
+    onError,
+    onSettled: refresh,
+  });
+
+  const addFollowUps = useMutation({
+    mutationFn: () => api.addFollowUps(followUpsTime),
+    onSuccess: () =>
+      toast.success('Chase replies added', {
+        description: `Every day at ${followUpsTime}, your time. Each follow-up waits for your OK.`,
       }),
     onError,
     onSettled: refresh,
@@ -236,6 +249,44 @@ export function RoutinesView() {
                     size="sm"
                     disabled={addDigest.isPending || !digestTime}
                     onClick={() => addDigest.mutate()}
+                  >
+                    Add
+                  </Button>
+                </div>
+              ) : (
+                <Button asChild variant="outline" size="sm">
+                  <Link href="/connections">Connect Gmail first</Link>
+                </Button>
+              )}
+            </div>
+          </div>
+          <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4">
+            <Reply className="size-4 text-muted-foreground" />
+            <div className="space-y-1">
+              <p className="text-[14px] font-medium">{ROUTINE_TEMPLATE_INFO.follow_ups.name}</p>
+              <p className="text-[13px] text-muted-foreground">
+                {ROUTINE_TEMPLATE_INFO.follow_ups.description}
+              </p>
+            </div>
+            <div className="mt-auto">
+              {has('follow_ups') ? (
+                <span className="text-[12px] text-text-3">Already on</span>
+              ) : gmailConnected ? (
+                <div className="flex items-center gap-2">
+                  <label htmlFor="follow-ups-time" className="text-[13px] text-muted-foreground">
+                    Every day at
+                  </label>
+                  <input
+                    id="follow-ups-time"
+                    type="time"
+                    value={followUpsTime}
+                    onChange={(event) => setFollowUpsTime(event.target.value)}
+                    className="h-8 rounded-md border border-border bg-background px-2 font-mono text-[13px] outline-none focus:border-edge-strong"
+                  />
+                  <Button
+                    size="sm"
+                    disabled={addFollowUps.isPending || !followUpsTime}
+                    onClick={() => addFollowUps.mutate()}
                   >
                     Add
                   </Button>
