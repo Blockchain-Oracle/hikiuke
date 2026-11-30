@@ -6,8 +6,8 @@ import { ArrowUpRight, ChevronRight, Film } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { LiveBrowser } from '@/components/runs/live-browser';
+import { RecordingPlayer } from '@/components/runs/recording-player';
 import type { ReplayFrame } from '@/components/runs/replay-strip';
-import { ReplayStrip } from '@/components/runs/replay-strip';
 import { useThreads } from '@/hooks/use-threads';
 import { WorkingDots } from '../list/thread-row';
 import { ThreadAvatar } from '../thread-avatar';
@@ -78,7 +78,7 @@ export function RecordingCard({ runId, frames }: { runId: string; frames: Replay
         Recording · {frames.length} {frames.length === 1 ? 'step' : 'steps'}
       </div>
       <div className="p-2">
-        <ReplayStrip runId={runId} frames={frames} />
+        <RecordingPlayer runId={runId} frames={frames} compact />
       </div>
     </CardBubble>
   );

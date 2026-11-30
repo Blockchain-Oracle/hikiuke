@@ -7,7 +7,8 @@ import { ArrowUpRight } from 'lucide-react';
 import { useState } from 'react';
 import { AgentText } from '@/components/runs/agent-text';
 import { LiveBrowser } from '@/components/runs/live-browser';
-import { ReplayStrip, replayFrames } from '@/components/runs/replay-strip';
+import { RecordingPlayer } from '@/components/runs/recording-player';
+import { replayFrames } from '@/components/runs/replay-strip';
 import { RunTimeline } from '@/components/runs/run-timeline';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { duration, formatCost, timeAgo } from '@/lib/format';
@@ -97,7 +98,7 @@ export function Stage({ detail }: { detail: ThreadDetail }) {
         )}
         {!live && frames.length > 0 && (
           <TabsContent value="recording" className="mt-3">
-            <ReplayStrip runId={run.id} frames={frames} />
+            <RecordingPlayer runId={run.id} frames={frames} />
           </TabsContent>
         )}
         {hasResult && (
