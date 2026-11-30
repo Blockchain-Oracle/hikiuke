@@ -9,6 +9,7 @@ import {
   GitPullRequest,
   Globe,
   Mail,
+  Mic,
   Plane,
   Plus,
 } from 'lucide-react';
@@ -21,6 +22,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { playSound } from '@/lib/sounds';
+import { useVoice } from '../voice/voice-call';
 
 /** Ways to start, each a sentence to finish rather than a form (Abu: "not a form"). */
 const STARTERS = [
@@ -54,6 +56,7 @@ export function Composer({
   prefill?: { text: string; nonce: number } | null;
 }) {
   const [text, setText] = useState('');
+  const voice = useVoice();
   const box = useRef<HTMLTextAreaElement>(null);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: grows the box whenever the text changes
@@ -145,20 +148,32 @@ export function Composer({
           className="msg-text max-h-[180px] min-w-0 flex-1 resize-none bg-transparent py-2 outline-none placeholder:text-muted-foreground"
         />
       </div>
-      <button
-        type="button"
-        onClick={() => void send()}
-        disabled={!ready}
-        className={cn(
-          'flex size-[52px] shrink-0 items-center justify-center rounded-full shadow-float transition-all',
-          ready
-            ? 'bg-[var(--accent-color)] text-white hover:scale-105 active:scale-95'
-            : 'bg-panel text-muted-foreground',
-        )}
-        aria-label="Send"
-      >
-        <ArrowUp className="size-5.5" strokeWidth={2.5} />
-      </button>
+      {voice.supported && text.trim().length === 0 ? (
+        <button
+          type="button"
+          onClick={voice.startCall}
+          className="flex size-[52px] shrink-0 items-center justify-center rounded-full bg-[var(--accent-color)] text-white shadow-float transition-transform hover:scale-105 active:scale-95"
+          aria-label="Call Hikiuke"
+          title="Talk to Hikiuke: a voice call"
+        >
+          <Mic className="size-5.5" />
+        </button>
+      ) : (
+        <button
+          type="button"
+          onClick={() => void send()}
+          disabled={!ready}
+          className={cn(
+            'flex size-[52px] shrink-0 items-center justify-center rounded-full shadow-float transition-all',
+            ready
+              ? 'bg-[var(--accent-color)] text-white hover:scale-105 active:scale-95'
+              : 'bg-panel text-muted-foreground',
+          )}
+          aria-label="Send"
+        >
+          <ArrowUp className="size-5.5" strokeWidth={2.5} />
+        </button>
+      )}
     </div>
   );
 }

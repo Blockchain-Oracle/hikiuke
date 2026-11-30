@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 import { OfflineBanner } from '@/components/shell/offline-banner';
 import { StoppedBanner } from '@/components/shell/stopped-banner';
 import { ListPanel } from './list/list-panel';
+import { VoiceCallProvider } from './voice/voice-call';
 
 /**
  * The messenger frame (messenger.md §3): the thread list on the left, the open thread (and its side
@@ -15,22 +16,24 @@ export function MessengerFrame({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const listScreen = pathname === '/chats';
   return (
-    <div className="relative z-[1] flex h-dvh gap-3 md:p-3">
-      <ListPanel
-        className={cn(
-          'w-full shrink-0 md:flex md:w-[340px] lg:w-[370px]',
-          listScreen ? 'flex rounded-none md:rounded-[28px]' : 'hidden',
-        )}
-      />
-      <main className={cn('min-w-0 flex-1', listScreen ? 'hidden md:flex' : 'flex')}>
-        {children}
-      </main>
-      <div className="pointer-events-none fixed inset-x-0 top-2 z-50 flex flex-col items-center gap-2 px-3">
-        <div className="pointer-events-auto w-full max-w-xl overflow-hidden rounded-2xl shadow-float empty:hidden">
-          <StoppedBanner />
-          <OfflineBanner />
+    <VoiceCallProvider>
+      <div className="relative z-[1] flex h-dvh gap-3 md:p-3">
+        <ListPanel
+          className={cn(
+            'w-full shrink-0 md:flex md:w-[340px] lg:w-[370px]',
+            listScreen ? 'flex rounded-none md:rounded-[28px]' : 'hidden',
+          )}
+        />
+        <main className={cn('min-w-0 flex-1', listScreen ? 'hidden md:flex' : 'flex')}>
+          {children}
+        </main>
+        <div className="pointer-events-none fixed inset-x-0 top-2 z-50 flex flex-col items-center gap-2 px-3">
+          <div className="pointer-events-auto w-full max-w-xl overflow-hidden rounded-2xl shadow-float empty:hidden">
+            <StoppedBanner />
+            <OfflineBanner />
+          </div>
         </div>
       </div>
-    </div>
+    </VoiceCallProvider>
   );
 }

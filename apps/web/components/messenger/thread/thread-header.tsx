@@ -11,6 +11,7 @@ import {
   BellOff,
   EllipsisVertical,
   PanelRight,
+  Phone,
   Pin,
   PinOff,
   Square,
@@ -33,6 +34,7 @@ import { api } from '@/lib/web-api';
 import { ConfirmDelete } from '../confirm-delete';
 import { WorkingDots } from '../list/thread-row';
 import { ThreadAvatar } from '../thread-avatar';
+import { useVoice } from '../voice/voice-call';
 
 function statusFor(
   detail: ThreadDetail,
@@ -81,6 +83,7 @@ export function ThreadHeader({
   const update = useUpdateThread();
   const remove = useDeleteThread();
   const [confirming, setConfirming] = useState(false);
+  const voice = useVoice();
   const t = detail.thread;
   const working = threads.reduce((n, row) => n + (row.kind === 'agent' ? 0 : row.active), 0);
   const status = statusFor(detail, working);
@@ -135,6 +138,21 @@ export function ThreadHeader({
               </button>
             </TooltipTrigger>
             <TooltipContent>Stop this job now. Nothing waiting will run.</TooltipContent>
+          </Tooltip>
+        )}
+        {voice.supported && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                type="button"
+                onClick={voice.startCall}
+                className="flex size-11 items-center justify-center rounded-full bg-panel text-muted-foreground shadow-float hover:text-[var(--accent-color)]"
+                aria-label="Call Hikiuke"
+              >
+                <Phone className="size-5" />
+              </button>
+            </TooltipTrigger>
+            <TooltipContent>Talk to Hikiuke: hand over jobs by voice</TooltipContent>
           </Tooltip>
         )}
         <Tooltip>

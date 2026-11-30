@@ -391,7 +391,8 @@ export type AgentNoteKind =
   | 'suggestion'
   | 'handoff'
   | 'result'
-  | 'tell';
+  | 'tell'
+  | 'call';
 
 /** What the agent posts in its own thread without being asked (messenger.md §5, §6). */
 export const agentNotes = pgTable(

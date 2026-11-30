@@ -170,7 +170,7 @@ export interface ThreadListItem {
 
 export interface AgentNoteView {
   id: string;
-  kind: 'welcome' | 'brief' | 'filed' | 'suggestion' | 'handoff' | 'result' | 'tell';
+  kind: 'welcome' | 'brief' | 'filed' | 'suggestion' | 'handoff' | 'result' | 'tell' | 'call';
   body: string;
   data: Record<string, unknown>;
   runId: string | null;
