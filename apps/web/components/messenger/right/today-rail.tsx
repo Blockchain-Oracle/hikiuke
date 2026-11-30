@@ -214,7 +214,7 @@ const FILED_LABEL: Record<string, string> = {
   cold_pitches: 'cold pitches',
 };
 
-/** The right rail beside your agent (messenger.md §6). */
+/** The right rail beside your agent. */
 export function TodayRail() {
   const needs = useNeedsYou();
   const threads = useThreads().data?.threads ?? [];

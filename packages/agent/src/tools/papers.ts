@@ -1,5 +1,5 @@
 /**
- * Research (PLAN S05): real papers from arXiv and OpenAlex with real links, so a research answer
+ * Research: real papers from arXiv and OpenAlex with real links, so a research answer
  * cites things that exist. Abstracts are other people's text, screened and fenced like a page.
  */
 

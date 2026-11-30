@@ -16,7 +16,7 @@ const turnSchema = z.object({
 });
 
 /**
- * One spoken turn (PLAN M6): the owner's words in, the agent's spoken reply out, plus any job it
+ * One spoken turn: the owner's words in, the agent's spoken reply out, plus any job it
  * opened. A job opened by voice is a normal job: its own thread, the same approvals, marked voice.
  */
 export const POST = withUser(async ({ userId, request }) => {

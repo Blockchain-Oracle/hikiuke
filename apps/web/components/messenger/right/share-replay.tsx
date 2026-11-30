@@ -30,7 +30,7 @@ async function copyLink(url: string, expiresAt: string) {
 }
 
 /**
- * Share a finished job as a read-only replay (PLAN M9): steps, recording and result, with
+ * Share a finished job as a read-only replay: steps, recording and result, with
  * addresses and links masked; no account needed to open it. One live link per job; Stop sharing
  * turns it off at once.
  */

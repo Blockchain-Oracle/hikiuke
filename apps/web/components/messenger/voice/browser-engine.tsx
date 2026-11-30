@@ -14,7 +14,7 @@ import {
 } from './call-types';
 
 /**
- * The keyless fallback call (PLAN M6), used when the server has no ElevenLabs key: the browser
+ * The keyless fallback call, used when the server has no ElevenLabs key: the browser
  * hears you (Web Speech), the server's agent answers (/api/v1/voice/turn), and the browser speaks
  * the answer. After a silence it offers to hang up; after another, it says goodbye and ends.
  */

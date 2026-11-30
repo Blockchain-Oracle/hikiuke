@@ -31,7 +31,7 @@ async function loadBitmap(url: string): Promise<ImageBitmap> {
 }
 
 /**
- * Turns the steps into a video file in the browser (messenger.md §10): each step's picture with
+ * Turns the steps into a video file in the browser: each step's picture with
  * its caption, held for a beat. Nothing leaves the owner's device to make it.
  */
 async function renderVideo(base: string, frames: readonly ReplayFrame[]): Promise<Blob> {
@@ -75,7 +75,7 @@ async function renderVideo(base: string, frames: readonly ReplayFrame[]): Promis
 }
 
 /**
- * The recording of a browser job (messenger.md §10): every step as a picture with what the agent
+ * The recording of a browser job: every step as a picture with what the agent
  * did, played like a video. Works for finished, failed and stopped jobs alike.
  */
 export function RecordingPlayer({

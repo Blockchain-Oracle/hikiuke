@@ -1,5 +1,5 @@
 /**
- * The agent thread's one quiet line about filed mail (messenger.md §9): a single note per day,
+ * The agent thread's one quiet line about filed mail: a single note per day,
  * updated as mail is filed, never a notification.
  */
 

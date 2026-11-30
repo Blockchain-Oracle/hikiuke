@@ -1,5 +1,5 @@
 /**
- * Routines suggested from the inbox (PLAN P2, messenger.md §5): after Gmail connects, look at the
+ * Routines suggested from the inbox: after Gmail connects, look at the
  * last 30 days' senders and subjects only (never bodies) and post what the agent could take off
  * the owner's hands, each with the evidence and a one-tap Turn on.
  */

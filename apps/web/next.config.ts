@@ -10,7 +10,7 @@ const rootEnvFile = `${workspaceRoot}.env`;
 if (existsSync(rootEnvFile)) process.loadEnvFile(rootEnvFile);
 
 const nextConfig: NextConfig = {
-  // Our root AGENTS.md already points agents at the bundled Next docs.
+  // No generated agent-rules file in the app folder.
   agentRules: false,
   output: 'standalone',
   outputFileTracingRoot: workspaceRoot,

@@ -1,5 +1,5 @@
 /**
- * Scholarly search (PLAN S05): arXiv for preprints and OpenAlex for published work, both open and
+ * Scholarly search: arXiv for preprints and OpenAlex for published work, both open and
  * keyless. Results carry real links (the abstract page and the PDF when there is one). Titles and
  * abstracts are other people's text: callers fence them as untrusted.
  */

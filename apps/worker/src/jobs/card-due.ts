@@ -1,5 +1,5 @@
 /**
- * card.due: a card the owner accepted for later has come due (PLAN M7). A reminder becomes a
+ * card.due: a card the owner accepted for later has come due. A reminder becomes a
  * note in the Hikiuke chat and a push to their phone; a job starts its run. A card the owner
  * changed their mind about in the meantime (or that already ran) does nothing.
  */

@@ -167,7 +167,7 @@ const TONE_CLASS: Record<Row['tone'], string> = {
 
 /**
  * The run's audit trail as it happens: what the agent saw, decided, called and got back, each
- * policy check and approval, in plain words with the time and model cost (stack-runtime.md §1).
+ * policy check and approval, in plain words with the time and model cost.
  */
 export function RunTimeline({
   events,

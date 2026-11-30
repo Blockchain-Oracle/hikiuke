@@ -1,7 +1,6 @@
 /**
- * Call sounds, made in code with WebAudio (no files, no licences). The ring has the feel of an
- * iPhone FaceTime call going out (a quick burst of soft pings, then a pause, every three seconds)
- * at its own pitch; a soft two-note chime when the agent picks up; three falling notes when the
+ * Call sounds, made in code with WebAudio (no files, no licences). The ring is a quick burst of
+ * soft pings, then a pause, every three seconds; a soft two-note chime when the agent picks up; three falling notes when the
  * call ends. They are part of the call, like the agent's voice, so they play even when message
  * sounds are off.
  */

@@ -1,5 +1,5 @@
 /**
- * After a voice call (PLAN M6): ElevenLabs finishes processing it, then its recording is copied
+ * After a voice call: ElevenLabs finishes processing it, then its recording is copied
  * into our storage and the call's note gets the recording and ElevenLabs' own transcript. The note
  * says when there is no recording, instead of waiting forever.
  */

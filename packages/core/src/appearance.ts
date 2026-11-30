@@ -1,5 +1,5 @@
 /**
- * Appearance (messenger.md §12): mode, theme, accent, wallpaper, pattern intensity, blur, text size
+ * Appearance: mode, theme, accent, wallpaper, pattern intensity, blur, text size
  * and motion. Saved per account so every device matches. Amber and red are never accents: amber only
  * means "needs you" and red only means Stop or Decline.
  */

@@ -1,5 +1,5 @@
 /**
- * Builds the doodle wallpaper tile (messenger.md §12): Lucide line icons (ISC) for the jobs
+ * Builds the doodle wallpaper tile: Lucide line icons (ISC) for the jobs
  * Hikiuke does, scattered on a seamless square with a fixed seed so every build is identical.
  * The tile is drawn in black on transparent; the app uses it as a mask, so the colour comes from
  * the theme. Run: `pnpm --filter @hikiuke/web wallpaper`.

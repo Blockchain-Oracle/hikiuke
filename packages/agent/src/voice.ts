@@ -1,5 +1,5 @@
 /**
- * One turn of a voice call with your agent (messenger.md §11, PLAN M6/S09b). Claude answers in a
+ * One turn of a voice call with your agent. Claude answers in a
  * sentence or two, the way a person talks. It has exactly two tools: open a job (which gets its own
  * thread) and say what's going on. Decisions, sends and payments are never made by voice; they
  * wait in the app as Receipts.

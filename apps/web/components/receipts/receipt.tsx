@@ -32,7 +32,7 @@ function useNow(active: boolean) {
   return now;
 }
 
-/** What happened after the decision, in plain words (flows.md §2). */
+/** What happened after the decision, in plain words. */
 function outcomeLine(
   approval: ApprovalView,
   undoSecondsLeft: number,

@@ -7,7 +7,7 @@ import { requireSession } from '@/lib/session';
 
 export const metadata: Metadata = { title: 'Hikiuke' };
 
-/** Home is the agent's own thread (messenger.md §3), with your day on the right. */
+/** Home is the agent's own thread, with your day on the right. */
 export default async function HomePage() {
   const session = await requireSession();
   const userId = session.user.id;

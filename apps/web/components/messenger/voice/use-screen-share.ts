@@ -48,7 +48,7 @@ function still(video: HTMLVideoElement, maxWidth: number, quality: number): stri
 }
 
 /**
- * Sharing a screen with Hikiuke during a call (addons §5.2), the way a video call does it: the
+ * Sharing a screen with Hikiuke during a call, the way a video call does it: the
  * browser's own picker, its own "you're sharing" bar, and Stop from either side. Nothing leaves
  * the browser until the agent is asked to look; then one still picture does.
  */

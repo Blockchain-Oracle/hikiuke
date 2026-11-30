@@ -28,7 +28,7 @@ export async function setAuthority(userId: string, kind: ActionKind, level: Auth
   return authority;
 }
 
-/** The owner's look (messenger.md §12), saved so every device matches. */
+/** The owner's look, saved so every device matches. */
 export async function setAppearance(userId: string, appearance: Appearance) {
   await db
     .insert(userSettings)

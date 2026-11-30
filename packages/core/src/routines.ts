@@ -1,5 +1,5 @@
 /**
- * Routine templates: standing jobs a person switches on (flows.md §5). Each says what wakes it,
+ * Routine templates: standing jobs a person switches on. Each says what wakes it,
  * what it does, and what it needs connected. The instruction is the owner's standing request.
  */
 
@@ -81,7 +81,7 @@ export function dailyJobInstruction(request: string): string {
   return `${request}\n\nThis runs every day. Lead with what is new or changed today; if nothing is, say so in one line. Do not send, buy or change anything without asking me.`;
 }
 
-/** A paper watch's standing request, for one topic (PLAN S05). */
+/** A paper watch's standing request, for one topic. */
 export function paperWatchInstruction(topic: string): string {
   return `Check for new papers on "${topic}". Call papers_search with that topic and since set to yesterday's date in my time zone. If there are new papers, list each with one line on why it matters to this topic and its link, newest first. If there are none, say so in one line. If a source couldn't be checked, say which. Do not send or change anything.`;
 }

@@ -6,7 +6,7 @@ import { readBody, withUser } from '@/lib/api';
 const confirmSchema = z.object({ confirm: z.literal('delete') });
 
 /**
- * Delete this account (messenger.md §8): revokes every connection at its provider, then deletes
+ * Delete this account: revokes every connection at its provider, then deletes
  * every row, which signs it out everywhere. The body must say `delete`, typed by the owner.
  */
 export const DELETE = withUser(async ({ userId, request }) => {

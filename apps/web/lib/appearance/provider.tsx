@@ -27,7 +27,7 @@ interface AppearanceContextValue {
 const AppearanceContext = createContext<AppearanceContextValue | null>(null);
 
 /**
- * The owner's appearance (messenger.md §12): painted live, kept on this device for the next first
+ * The owner's appearance: painted live, kept on this device for the next first
  * paint, and saved to the account so every device matches. The account's copy wins on load.
  */
 export function AppearanceProvider({

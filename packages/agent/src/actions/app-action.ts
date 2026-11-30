@@ -1,5 +1,5 @@
 /**
- * An action in any app the owner connected through Composio (messenger.md, M2b): creating a Notion
+ * An action in any app the owner connected through Composio: creating a Notion
  * page, updating a Linear issue, adding a HubSpot contact. It always asks: the Receipt shows the
  * app, the exact action and every value, and nothing runs until the owner approves.
  */

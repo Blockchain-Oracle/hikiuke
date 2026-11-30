@@ -1,5 +1,5 @@
 /**
- * The policy gate for consequential actions (flows.md §2, 01-product.md rule 3).
+ * The policy gate for consequential actions.
  * Pure: the worker gathers the facts, this decides. It runs when the agent proposes an action and
  * again right before execution, so a decision can never be stale.
  */

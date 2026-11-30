@@ -37,7 +37,7 @@ async function send(runId: string, body: Record<string, unknown>) {
 }
 
 /**
- * Watch the agent's hosted browser live, take over, and hand back (flows.md §3). While you have
+ * Watch the agent's hosted browser live, take over, and hand back. While you have
  * control the agent waits, and what you type goes straight to the page. Frames come from our own
  * relay, at most four a second, newest only.
  */

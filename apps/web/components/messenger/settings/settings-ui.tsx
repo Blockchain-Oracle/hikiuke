@@ -2,7 +2,7 @@ import { cn } from 'cn';
 import { ChevronRight, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 
-/** A rounded group of rows, like Telegram's settings cards. */
+/** A rounded group of settings rows. */
 export function Group({ children, className }: { children: ReactNode; className?: string }) {
   return (
     <div className={cn('overflow-hidden rounded-2xl bg-panel-raised', className)}>{children}</div>

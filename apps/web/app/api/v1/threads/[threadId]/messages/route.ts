@@ -65,7 +65,7 @@ function followUpRequest(
 }
 
 /**
- * A message in a thread (messenger.md §5):
+ * A message in a thread:
  * - in the agent thread it hands over a new job, which opens its own thread;
  * - in a thread with a job still working it reaches that job at its next step;
  * - otherwise it starts a follow-up job in the same thread, with what happened so far.

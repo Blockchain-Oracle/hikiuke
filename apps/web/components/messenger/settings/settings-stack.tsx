@@ -395,7 +395,7 @@ function Frame({
   );
 }
 
-/** Settings in the left column, a stack of pages that slide in (messenger.md §13). */
+/** Settings in the left column, a stack of pages that slide in. */
 export function SettingsStack() {
   const { stack, back } = useSettingsStack();
   return (

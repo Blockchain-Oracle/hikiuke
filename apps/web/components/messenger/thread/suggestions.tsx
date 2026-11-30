@@ -39,8 +39,8 @@ const STARTERS = [
 ] as const;
 
 /**
- * Chips above the composer (Wabi): starters in an empty agent thread, Run again on a finished job.
- * They go away once the conversation has started (Abu, Nov 27).
+ * Chips above the composer: starters in an empty agent thread, Run again on a finished job.
+ * They go away once the conversation has started.
  */
 export function Suggestions({
   detail,

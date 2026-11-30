@@ -1,5 +1,5 @@
 /**
- * Files and photos the owner attached to a job ("show it the paper", PLAN M9). Only the run's own
+ * Files and photos the owner attached to a job ("show it the paper"). Only the run's own
  * owner's uploads can be read; what's in them is screened and fenced like an email.
  */
 

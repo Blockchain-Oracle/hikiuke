@@ -80,7 +80,7 @@ async function act(noteId: string, index: number, action: 'accept' | 'dismiss') 
 }
 
 /**
- * Cards the agent suggests after noticing something in an email (PLAN M7): an event to put on the
+ * Cards the agent suggests after noticing something in an email: an event to put on the
  * calendar, a reminder, a job. The model chose them; each type has one look and one action, and a
  * tap is the owner's approval of exactly what the card shows.
  */

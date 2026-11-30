@@ -17,7 +17,7 @@ import { useAppearance } from '@/lib/appearance/provider';
 import { authClient } from '@/lib/auth-client';
 import { useSettingsStack } from '../settings/settings-context';
 
-/** Telegram's main menu, for an agent: you, where things connect, settings, night mode, sign out. */
+/** The main menu: you, where things connect, settings, night mode, sign out. */
 export function MainMenu() {
   const user = useUser();
   const router = useRouter();

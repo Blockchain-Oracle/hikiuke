@@ -1,4 +1,4 @@
-/** What the Today rail needs beyond decisions (messenger.md §6): recent outcomes and filed mail. */
+/** What the Today rail needs beyond decisions: recent outcomes and filed mail. */
 
 import { and, desc, eq, gte, isNotNull, isNull, sql } from 'drizzle-orm';
 import { db } from '../client.ts';

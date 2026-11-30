@@ -1,5 +1,5 @@
 /**
- * run.advance: moves one run forward (stack-runtime.md §2.5). Hands any decisions back to the model,
+ * run.advance: moves one run forward. Hands any decisions back to the model,
  * runs a bounded number of steps, checkpoints the conversation, then either finishes, waits on the
  * owner, or re-enqueues itself. Stop beats everything: it is checked first and aborts mid-step.
  */
@@ -48,7 +48,7 @@ import { buildRunContext } from '../run-context.ts';
 
 const TERMINAL: RunStatus[] = ['stopped', 'succeeded', 'partly_done', 'failed'];
 const STARTABLE: RunStatus[] = ['queued', 'running', 'waiting_on_you'];
-/** Sends get a short window in which Approve can be undone (flows.md §2). */
+/** Sends get a short window in which Approve can be undone. */
 const UNDO_KINDS: readonly ActionKind[] = ['send_email', 'chat_post'];
 const MS_PER_SECOND = 1000;
 
@@ -123,7 +123,7 @@ function endsOnOpenToolCalls(messages: ModelMessage[]): boolean {
 }
 
 /**
- * What the owner wrote to the job while it worked (messenger.md §5), handed to the model as their
+ * What the owner wrote to the job while it worked, handed to the model as their
  * own words at the next step. Returns how many were delivered.
  */
 async function deliverOwnerNotes(run: RunRow, messages: ModelMessage[]): Promise<number> {

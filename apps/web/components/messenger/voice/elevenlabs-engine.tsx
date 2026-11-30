@@ -81,7 +81,7 @@ interface EngineProps {
 }
 
 /**
- * A live speech-to-speech call through ElevenLabs Agents (PLAN M6). ElevenLabs hears and speaks,
+ * A live speech-to-speech call through ElevenLabs Agents. ElevenLabs hears and speaks,
  * Claude thinks, and the agent's two tools (open a job, say what's going on) run here as the
  * signed-in owner. Mounted fresh for every call (the parent keys it), so nothing from the last
  * call's session can stop the next one from connecting.

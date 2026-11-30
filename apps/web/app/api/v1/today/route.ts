@@ -10,7 +10,7 @@ import { withUser } from '@/lib/api';
 const HOURS_AWAY = 24;
 const MS_PER_HOUR = 3_600_000;
 
-/** The owner's day (messenger.md §6): calendar, scheduled routine runs, outcomes, filed mail. */
+/** The owner's day: calendar, scheduled routine runs, outcomes, filed mail. */
 export const GET = withUser(async ({ userId }) => {
   const settings = await getSettings(userId);
   const timeZone = settings?.timezone ?? 'UTC';

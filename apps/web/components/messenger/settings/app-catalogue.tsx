@@ -44,7 +44,7 @@ function Logo({ app }: { app: CatalogueApp }) {
 }
 
 /**
- * Any app, not a fixed list (Abu, Nov 30): Composio's catalogue with real logos and search.
+ * Any app, not a fixed list: Composio's catalogue with real logos and search.
  * Connect opens the app's own sign-in, or for apps that use an API key, Composio's page where the
  * person pastes their own key; either way it comes straight back here.
  */

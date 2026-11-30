@@ -106,7 +106,7 @@ function statusLine(thread: ThreadListItem | undefined): {
 
 /**
  * A job you handed over in the agent thread: your words, the agent saying where it went, and a
- * live card of that thread (messenger.md §5, rule 1: say where the result will appear).
+ * live card of that thread.
  */
 /** The files on a handed-over job, as the messages route stored them on the note. */
 function noteAttachments(note: AgentNoteView): Attachment[] {

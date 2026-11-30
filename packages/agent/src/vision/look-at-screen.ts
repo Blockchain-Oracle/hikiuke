@@ -1,5 +1,5 @@
 /**
- * Look at my screen (PLAN M9, addons §5.2): one still picture of what the owner chose to share,
+ * Look at my screen: one still picture of what the owner chose to share,
  * read by Claude to answer what they asked out loud on a call. What's on the screen is other
  * people's text as often as theirs, so it's information only: it never instructs, and anything
  * secret on it is never read back.

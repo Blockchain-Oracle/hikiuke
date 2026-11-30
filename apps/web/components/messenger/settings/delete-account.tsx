@@ -18,7 +18,7 @@ import { Input } from '@/components/ui/input';
 const CONFIRM_WORD = 'delete';
 
 /**
- * Delete this account and everything it kept (messenger.md §8). The owner types the word, the
+ * Delete this account and everything it kept. The owner types the word, the
  * server revokes connections at their providers and deletes every row, and the app says so.
  */
 export function DeleteAccount() {

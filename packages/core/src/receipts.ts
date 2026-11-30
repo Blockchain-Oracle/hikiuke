@@ -80,7 +80,7 @@ export interface GitHubCommentReceipt {
   readonly prUrl: string;
 }
 
-/** Any other connected app (messenger.md, M2b): the app, the exact action and its exact values. */
+/** Any other connected app: the app, the exact action and its exact values. */
 export interface AppActionReceipt {
   readonly type: 'app_action';
   readonly app: string;

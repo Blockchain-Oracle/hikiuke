@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import Image from 'next/image';
 
-/** Providers whose real logo stands for the thread (messenger.md §4: real logos, never icons). */
+/** Providers whose real logo stands for the thread. */
 const LOGOS: Record<string, { light: string; dark?: string }> = {
   gmail: { light: '/logos/gmail.svg' },
   calendar: { light: '/logos/googlecalendar.svg' },
@@ -22,7 +22,7 @@ const LOGOS: Record<string, { light: string; dark?: string }> = {
   github: { light: '/logos/github-light.svg', dark: '/logos/github-dark.svg' },
 };
 
-/** Work with no provider gets a glyph on its own tint, like Telegram's coloured initials. */
+/** Work with no provider gets a glyph on its own tint. */
 const GLYPHS: Record<string, { icon: LucideIcon; tint: string }> = {
   browser: { icon: Globe, tint: 'from-sky-400 to-blue-600' },
   search: { icon: Search, tint: 'from-teal-400 to-emerald-600' },

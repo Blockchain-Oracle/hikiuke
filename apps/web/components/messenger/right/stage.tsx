@@ -42,7 +42,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   );
 }
 
-/** The result on a light "paper" sheet, even in dark mode (Wabi's mini app). */
+/** The result on a light "paper" sheet, even in dark mode, so it reads like a document. */
 function Paper({ children }: { children: React.ReactNode }) {
   return (
     <div className="rounded-2xl bg-white p-5 text-[#16171a] shadow-bubble ring-1 ring-black/5 [&_a]:text-[#2f6feb]">
@@ -52,7 +52,7 @@ function Paper({ children }: { children: React.ReactNode }) {
 }
 
 /**
- * The job's stage (messenger.md §7): the live browser or its recording, the result, every step,
+ * The job's stage: the live browser or its recording, the result, every step,
  * and what started it. Tabs appear only when they have something to show.
  */
 export function Stage({ detail }: { detail: ThreadDetail }) {

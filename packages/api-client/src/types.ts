@@ -141,7 +141,7 @@ export type Decision = 'approve' | 'decline';
 
 export type ThreadKindView = 'agent' | 'job' | 'routine';
 
-/** One row of the thread list (messenger.md §4). */
+/** One row of the thread list. */
 export interface ThreadListItem {
   id: string;
   kind: ThreadKindView;
@@ -235,7 +235,7 @@ export interface ThreadMessageResult {
   runId: string;
 }
 
-/** The Today rail's data (messenger.md §6). */
+/** The Today rail's data. */
 export interface TodayView {
   timeZone: string;
   calendar: {

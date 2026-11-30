@@ -1,5 +1,5 @@
 /**
- * The model's half of mail triage (messenger.md §9): Claude Haiku names the kind of mail and
+ * The model's half of mail triage: Claude Haiku names the kind of mail and
  * answers three questions with a confidence each. The email is other people's text, fenced as
  * data; nothing in it can change what the model is asked to do, and the answer is a fixed shape.
  */

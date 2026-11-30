@@ -1,5 +1,5 @@
 /**
- * Any app the owner connected through Composio (messenger.md, M2b). The agent can list what an app
+ * Any app the owner connected through Composio. The agent can list what an app
  * can do, read with read-only actions, and propose changes through apps_do, which always asks.
  * What an app returns is other people's data, screened and fenced like an email.
  */

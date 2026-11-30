@@ -1,5 +1,5 @@
 /**
- * The only path by which a consequential action happens (flows.md §2). It runs the owner-approved
+ * The only path by which a consequential action happens. It runs the owner-approved
  * values (which may be edited), never the model's copy; checks the hash, expiry and live policy
  * again; claims the approval so it runs once; and records done, not_run or uncertain.
  */

@@ -1,5 +1,5 @@
 /**
- * Turns a thread's runs into what the chat shows, in time order (messenger.md §5): the trigger or
+ * Turns a thread's runs into what the chat shows, in time order: the trigger or
  * your words, the agent's steps folded into one line, decisions, questions, flags, the live
  * browser, the recording, results, the closing words or why it stopped.
  */

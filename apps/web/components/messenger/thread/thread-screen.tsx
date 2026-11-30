@@ -147,7 +147,7 @@ function useHighlight(items: ChatItem[]) {
   }, [item, items]);
 }
 
-/** One thread: the chat in the middle, the side panel on the right (messenger.md §5–§7). */
+/** One thread: the chat in the middle, the side panel on the right. */
 export function ThreadScreen({ threadId }: { threadId: string }) {
   const { data, isPending, isError } = useThread(threadId);
   const threads = useThreads().data?.threads;

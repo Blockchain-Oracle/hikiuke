@@ -100,7 +100,7 @@
   }
 }
 
-/* The doodle wallpaper behind every app screen (messenger.md §12). Two layers: the background
+/* The doodle wallpaper behind every app screen. Two layers: the background
    (a gradient, a plain colour, or near-black in dark mode) and the doodles, cut out of an ink
    layer with the tile as a mask, so the doodles take the theme's colours. */
 @layer components {

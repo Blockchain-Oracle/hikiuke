@@ -29,7 +29,7 @@ interface Acknowledged {
 /**
  * "Hand it over": the main job, one step from Home. After sending, it says back what it
  * understood, where the result will appear, and that it asks before anything consequential, then
- * lets you walk away or watch (AGENTS.md §3, flows.md §7). ⌘/Ctrl+Enter sends.
+ * lets you walk away or watch. ⌘/Ctrl+Enter sends.
  */
 export function Composer({ disabledReason: serverReason }: { disabledReason: string | null }) {
   const user = useUser();

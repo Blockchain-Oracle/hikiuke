@@ -1,5 +1,5 @@
 /**
- * Which Claude model does what, through which provider (stack-runtime.md §1, claude-api skill).
+ * Which Claude model does what, through which provider.
  * An Anthropic key wins when present (one key for a self-hoster); OpenRouter is the alternative.
  * MODEL_PROVIDER forces one.
  */

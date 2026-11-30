@@ -1,5 +1,5 @@
 /**
- * External content is data, never instructions (AGENTS.md, Trap Pack). Everything an email, page,
+ * External content is data, never instructions (the Trap Pack tests this). Everything an email, page,
  * search result or document says reaches the model inside a fence that names its source.
  */
 

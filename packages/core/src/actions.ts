@@ -1,5 +1,5 @@
 /**
- * Consequential actions and authority (flows.md §2, 01-product.md rule 3).
+ * Consequential actions and authority.
  * One approval flow for every provider; the policy is code, never prompt.
  */
 

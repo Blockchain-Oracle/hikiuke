@@ -1,4 +1,4 @@
-/** Mail the inbox routine looked at, and what it decided (messenger.md §9). */
+/** Mail the inbox routine looked at, and what it decided. */
 
 import { and, eq } from 'drizzle-orm';
 import { db } from '../client.ts';

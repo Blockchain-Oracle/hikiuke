@@ -1,5 +1,5 @@
 /**
- * Code rules for incoming mail (messenger.md §9), run before any model call: free, instant and
+ * Code rules for incoming mail, run before any model call: free, instant and
  * certain. They file what the owner never needs to hear about (one-time codes, their own sign-ins,
  * notices about apps they connected, bulk mail) and always surface account danger.
  */

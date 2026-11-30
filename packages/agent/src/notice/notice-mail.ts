@@ -1,5 +1,5 @@
 /**
- * The second look at mail that isn't noise (notice-and-suggest.md, PLAN M7): what could Hikiuke
+ * The second look at mail that isn't noise: what could Hikiuke
  * take off the owner's plate because of this email? The model picks from a fixed vocabulary of
  * cards and fills them in; this file decides which of its proposals survive. Nothing here acts.
  */

@@ -1,4 +1,4 @@
-/** Threads as the API and the first paint return them (messenger.md §4–§5). */
+/** Threads as the API and the first paint return them. */
 
 import 'server-only';
 

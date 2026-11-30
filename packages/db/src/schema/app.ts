@@ -43,7 +43,7 @@ export const userSettings = pgTable('user_settings', {
     .notNull()
     .default({}),
   onboardedAt: timestamp('onboarded_at', { withTimezone: true }),
-  /** Theme, accent, wallpaper and text size (messenger.md §12); null until the owner changes one. */
+  /** Theme, accent, wallpaper and text size; null until the owner changes one. */
   appearance: jsonb('appearance').$type<Partial<Appearance>>(),
   /** The ElevenLabs voice for calls (core/voices.ts); null means the default. */
   callVoice: text('call_voice'),
@@ -100,7 +100,7 @@ export const routines = pgTable(
 );
 
 /**
- * The agent's own thread, a thread per job and a channel per routine (messenger.md §3). A routine
+ * The agent's own thread, a thread per job and a channel per routine. A routine
  * that reacts to items (an email, a PR) opens a job thread per item with `routine_id` set; its
  * channel (kind 'routine') holds the scheduled runs and the routine's controls.
  */
@@ -361,7 +361,7 @@ export const triggerInbox = pgTable(
 
 export type MailBucket = 'needs_you' | 'worth_telling' | 'filed';
 
-/** Every email the inbox routine looked at, and what it decided (messenger.md §9). */
+/** Every email the inbox routine looked at, and what it decided. */
 export const mailItems = pgTable(
   'mail_items',
   {
@@ -399,7 +399,7 @@ export type AgentNoteKind =
   | 'tell'
   | 'call';
 
-/** What the agent posts in its own thread without being asked (messenger.md §5, §6). */
+/** What the agent posts in its own thread without being asked. */
 export const agentNotes = pgTable(
   'agent_notes',
   {
@@ -417,8 +417,8 @@ export const agentNotes = pgTable(
 );
 
 /**
- * A read-only public link to one finished run (PLAN M9: the replay a judge can open without an
- * account). Only the token's hash is kept; the owner can stop sharing, and links expire.
+ * A read-only public link to one finished run: a replay anyone with the link can open without an
+ * account. Only the token's hash is kept; the owner can stop sharing, and links expire.
  */
 export const shareLinks = pgTable(
   'share_links',

@@ -1,5 +1,5 @@
 /**
- * Keeping a trial and deleting an account (messenger.md §8). Moving is one transaction: every row
+ * Keeping a trial and deleting an account. Moving is one transaction: every row
  * the trial made becomes the real account's, so nothing is copied and nothing is lost.
  */
 

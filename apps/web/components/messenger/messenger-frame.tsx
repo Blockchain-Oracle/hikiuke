@@ -10,7 +10,7 @@ import { Tour } from './tour';
 import { VoiceCallProvider } from './voice/voice-call';
 
 /**
- * The messenger frame (messenger.md §3): the thread list on the left, the open thread (and its side
+ * The messenger frame: the thread list on the left, the open thread (and its side
  * panel) beside it, all floating over the wallpaper. On a phone the list is its own screen (/chats).
  */
 export function MessengerFrame({ children }: { children: ReactNode }) {

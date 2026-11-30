@@ -1,5 +1,5 @@
 /**
- * Threads (messenger.md §3–§5). The list is read in one query with each thread's latest run, what
+ * Threads. The list is read in one query with each thread's latest run, what
  * waits on the owner and the latest step, so the left panel paints without a request per row.
  */
 

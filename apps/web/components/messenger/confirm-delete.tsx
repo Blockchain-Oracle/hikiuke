@@ -12,7 +12,7 @@ import {
 } from '@/components/ui/alert-dialog';
 
 /**
- * The one confirmation every delete goes through (messenger.md §4): it names what goes and what
+ * The one confirmation every delete goes through: it names what goes and what
  * stays. Nothing deletes a thread without this.
  */
 export function ConfirmDelete({

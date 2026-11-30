@@ -26,7 +26,7 @@ function firstResultLine(trigger: { kind: string; time?: string }): string {
 }
 
 /**
- * Home's first-run guide (flows.md §11), built from what is actually set up. Each card disappears
+ * Home's first-run guide, built from what is actually set up. Each card disappears
  * once it's done; a routine keeps a card until its first result lands. Nothing left, no section.
  */
 export async function guideCards(userId: string): Promise<GuideCard[]> {

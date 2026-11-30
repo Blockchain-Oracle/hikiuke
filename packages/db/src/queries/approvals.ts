@@ -1,5 +1,5 @@
 /**
- * Approvals: one consequential action bound to its exact values (flows.md §2).
+ * Approvals: one consequential action bound to its exact values.
  * Every state change is a compare-and-set on `status`, so two devices deciding at once, or a
  * decision racing the expiry job, can never both win.
  */

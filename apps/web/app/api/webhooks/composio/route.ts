@@ -131,7 +131,7 @@ export async function POST(request: Request) {
       .replace(/\s*<[^>]+>\s*/, '')
       .replaceAll('"', '')
       .trim() || sender;
-  // Triage before anything runs (messenger.md §9): codes, own sign-ins and bulk mail are filed
+  // Triage before anything runs: codes, own sign-ins and bulk mail are filed
   // with a reason; a heads-up goes to the agent thread; only what needs the owner starts a job.
   const fromAddress = addressOf(sender);
   const target = { userId: event.userId, connectedAccountId: gmail.externalId };

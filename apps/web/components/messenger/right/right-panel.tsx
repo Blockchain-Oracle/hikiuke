@@ -9,7 +9,7 @@ import { Stage } from './stage';
 import { TodayRail } from './today-rail';
 
 /**
- * The right-hand panel (messenger.md §6–§7): your day beside the agent thread, the job's stage
+ * The right-hand panel: your day beside the agent thread, the job's stage
  * beside a job. Floats beside the chat on wide screens and over it on narrow ones.
  */
 export function RightPanel({

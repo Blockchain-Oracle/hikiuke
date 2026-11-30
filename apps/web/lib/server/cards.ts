@@ -1,5 +1,5 @@
 /**
- * Acting on a card the owner tapped (notice-and-suggest.md, PLAN M7). The card is read again from
+ * Acting on a card the owner tapped. The card is read again from
  * the database, so the values that run are the ones the owner saw, never the client's copy. Each
  * act is recorded as a run in the audit trail.
  */

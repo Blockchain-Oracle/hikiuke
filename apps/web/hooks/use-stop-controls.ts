@@ -6,7 +6,7 @@ import { toast } from 'sonner';
 import { useUser } from '@/components/shell/user-context';
 import { api } from '@/lib/web-api';
 
-/** Stop everything and Resume, with the verified outcome said back in plain words (flows.md §4). */
+/** Stop everything and Resume, with the verified outcome said back in plain words. */
 export function useStopControls() {
   const user = useUser();
   const queryClient = useQueryClient();

@@ -4,7 +4,7 @@ import { NextResponse } from 'next/server';
 import { apiError, withUser } from '@/lib/api';
 
 /**
- * Every app the owner can connect (messenger.md, M2b): Composio's catalogue, most used first, with
+ * Every app the owner can connect: Composio's catalogue, most used first, with
  * which ones this owner has already connected.
  */
 export const GET = withUser(async ({ userId, request }) => {

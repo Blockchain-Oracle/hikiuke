@@ -20,7 +20,7 @@ function stamp(seconds: number): string {
 }
 
 /**
- * A call's note (PLAN M6, Abu: "if you make a call, it sends you recordings"): the recording to
+ * A call's note: the recording to
  * play, and the transcript, where tapping a line plays the call from that moment.
  */
 export function CallNote({ note }: { note: AgentNoteView }) {

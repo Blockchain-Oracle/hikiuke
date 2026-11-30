@@ -1,5 +1,5 @@
 /**
- * Cards the agent can suggest after noticing something (notice-and-suggest.md, PLAN M7). The
+ * Cards the agent can suggest after noticing something. The
  * model chooses which card fits and fills it in; each type has one renderer and one executor in
  * code, and a tap is the owner's approval of exactly the stored values.
  */

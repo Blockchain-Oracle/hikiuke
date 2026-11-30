@@ -1,5 +1,5 @@
 /**
- * Run lifecycle (context/product-fidelity/flows.md §1). Every surface shows these same states with
+ * Run lifecycle. Every surface shows these same states with
  * these same words.
  */
 
@@ -58,7 +58,7 @@ export function openedFromTitle(request: string): string | null {
 }
 export type RunSource = (typeof RUN_SOURCES)[number];
 
-/** What a step in the audit trail records (stack-runtime.md: saw, decided, called, got back...). */
+/** What a step in the audit trail records. */
 export const RUN_EVENT_KINDS = [
   'saw',
   'decided',

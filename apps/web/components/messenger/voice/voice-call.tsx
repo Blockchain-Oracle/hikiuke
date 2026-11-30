@@ -54,7 +54,7 @@ export function useVoice() {
 }
 
 /**
- * Calls with your agent (PLAN M6). A call runs beside the app, never over it: the call window
+ * Calls with your agent. A call runs beside the app, never over it: the call window
  * floats while you keep reading threads. ElevenLabs when the server has a key (live speech to
  * speech), the browser's own speech otherwise. Each call gets a fresh engine, so one call's
  * leftovers can't stop the next from connecting.

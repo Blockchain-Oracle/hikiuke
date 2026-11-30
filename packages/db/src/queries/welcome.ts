@@ -1,5 +1,5 @@
 /**
- * First run (flows.md §11). A brand-new account is walked through what to look after, what to
+ * First run. A brand-new account is walked through what to look after, what to
  * connect and how much the agent may do alone. Anyone who has already started (a run, a routine
  * or a connection) is never forced through it.
  */

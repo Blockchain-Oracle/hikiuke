@@ -59,7 +59,7 @@ export function KeepDialog({
 }
 
 /**
- * The trial's pill (messenger.md §8): how long is left, and Keep it. Shown only on a trial;
+ * The trial's pill: how long is left, and Keep it. Shown only on a trial;
  * after keeping, a word that it worked.
  */
 export function TrialPill() {

@@ -42,7 +42,7 @@ const SECONDS_PER_DAY = 86_400;
 
 /**
  * A new account starts safe: ask before anything consequential, modest daily limits. A trial
- * (Try it now) skips the welcome steps and gets its own smaller limits (messenger.md §8).
+ * (Try it now) skips the welcome steps and gets its own smaller limits.
  */
 async function createAccountDefaults(userId: string, trial: boolean): Promise<void> {
   await db

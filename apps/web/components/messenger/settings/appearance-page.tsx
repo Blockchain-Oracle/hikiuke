@@ -42,7 +42,7 @@ const DOODLES = {
   maskSize: '160px',
 } as const;
 
-/** A tiny wallpaper with two bubbles on it, like Telegram's theme cards. */
+/** A tiny wallpaper with two bubbles on it: a preview of each theme. */
 function ThemePreview({ theme }: { theme: ThemeId }) {
   const t = THEMES[theme];
   const accent = ACCENTS[t.accent].color;
@@ -103,7 +103,7 @@ function sameWallpaper(a: Wallpaper, b: Wallpaper): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
-/** Settings › Appearance (messenger.md §12). Every change shows at once and saves to the account. */
+/** Settings › Appearance. Every change shows at once and saves to the account. */
 export function AppearancePage() {
   const { appearance, update } = useAppearance();
   const modes: Array<{ id: AppearanceMode; label: string }> = [

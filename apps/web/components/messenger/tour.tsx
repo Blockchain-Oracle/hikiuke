@@ -5,7 +5,7 @@ import { X } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 
 /**
- * The first-run tour (Abu: "they have to press next, optional or skip"): four stops over the
+ * The first-run tour (Next, or Skip at any point): four stops over the
  * places that matter, shown once per device. Each stop points at a real element by its
  * `data-tour` name; a stop whose element isn't on screen (a phone, a closed panel) is skipped.
  */

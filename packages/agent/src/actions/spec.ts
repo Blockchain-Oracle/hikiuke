@@ -1,5 +1,5 @@
 /**
- * A consequential action: something that affects other people or the outside world (flows.md §2).
+ * A consequential action: something that affects other people or the outside world.
  * Each one says how to gather live facts for the policy, what its Receipt shows, how to perform it
  * once, and how to check the destination when the outcome is unknown.
  */

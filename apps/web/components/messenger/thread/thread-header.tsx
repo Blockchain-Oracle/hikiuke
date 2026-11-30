@@ -69,7 +69,7 @@ function statusFor(
   return { text: run.status, tone: 'text-muted-foreground' };
 }
 
-/** The floating header (messenger.md §5): who, what state, Stop, the side panel, and the menu. */
+/** The floating header: who, what state, Stop, the side panel, and the menu. */
 export function ThreadHeader({
   detail,
   panelOpen,

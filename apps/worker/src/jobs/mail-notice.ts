@@ -1,5 +1,5 @@
 /**
- * The second look at an email after triage (notice-and-suggest.md, PLAN M7): read it, screen it,
+ * The second look at an email after triage: read it, screen it,
  * ask for cards, drop any calendar card that's already on the calendar, and post what's left as
  * one note in the Hikiuke chat. Nothing is done until the owner taps a card.
  */

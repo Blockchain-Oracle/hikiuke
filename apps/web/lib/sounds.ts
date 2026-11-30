@@ -1,5 +1,5 @@
 /**
- * Small sounds made in code with WebAudio (messenger.md §5): a soft swoosh on send, two bell notes
+ * Small sounds made in code with WebAudio: a soft swoosh on send, two bell notes
  * when the agent answers, three rising notes when something needs you. No audio files to load.
  * Each device can turn them off (Settings › Notifications and sounds).
  */

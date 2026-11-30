@@ -151,7 +151,7 @@ export function WorkingBubble({ text }: { text: string | null }) {
   );
 }
 
-/** Why a job ended without finishing, with Try again (messenger.md §5). */
+/** Why a job ended without finishing, with Try again. */
 export function SystemChip({
   text,
   tone,

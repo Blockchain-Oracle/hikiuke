@@ -1,7 +1,7 @@
 /**
  * The append-only audit trail. Every event takes the next sequence number of its run in the same
  * transaction, and a NOTIFY carries only `{ userId, runId, seq }`: listeners read rows from the table,
- * so a missed notification never loses an event (stack-runtime.md §1, Realtime).
+ * so a missed notification never loses an event.
  */
 
 import { NOTIFY_CHANNELS, type RunEventNotice } from '@hikiuke/core/queues';

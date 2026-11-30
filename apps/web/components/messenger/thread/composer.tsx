@@ -41,7 +41,7 @@ import { useVoice } from '../voice/voice-call';
 import { PendingAttachments } from './pending-attachments';
 import { ATTACH_ACCEPT, useAttachments } from './use-attachments';
 
-/** Ways to start, each a sentence to finish rather than a form (Abu: "not a form"). */
+/** Ways to start, each a sentence to finish rather than a form. */
 const STARTERS = [
   { icon: BookOpen, label: 'Research a question', text: 'Research and cite sources: ' },
   { icon: Globe, label: 'Browse and do', text: 'Go to the website and ' },

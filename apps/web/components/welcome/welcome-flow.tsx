@@ -91,7 +91,7 @@ function savedPicks(): PickId[] {
 }
 
 /**
- * First run (flows.md §11): what to look after → connect what that needs → how much I may do
+ * First run: what to look after → connect what that needs → how much I may do
  * alone → turn it on → alerts. Every step can be skipped; Home's guide cards teach the same.
  */
 export function WelcomeFlow({ initial }: { initial: WelcomeInitial }) {

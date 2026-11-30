@@ -2,7 +2,7 @@ import type { MetadataRoute } from 'next';
 
 /**
  * Installs Hikiuke on a phone's home screen as its own app (standalone, no browser bars), with
- * alerts through Web Push, until the native apps ship (PLAN S09).
+ * alerts through Web Push, until the native apps ship.
  */
 export default function manifest(): MetadataRoute.Manifest {
   return {

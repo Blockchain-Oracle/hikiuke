@@ -34,7 +34,7 @@ export async function listRuns(userId: string, before?: Date) {
 }
 
 /**
- * Starts a run for the owner, in the thread given or a new one (messenger.md §3). The caller
+ * Starts a run for the owner, in the thread given or a new one. The caller
  * enqueues `run.advance`; the sweeper catches a lost send.
  */
 export async function createRun(values: {

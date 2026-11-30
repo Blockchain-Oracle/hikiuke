@@ -37,7 +37,7 @@ export async function stopEverything(userId: string, reason: string) {
   });
 }
 
-/** Clears the flag. Routines come back; stopped runs stay stopped (flows.md §4). */
+/** Clears the flag. Routines come back; stopped runs stay stopped. */
 export async function resumeEverything(userId: string) {
   return db.transaction(async (tx) => {
     await tx

@@ -1,5 +1,5 @@
 /**
- * Stop (one run) and the run half of Stop everything (flows.md §4). In one transaction: active runs
+ * Stop (one run) and the run half of Stop everything. In one transaction: active runs
  * become `stopping`, waiting approvals are cancelled, open questions close, and a NOTIFY tells every
  * worker to abort in-flight model calls and tools now. The worker then marks them `stopped`.
  */

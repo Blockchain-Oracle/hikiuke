@@ -1,5 +1,5 @@
 /**
- * ElevenLabs Agents (PLAN M6/S09b): live speech-to-speech calls with your agent. The browser talks
+ * ElevenLabs Agents: live speech-to-speech calls with your agent. The browser talks
  * to ElevenLabs directly with a short-lived token minted here, so the API key never leaves the
  * server. Claude is the brain (agent.prompt.llm); the agent has two client tools (open a job,
  * report status), hangs up on its own (end_call) and after a silence. Docs:

@@ -24,7 +24,7 @@ function plural(n: number) {
 }
 
 /**
- * Acting on several threads at once (Abu, Nov 30): mark read, mute, archive or delete. A thread
+ * Acting on several threads at once: mark read, mute, archive or delete. A thread
  * with a job still working is left alone and named, never stopped behind your back.
  */
 export function SelectionBar({

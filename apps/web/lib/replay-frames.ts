@@ -1,6 +1,6 @@
 /**
- * A browser job's recording as a list of pictures with what the agent did at each (messenger.md
- * §10). Plain data, so the server-rendered public replay and the client players share it.
+ * A browser job's recording as a list of pictures with what the agent did at each. Plain data,
+ * so the server-rendered public replay and the client players share it.
  */
 
 import type { RunEventView } from '@hikiuke/api-client/types';

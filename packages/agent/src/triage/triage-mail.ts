@@ -1,5 +1,5 @@
 /**
- * Mail triage end to end (messenger.md §9): code rules, then the classifier, then one decision.
+ * Mail triage end to end: code rules, then the classifier, then one decision.
  * Needs you → a job thread; worth telling → a line in the agent thread; everything else is filed
  * quietly with its reason. The owner never hears about codes, their own sign-ins or bulk mail.
  */

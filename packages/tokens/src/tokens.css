@@ -1,5 +1,5 @@
 /*
- * Hikiuke design tokens (context/product-fidelity/messenger.md §12, Nov 30).
+ * Hikiuke design tokens.
  * A messenger look: floating panels over a recolourable doodle wallpaper. The accent comes from the
  * owner's theme at runtime (--accent-color, set before first paint); everything else is here.
  * Amber means "needs you" and nothing else; red means Stop or Decline and nothing else.

@@ -1,6 +1,6 @@
 /**
- * Quarantined check for instructions hidden in external content (stack-runtime.md §7: a separate
- * small model with structured output and no tools). It only reports; it can't act. What it finds
+ * Quarantined check for instructions hidden in external content: a separate small model with
+ * structured output and no tools. It only reports; it can't act. What it finds
  * becomes a flagged step and an FYI in Needs you, and makes later actions in the run ask first.
  */
 

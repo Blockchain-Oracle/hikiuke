@@ -1,5 +1,5 @@
 /**
- * Paints the owner's appearance onto the page as CSS variables (messenger.md §12). Kept free of
+ * Paints the owner's appearance onto the page as CSS variables. Kept free of
  * imports and closures on purpose: the same function is serialised into an inline script that runs
  * before first paint (boot-script.ts), so the wallpaper and accent never flash.
  */

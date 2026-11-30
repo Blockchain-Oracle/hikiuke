@@ -1,5 +1,5 @@
 /**
- * Scheduled phone calls (Abu, 30 Nov): "call me at 3pm tomorrow about the trip". Hikiuke dials the
+ * Scheduled phone calls: "call me at 3pm tomorrow about the trip". Hikiuke dials the
  * owner's own number at that time and talks with them; nobody else is ever called.
  */
 

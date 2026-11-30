@@ -1,5 +1,5 @@
 /**
- * Public replay links (PLAN M9): a finished run shared as a read-only page anyone with the link
+ * Public replay links: a finished run shared as a read-only page anyone with the link
  * can open, no account needed. The page is built from the same redaction as an exported trace:
  * addresses masked, links without their query strings, tokens removed, no mail bodies.
  */

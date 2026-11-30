@@ -1,4 +1,4 @@
-/** Public replay links (PLAN M9): one live link per run, found by its token's hash. */
+/** Public replay links: one live link per run, found by its token's hash. */
 
 import { and, eq, gt, isNull, sql } from 'drizzle-orm';
 import { db } from '../client.ts';

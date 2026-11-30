@@ -15,7 +15,7 @@ interface Source {
   icon?: typeof Globe;
 }
 
-/** Each tool family shows the real logo of what it touched (Abu: "if you search Gmail, it should have that logo"). */
+/** Each tool family shows the real logo of what it touched (a Gmail search shows Gmail's). */
 function sourceFor(tool: string): Source | null {
   if (tool.startsWith('gmail_') || tool.startsWith('send_email')) {
     return { id: 'gmail', label: 'Gmail', logo: '/logos/gmail.svg' };
@@ -39,7 +39,7 @@ function sourceFor(tool: string): Source | null {
 }
 
 /**
- * The agent's steps folded into one line (Rusuban's "Checked 8 things"): how many things it did,
+ * The agent's steps folded into one line ("Checked 8 things"): how many things it did,
  * the logos of where it looked, and the full audit trail one tap away.
  */
 export function StepsFold({

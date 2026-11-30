@@ -67,7 +67,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 /**
- * A finished job, shared by its owner as a read-only page (PLAN M9): what was asked, the
+ * A finished job, shared by its owner as a read-only page: what was asked, the
  * recording, every step, what it asked before acting, and the result. No account needed.
  */
 export default async function ReplayPage({ params }: Props) {

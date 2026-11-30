@@ -11,7 +11,7 @@ import {
   useState,
 } from 'react';
 
-/** Every page of the settings stack (messenger.md §13). */
+/** Every page of the settings stack. */
 export const SETTINGS_PAGES = [
   'root',
   'appearance',
@@ -44,7 +44,7 @@ interface SettingsStack {
 const SettingsContext = createContext<SettingsStack | null>(null);
 
 /**
- * Settings live in the left column and stack like Telegram's: each page slides in over the last,
+ * Settings live in the left column as a stack: each page slides in over the last,
  * Back slides it away. `?settings=<page>` opens one directly (old links, OAuth returns, alerts).
  */
 export function SettingsProvider({ children }: { children: ReactNode }) {

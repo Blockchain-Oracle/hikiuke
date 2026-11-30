@@ -1,5 +1,5 @@
 /**
- * The agent opens its own threads (PLAN M9): when a job turns up separate work ("these three
+ * The agent opens its own threads: when a job turns up separate work ("these three
  * papers each need a summary"), it starts each as a new job in its own thread, marked with where it
  * came from. A few per job, never after reading content that tried to instruct it, never from a
  * job it opened itself, and every new job keeps the normal approvals.

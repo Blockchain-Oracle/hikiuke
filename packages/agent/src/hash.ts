@@ -1,4 +1,4 @@
-/** Canonical hashing that binds an approval to its exact values (flows.md §2, "Bound values"). */
+/** Canonical hashing that binds an approval to its exact values. */
 
 import { createHash, createHmac } from 'node:crypto';
 

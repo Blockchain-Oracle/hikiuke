@@ -138,7 +138,7 @@ export interface CallWindowProps {
 }
 
 /**
- * The call, as a small window over the app (Abu: "like a box, like an iMessage call"): you keep
+ * The call, as a small window over the app: you keep
  * using the app while you talk. Shows who's talking, what it heard, every job it opened with a
  * link, and mute / hang up. Collapsed it shows the last line; expanded, the whole conversation.
  */

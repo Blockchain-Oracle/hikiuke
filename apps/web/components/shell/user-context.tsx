@@ -9,7 +9,7 @@ export interface ShellUser {
   image: string | null;
   /** The owner's time zone, so every time reads the same on the server and in the browser. */
   timeZone: string;
-  /** Set for a Try it now workspace: when it ends unless kept (messenger.md §8). */
+  /** Set for a Try it now workspace: when it ends unless kept. */
   trialEndsAt: string | null;
   /** Sign-in providers this copy offers, for keeping a trial. */
   signInProviders: Array<'google' | 'github'>;

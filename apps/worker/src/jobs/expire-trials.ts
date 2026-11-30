@@ -1,5 +1,5 @@
 /**
- * Try it now workspaces end after a day unless kept (messenger.md §8): this deletes each one with
+ * Try it now workspaces end after a day unless kept: this deletes each one with
  * everything it made, after revoking what it connected at the provider.
  */
 

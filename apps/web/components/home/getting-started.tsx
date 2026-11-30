@@ -16,7 +16,7 @@ const ICONS: Record<GuideIcon, LucideIcon> = {
 const LOGO_SIZE = 18;
 
 /**
- * First-run guide (flows.md §11): only what is still left, in order. A routine that is on but
+ * First-run guide: only what is still left, in order. A routine that is on but
  * hasn't produced anything yet shows as waiting, so a quiet Home never looks broken.
  */
 export function GettingStarted({ cards }: { cards: readonly GuideCard[] }) {

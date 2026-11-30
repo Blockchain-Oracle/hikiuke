@@ -1,5 +1,5 @@
 /**
- * Deleting an account everywhere (messenger.md §8): revoke what it connected at the provider,
+ * Deleting an account everywhere: revoke what it connected at the provider,
  * delete its stored files, then delete every row. Used by Settings › Delete and by the trial expiry.
  */
 

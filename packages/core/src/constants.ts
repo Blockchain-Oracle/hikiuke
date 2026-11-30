@@ -22,7 +22,7 @@ export const ACTIVITY_PAGE_SIZE = 30;
 export const SOLARI_MAX_CONCURRENT_VMS = 2;
 export const CANARY_PATTERN = /AGW-CANARY-[A-Z0-9]+/g;
 
-/** Try it now (messenger.md §8): a trial lasts a day, with its own named limits. */
+/** Try it now: a trial lasts a day, with its own named limits. */
 export const TRIAL_LIFETIME_MS = 24 * HOUR_MS;
 export const TRIAL_DAILY_RUN_LIMIT = 20;
 export const TRIAL_DAILY_COST_LIMIT_MICROS = 1_000_000;

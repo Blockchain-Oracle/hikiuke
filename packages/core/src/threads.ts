@@ -1,5 +1,5 @@
 /**
- * Threads (messenger.md §3–§5): the agent's own thread, one thread per job, one channel per routine.
+ * Threads: the agent's own thread, one thread per job, one channel per routine.
  * Every run belongs to exactly one thread; the thread list is how people find their work.
  */
 
