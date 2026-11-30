@@ -64,7 +64,7 @@ sequenceDiagram
 
 ## Demo video
 
-[![Watch the Hikiuke demo (2:58)](apps/web/public/demo/poster.jpg)](https://youtu.be/WQNfJjXgOok)
+[![Watch the Hikiuke demo (2:58)](https://img.youtube.com/vi/WQNfJjXgOok/maxresdefault.jpg)](https://youtu.be/WQNfJjXgOok)
 
 **[Watch the demo on YouTube (2:58)](https://youtu.be/WQNfJjXgOok)**, or at [hikiuke.xyz/demo](https://hikiuke.xyz/demo). The core of it is one unattended run from trigger to result: a pull request opens on GitHub, a routine picks it up with nobody at the keyboard, tests the commit in a Solari sandbox, maps what it touches with Graphify, screens it for hidden instructions and posts one review (it never approves or merges). Everything on screen is the live app; waits are cut. While recording, a computer-use agent drove the browser for some steps (typing the jobs, opening the pull request, pressing Approve and Stop); everything Hikiuke did is its own.
 

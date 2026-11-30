@@ -26,14 +26,14 @@ export function FilmPlayer({ film }: { film: DemoFilm }) {
               aria-label={`Play the demo, ${film.length}`}
             >
               <Image
-                src="/demo/poster.jpg"
-                alt="Abu beside the words My agent called me, with a Hikiuke incoming-call card"
+                src="/demo/poster-hand-it-over.jpg"
+                alt="Abu beside the words Hand it over. Walk away."
                 fill
                 priority
                 sizes="(min-width: 1024px) 70vw, 100vw"
                 className="object-cover transition-transform duration-500 group-hover:scale-[1.02]"
               />
-              <span className="absolute bottom-5 left-5 flex items-center gap-3 rounded-full bg-black/70 py-2 pr-5 pl-2 text-[15px] font-semibold text-white backdrop-blur">
+              <span className="absolute bottom-5 left-1/2 flex -translate-x-1/2 items-center gap-3 rounded-full bg-black/70 py-2 pr-5 pl-2 text-[15px] font-semibold text-white backdrop-blur">
                 <span className="flex size-10 items-center justify-center rounded-full bg-[var(--accent-color)]">
                   <Play className="size-5 fill-white" />
                 </span>
