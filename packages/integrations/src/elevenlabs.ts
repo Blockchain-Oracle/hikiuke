@@ -17,11 +17,18 @@ const REQUEST_TIMEOUT_MS = 20_000;
 const TURN_TIMEOUT_S = 8;
 const SILENCE_END_CALL_S = 45;
 const VOICE_LLM = 'claude-sonnet-5-5';
-/** The voice and speech model the agent speaks with. */
+/**
+ * The voice it speaks with: Juniper (grounded, professional, US English), one of ElevenLabs' own
+ * permanent library voices; the old default voices are retired on 2026-12-31. v4 Turbo is the
+ * model ElevenLabs recommends for agents (expressive, ~100 ms); its "[happy]"-style tags are
+ * stripped from captions and saved transcripts.
+ */
 const VOICE = {
   model_id: 'eleven_v4_turbo',
-  voice_id: 'cjVigY5qzO86Huf0OWal',
+  voice_id: 'aMSt68OGf4xUZAnLpTU8',
 };
+/** Waits for the owner to finish a thought instead of jumping in at the first pause. */
+const TURN_EAGERNESS = 'patient';
 
 export function isElevenLabsConfigured(): boolean {
   return Boolean(process.env.ELEVENLABS_API_KEY && process.env.ELEVENLABS_AGENT_ID);
@@ -239,7 +246,11 @@ function conversationConfig(toolIds: readonly string[]) {
     },
     tts: VOICE,
     asr: { keywords: ASR_KEYWORDS },
-    turn: { turn_timeout: TURN_TIMEOUT_S, silence_end_call_timeout: SILENCE_END_CALL_S },
+    turn: {
+      turn_timeout: TURN_TIMEOUT_S,
+      silence_end_call_timeout: SILENCE_END_CALL_S,
+      turn_eagerness: TURN_EAGERNESS,
+    },
   };
 }
 

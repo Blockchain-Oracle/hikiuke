@@ -13,11 +13,12 @@ import {
 } from 'react';
 import { useUser } from '@/components/shell/user-context';
 import { BrowserEngine, recognitionClass } from './browser-engine';
-import { playHangUp, startRinging } from './call-sounds';
+import { playConnected, playHangUp, startRinging } from './call-sounds';
 import {
   type CallEngineHandle,
   type CallJob,
   type CallSnapshot,
+  type CallState,
   type CallSummary,
   EMPTY_SNAPSHOT,
 } from './call-types';
@@ -25,6 +26,8 @@ import { CallWindow } from './call-window';
 import { ElevenLabsEngine } from './elevenlabs-engine';
 import { useMicPermission } from './use-mic-permission';
 
+/** The agent has picked up and the call is under way. */
+const LIVE_STATES: readonly CallState[] = ['listening', 'thinking', 'speaking'];
 /** The ended window stays up this long, so you can see it saved and open the chat. */
 const ENDED_CLOSE_MS = 8_000;
 
@@ -150,6 +153,12 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
     if (!ringing) return;
     return startRinging();
   }, [ringing]);
+
+  // A soft chime the moment the ringing gives way to a live call.
+  const answered = open && LIVE_STATES.includes(snapshot.state);
+  useEffect(() => {
+    if (answered) playConnected();
+  }, [answered]);
 
   const close = useCallback(() => {
     setOpen(false);

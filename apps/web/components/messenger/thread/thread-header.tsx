@@ -146,13 +146,22 @@ export function ThreadHeader({
               <button
                 type="button"
                 onClick={voice.startCall}
-                className="flex size-11 items-center justify-center rounded-full bg-panel text-muted-foreground shadow-float hover:text-[var(--accent-color)]"
-                aria-label="Call Hikiuke"
+                className={cn(
+                  'flex size-11 items-center justify-center rounded-full shadow-float',
+                  voice.inCall
+                    ? 'bg-[var(--accent-color)] text-white'
+                    : 'bg-panel text-muted-foreground hover:text-[var(--accent-color)]',
+                )}
+                aria-label={voice.inCall ? 'Show the call' : 'Call Hikiuke'}
               >
                 <Phone className="size-5" />
               </button>
             </TooltipTrigger>
-            <TooltipContent>Talk to Hikiuke: hand over jobs by voice</TooltipContent>
+            <TooltipContent>
+              {voice.inCall
+                ? "You're on a call with Hikiuke"
+                : 'Talk to Hikiuke: hand over jobs by voice'}
+            </TooltipContent>
           </Tooltip>
         )}
         <Tooltip>
