@@ -3,9 +3,10 @@
  * the trial made becomes the real account's, so nothing is copied and nothing is lost.
  */
 
+import { uploadPrefix } from '@hikiuke/core/attachments';
 import { and, eq, lt, ne, sql } from 'drizzle-orm';
 import { db } from '../client.ts';
-import { connections, threads, user } from '../schema.ts';
+import { connections, runs, threads, user } from '../schema.ts';
 
 /** Tables whose rows belong to one user and carry no per-user uniqueness. */
 const OWNED_TABLES = [
@@ -59,6 +60,19 @@ export async function moveAccount(fromUserId: string, toUserId: string) {
         WHERE user_id = ${fromUserId}
           AND NOT EXISTS (SELECT 1 FROM ${sql.identifier(table)} WHERE user_id = ${toUserId})`);
     }
+    // Files the trial attached move to the account's own folder (the caller moves the objects);
+    // the requests and notes that name them follow.
+    const from = uploadPrefix(fromUserId);
+    const to = uploadPrefix(toUserId);
+    await tx.execute(sql`
+      UPDATE runs SET request = replace(request, ${from}, ${to})
+      WHERE user_id = ${toUserId} AND position(${from} in request) > 0`);
+    await tx.execute(sql`
+      UPDATE run_notes SET text = replace(text, ${from}, ${to})
+      WHERE user_id = ${toUserId} AND position(${from} in text) > 0`);
+    await tx.execute(sql`
+      UPDATE agent_notes SET data = replace(data::text, ${from}, ${to})::jsonb
+      WHERE user_id = ${toUserId} AND position(${from} in data::text) > 0`);
     // Accounts a trial connected live under the trial's provider identity: ask to reconnect them.
     await tx
       .update(connections)
@@ -86,6 +100,12 @@ export async function listExpiredTrials(olderThan: Date) {
 /** Deletes the user row; every owned row goes with it (cascade). External clean-up comes first. */
 export async function deleteUser(userId: string) {
   await db.delete(user).where(eq(user.id, userId));
+}
+
+/** Every run's id, so its stored frames can be deleted with the account. */
+export async function listUserRunIds(userId: string): Promise<string[]> {
+  const rows = await db.select({ id: runs.id }).from(runs).where(eq(runs.userId, userId));
+  return rows.map((r) => r.id);
 }
 
 export async function listUserConnections(userId: string) {

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { putObject, uploadPrefix } from '@hikiuke/integrations/storage';
+import { uploadPrefix } from '@hikiuke/core/attachments';
+import { putObject } from '@hikiuke/integrations/storage';
 import { NextResponse } from 'next/server';
 import { apiError, withUser } from '@/lib/api';
 

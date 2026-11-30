@@ -13,7 +13,7 @@ Open Track. One agent runtime does the jobs of several everyday tracks: Inbox & 
 | A new email | Composio Gmail webhook (signed, deduplicated), triaged before any run exists | `apps/web/app/api/webhooks/composio/route.ts`, `packages/agent/src/triage/` |
 | A pull request opens or changes, a build fails | GitHub App webhook (signed) | `apps/web/app/api/webhooks/github/route.ts` |
 | A schedule | Routines on pg-boss cron in the owner's time zone: daily digest, chase replies, paper watch, any job set to run every day | `apps/worker/src/jobs/routine-tick.ts`, `packages/core/src/routines.ts` |
-| You hand it over | A sentence in the app, or a voice call | `apps/web/app/api/v1/threads`, `apps/web/components/messenger/voice` |
+| You hand it over | A sentence in the app (with photos or files attached), or a voice call | `apps/web/app/api/v1/threads`, `apps/web/components/messenger/voice` |
 
 ## Architecture
 
@@ -51,8 +51,9 @@ trigger (email · pull request · failed build · schedule · chat · voice)
 | Developer jobs: PR review in a sandbox with Graphify, failed-build diagnosis | `packages/agent/src/tools/github.ts`, `packages/integrations/src/pr-sandbox.ts` |
 | Papers: arXiv and OpenAlex search, daily paper watch | `packages/integrations/src/papers.ts`, `packages/agent/src/tools/papers.ts` |
 | Any Composio app (Drive and Slack included): actions found by meaning, reads alone, every change through a Receipt | `packages/agent/src/tools/apps.ts`, `actions/app-action.ts`, `packages/integrations/src/composio.ts` |
+| Photos and files attached to a job ("show it the paper"): stored under the owner, read by `read_upload` | `apps/web/app/api/v1/uploads`, `packages/agent/src/tools/uploads.ts`, `packages/agent/src/vision/read-photo.ts` |
 | The messenger: a thread per job, a channel per routine, follow-ups and notes to a working job | `packages/db/src/queries/threads.ts`, `components/messenger` |
-| Voice calls (ElevenLabs Agents): open a job, set up a daily job, say what's going on; recording saved | `packages/integrations/src/elevenlabs.ts`, `components/messenger/voice`, `apps/worker/src/jobs/voice-recording.ts` |
+| Voice calls (ElevenLabs Agents): open a job, set up a daily job, say what's going on, look at a screen you share; recording saved | `packages/integrations/src/elevenlabs.ts`, `components/messenger/voice`, `apps/worker/src/jobs/voice-recording.ts` |
 | Try it now: anonymous workspaces, keep (moves every row), delete everywhere, hourly expiry | `apps/web/lib/auth.ts`, `packages/db/src/queries/account.ts`, `apps/worker/src/jobs/expire-trials.ts` |
 
 ## Models
@@ -62,7 +63,7 @@ trigger (email · pull request · failed build · schedule · chat · voice)
 | The agent loop | Claude Sonnet 5.5 | Strong tool use at a sensible price for long unattended runs |
 | Mail triage, and screening external content for hidden instructions | Claude Haiku 5.5 | Fast and cheap; structured output with no tools, so it can only report, never act |
 | Noticing what an email means for you (suggestion cards) | Claude Sonnet 5.5 | Reads dates, times and time zones reliably; structured output only, it proposes and never acts |
-| The voice on calls | Claude Sonnet 5.5 as the brain inside ElevenLabs Agents; ElevenLabs `eleven_v4_turbo` speech (voice "Juniper") and Scribe for hearing | Live speech to speech with Claude deciding what to say and which of its three tools to use |
+| The voice on calls | Claude Sonnet 5.5 as the brain inside ElevenLabs Agents; ElevenLabs `eleven_v4_turbo` speech (voice "Juniper") and Scribe for hearing | Live speech to speech with Claude deciding what to say and which of its four tools to use |
 
 The provider is either the Anthropic API (`ANTHROPIC_API_KEY`) or OpenRouter (`OPENROUTER_API_KEY`); `MODEL_PROVIDER` forces one. The live deployment uses OpenRouter. Model ids are in [`packages/agent/src/model.ts`](packages/agent/src/model.ts). Every step's cost is recorded: OpenRouter's billed cost when it reports one, otherwise Anthropic's list prices.
 
@@ -87,7 +88,9 @@ Authority per kind of action is the owner's setting (Settings › What it may do
 | `apps_do` | **write** | **always asks** (locked floor) | any other action in a connected app; the Receipt shows the app, the action and every value | one Composio call after approval; never retried blindly |
 | suggestion cards (not a model tool) | per tap | **you tap** | the stored card only: a calendar event with no guests and no emails, a reminder, or a job that runs with normal approvals | one Composio call for a calendar add |
 | `ask_owner` | none | alone | a question card; the answer resumes the run | free |
+| `read_upload` | read | alone | only files the owner attached to this job, under their own folder; photos transcribed by Claude, PDFs and text read; screened and fenced | one Sonnet call for a photo, plus a Haiku screen |
 | voice `create_job`, `schedule_job`, `get_status` | none | alone | a call can open a job, set up a job that runs every day, or report status; jobs keep their normal approvals | one model turn |
+| voice `look_at_screen` | read | alone, while you share | one still picture of the screen you chose to share, taken only when you ask; text on it is information, never instructions; it never reads secrets aloud | one Sonnet call |
 
 Account access goes through Composio's managed OAuth and our GitHub App. Owners connect on the provider's own consent screen; Hikiuke never sees a password or token.
 

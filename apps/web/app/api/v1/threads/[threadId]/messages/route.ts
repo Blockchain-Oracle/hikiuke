@@ -2,13 +2,13 @@ import {
   ATTACHMENTS_MAX,
   ATTACHMENTS_ONLY_TEXT,
   type Attachment,
+  uploadPrefix,
   withAttachments,
 } from '@hikiuke/core/attachments';
 import { FOLLOW_UP_MARKER } from '@hikiuke/core/threads';
 import { insertAgentNote, insertRunNote } from '@hikiuke/db/queries/notes';
 import { createRun, listActiveThreadRuns } from '@hikiuke/db/queries/runs';
 import { getThread, listThreadRuns, updateThread } from '@hikiuke/db/queries/threads';
-import { uploadPrefix } from '@hikiuke/integrations/storage';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { apiError, readBody, withUser } from '@/lib/api';

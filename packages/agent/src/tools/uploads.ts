@@ -3,9 +3,9 @@
  * owner's uploads can be read; what's in them is screened and fenced like an email.
  */
 
-import { isPhoto } from '@hikiuke/core/attachments';
+import { isPhoto, uploadPrefix } from '@hikiuke/core/attachments';
 import { fileToText } from '@hikiuke/integrations/documents';
-import { getObject, uploadPrefix } from '@hikiuke/integrations/storage';
+import { getObject } from '@hikiuke/integrations/storage';
 import { type ToolSet, tool } from 'ai';
 import { z } from 'zod';
 import type { RunContext } from '../context.ts';

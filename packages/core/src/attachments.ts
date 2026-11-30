@@ -14,6 +14,11 @@ export interface Attachment {
 
 export const ATTACHMENTS_MAX = 5;
 
+/** Files the owner hands over live under the owner, so only their own runs can read them. */
+export function uploadPrefix(userId: string): string {
+  return `uploads/${userId}/`;
+}
+
 /** What a message says when the owner sends only files. */
 export const ATTACHMENTS_ONLY_TEXT = 'Read this and handle what it needs.';
 

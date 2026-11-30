@@ -1,4 +1,5 @@
-import { getObject, uploadPrefix } from '@hikiuke/integrations/storage';
+import { uploadPrefix } from '@hikiuke/core/attachments';
+import { getObject } from '@hikiuke/integrations/storage';
 import { apiError, withUser } from '@/lib/api';
 import { isUuid } from '@/lib/server/threads';
 

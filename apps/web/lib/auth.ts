@@ -6,6 +6,7 @@
 
 import 'server-only';
 
+import { uploadPrefix } from '@hikiuke/core/attachments';
 import {
   DEFAULT_DAILY_COST_LIMIT_MICROS,
   DEFAULT_DAILY_RUN_LIMIT,
@@ -17,6 +18,7 @@ import {
 import { db } from '@hikiuke/db/client';
 import { moveAccount } from '@hikiuke/db/queries/account';
 import * as schema from '@hikiuke/db/schema';
+import { movePrefix } from '@hikiuke/integrations/storage';
 import { type BetterAuthOptions, betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { nextCookies } from 'better-auth/next-js';
@@ -102,6 +104,14 @@ export const auth = betterAuth({
       emailDomainName: 'trial.hikiuke.invalid',
       onLinkAccount: async ({ anonymousUser, newUser }) => {
         await moveAccount(anonymousUser.user.id, newUser.user.id);
+        // The rows now name the account's own upload folder; the files follow them there.
+        await movePrefix(uploadPrefix(anonymousUser.user.id), uploadPrefix(newUser.user.id)).catch(
+          (error: unknown) =>
+            console.warn(
+              '[auth] moving trial uploads failed',
+              error instanceof Error ? error.message : error,
+            ),
+        );
       },
     }),
     nextCookies(),
