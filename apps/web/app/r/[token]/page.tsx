@@ -22,6 +22,7 @@ const SOURCE_LABEL: Record<string, string> = {
   routine: 'A routine started it',
   suggestion: 'Started from a suggestion',
   trap_pack: 'A Trap Pack run',
+  agent: 'Hikiuke opened it from another job',
 };
 
 const DECISION_LABEL: Record<ApprovalStatus, string> = {

@@ -10,6 +10,7 @@ import { callTools } from './calls.ts';
 import { githubTools } from './github.ts';
 import { gmailTools } from './gmail.ts';
 import { paperTools } from './papers.ts';
+import { threadTools } from './threads.ts';
 import { uploadTools } from './uploads.ts';
 import { webTools } from './web.ts';
 
@@ -24,6 +25,7 @@ export function buildTools(ctx: RunContext): ToolSet {
     ...appTools(ctx),
     ...uploadTools(ctx),
     ...callTools(ctx),
+    ...threadTools(ctx),
     [ASK_OWNER]: askOwnerTool,
   };
 }

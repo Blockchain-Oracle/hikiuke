@@ -1,6 +1,6 @@
 import { ACTIVITY_PAGE_SIZE } from '@hikiuke/core/constants';
 import { ACTIVE_RUN_STATUSES, type RunSource, type RunStatus } from '@hikiuke/core/runs';
-import { and, desc, eq, inArray, lt } from 'drizzle-orm';
+import { and, desc, eq, inArray, lt, sql } from 'drizzle-orm';
 import { db } from '../client.ts';
 import { runs } from '../schema.ts';
 import { threadForNewRun, touchThread } from './threads.ts';
@@ -116,4 +116,19 @@ export async function listStaleQueuedRuns(olderThan: Date) {
     .select({ id: runs.id })
     .from(runs)
     .where(and(inArray(runs.status, ['queued', 'stopping']), lt(runs.createdAt, olderThan)));
+}
+
+/** Jobs the agent opened from one run (start_thread), for its per-run limit. */
+export async function countRunsOpenedFrom(userId: string, parentRunId: string): Promise<number> {
+  const [row] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(runs)
+    .where(
+      and(
+        eq(runs.userId, userId),
+        eq(runs.source, 'agent'),
+        sql`position(${`(run ${parentRunId})`} in ${runs.request}) > 0`,
+      ),
+    );
+  return row?.n ?? 0;
 }

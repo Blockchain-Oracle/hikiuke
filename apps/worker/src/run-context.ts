@@ -11,6 +11,7 @@ import { insertNotice } from '@hikiuke/db/queries/notices';
 import { getOwner, listAllowedRecipients } from '@hikiuke/db/queries/owner';
 import { getRoutine } from '@hikiuke/db/queries/routines';
 import { loadRunForWorker } from '@hikiuke/db/queries/runs';
+import { enqueueAdvance } from '@hikiuke/db/queue';
 import { listCatalogueApps } from '@hikiuke/integrations/composio';
 import type { PgBoss } from 'pg-boss';
 import { browserSessions } from './browser/sessions.ts';
@@ -140,6 +141,9 @@ export async function buildRunContext(
         { approvalId },
         { startAfter: RECONCILE_DELAY_SECONDS },
       );
+    },
+    enqueueRun: async (runId) => {
+      await enqueueAdvance(boss, runId);
     },
   };
 }

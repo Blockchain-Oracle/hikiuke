@@ -16,7 +16,7 @@ import type {
   ThreadRunView,
 } from '@hikiuke/api-client/types';
 import { type Attachment, ownerMessage, splitAttachments } from '@hikiuke/core/attachments';
-import { isActiveRun } from '@hikiuke/core/runs';
+import { isActiveRun, openedFromTitle } from '@hikiuke/core/runs';
 import { sameDay } from '@/lib/format';
 import { type ReplayFrame, replayFrames } from '@/lib/replay-frames';
 
@@ -75,6 +75,12 @@ function latestStepText(events: RunEventView[]): string | null {
   return null;
 }
 
+/** What started a run, for the chip at its top; a job the agent opened names its parent. */
+function triggerText(run: ThreadRunView): string {
+  const parent = run.run.source === 'agent' ? openedFromTitle(run.run.request) : null;
+  return parent ? `Opened by Hikiuke from "${parent}"` : run.run.triggerSummary;
+}
+
 function runItems(run: ThreadRunView): ChatItem[] {
   const items: ChatItem[] = [];
   const start = run.run.createdAt;
@@ -91,7 +97,7 @@ function runItems(run: ThreadRunView): ChatItem[] {
       type: 'trigger',
       key: `${run.run.id}-trigger`,
       at: start,
-      text: run.run.triggerSummary,
+      text: triggerText(run),
     });
   }
 

@@ -86,4 +86,6 @@ export interface RunContext {
   hasFlaggedContent(): boolean;
   isStopped(): Promise<boolean>;
   enqueueReconcile(approvalId: string): Promise<void>;
+  /** Starts a run the agent opened (start_thread). */
+  enqueueRun(runId: string): Promise<void>;
 }

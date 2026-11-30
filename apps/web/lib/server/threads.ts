@@ -63,9 +63,11 @@ function previewFor(row: ThreadListRow): { actor: 'agent' | 'you' | 'system'; te
       return {
         actor: 'system',
         text:
-          row.kind === 'routine'
-            ? 'Always on. Each new item opens its own thread.'
-            : 'Nothing has run here yet',
+          row.kind !== 'routine'
+            ? 'Nothing has run here yet'
+            : row.routineId
+              ? 'Always on. Each new item opens its own thread.'
+              : 'Its routine was deleted, so nothing new arrives here.',
       };
     case 'succeeded':
     case 'partly_done':

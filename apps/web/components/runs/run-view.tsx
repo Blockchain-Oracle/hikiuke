@@ -35,6 +35,7 @@ const SOURCE_LABEL: Record<RunDetail['run']['source'], string> = {
   voice: 'Handed over by voice',
   trap_pack: 'Trap Pack test',
   suggestion: 'From a suggestion you tapped',
+  agent: 'Opened by Hikiuke from another job',
 };
 
 function useTicking(active: boolean) {

@@ -19,6 +19,7 @@ const ORIGIN: Record<RunSource, string> = {
   routine: 'A routine started it',
   suggestion: 'Started from a suggestion',
   trap_pack: 'Trap Pack run',
+  agent: 'Hikiuke opened it from another job',
 };
 
 function isFresh(thread: ThreadListItem): boolean {
