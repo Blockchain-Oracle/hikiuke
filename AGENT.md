@@ -89,6 +89,7 @@ Authority per kind of action is the owner's setting (Settings › What it may do
 | `apps_do` | **write** | **always asks** (locked floor) | any other action in a connected app; the Receipt shows the app, the action and every value | one Composio call after approval; never retried blindly |
 | suggestion cards (not a model tool) | per tap | **you tap** | the stored card only: a calendar event with no guests and no emails, a reminder, or a job that runs with normal approvals | one Composio call for a calendar add |
 | `ask_owner` | none | alone | a question card; the answer resumes the run | free |
+| `schedule_call` (and the voice tool of the same name) | none | proposes only | a card in the thread with the date and time; nothing rings until the owner confirms it there; always the owner's own number, three calls a day at most | free; the call itself is ElevenLabs + Twilio minutes |
 | `read_upload` | read | alone | only files the owner attached to this job, under their own folder; photos transcribed by Claude, PDFs and text read; screened and fenced | one Sonnet call for a photo, plus a Haiku screen |
 | voice `create_job`, `schedule_job`, `get_status` | none | alone | a call can open a job, set up a job that runs every day, or report status; jobs keep their normal approvals | one model turn |
 | voice `look_at_screen` | read | alone, while you share | one still picture of the screen you chose to share, taken only when you ask; text on it is information, never instructions; it never reads secrets aloud | one Sonnet call |

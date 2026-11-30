@@ -99,7 +99,7 @@ function RootPage() {
           icon={Phone}
           colour="bg-green-500"
           title="Calls"
-          hint="The voice Hikiuke speaks with"
+          hint="Your number and the voice Hikiuke speaks with"
           onClick={() => push('calls')}
         />
       </Group>

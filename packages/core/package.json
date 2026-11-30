@@ -19,7 +19,8 @@
     "./appearance": "./src/appearance.ts",
     "./suggestions": "./src/suggestions.ts",
     "./attachments": "./src/attachments.ts",
-    "./voices": "./src/voices.ts"
+    "./voices": "./src/voices.ts",
+    "./calls": "./src/calls.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p ."

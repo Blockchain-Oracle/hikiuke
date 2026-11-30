@@ -16,6 +16,8 @@ const RECONCILE_RETRY_LIMIT = 5;
 const VOICE_RECORDING_RETRIES = 8;
 const VOICE_RECORDING_RETRY_SECONDS = 15;
 const RECONCILE_RETRY_DELAY_SECONDS = 30;
+/** Retries every 15 s for up to an hour: covers the longest call we'd expect. */
+const AFTER_CALL_RETRIES = 240;
 
 export function createBoss(role: 'sender' | 'worker'): PgBoss {
   assertDatabaseConfigured();
@@ -53,6 +55,12 @@ export async function ensureQueues(boss: PgBoss): Promise<void> {
   });
   await boss.createQueue(QUEUES.mailNotice, { retryLimit: RUN_RETRY_LIMIT });
   await boss.createQueue(QUEUES.cardDue, { retryLimit: RUN_RETRY_LIMIT });
+  await boss.createQueue(QUEUES.placeCall, { retryLimit: 0 });
+  // A call can last a while: keep looking until it's over and processed.
+  await boss.createQueue(QUEUES.afterCall, {
+    retryLimit: AFTER_CALL_RETRIES,
+    retryDelay: VOICE_RECORDING_RETRY_SECONDS,
+  });
   await boss.createQueue(QUEUES.notify, {
     retryLimit: RECONCILE_RETRY_LIMIT,
     retryDelay: RUN_RETRY_DELAY_SECONDS,

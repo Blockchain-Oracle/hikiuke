@@ -14,6 +14,7 @@ import {
   Mail,
   Mic,
   Paperclip,
+  PhoneCall,
   Plane,
   Plus,
 } from 'lucide-react';
@@ -53,6 +54,7 @@ const STARTERS = [
   },
   { icon: Mail, label: 'Draft an email', text: 'Draft a reply to ' },
   { icon: CalendarClock, label: 'Find a meeting time', text: 'Find a time this week for ' },
+  { icon: PhoneCall, label: 'Schedule a call', text: 'Call me at  tomorrow about ' },
 ] as const;
 
 const MAX_ROWS_PX = 180;

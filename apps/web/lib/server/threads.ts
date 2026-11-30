@@ -3,12 +3,15 @@
 import 'server-only';
 
 import { ATTACHMENTS_ONLY_TEXT } from '@hikiuke/core/attachments';
+import { maskPhoneNumber } from '@hikiuke/core/calls';
 import type { RunSource, RunStatus } from '@hikiuke/core/runs';
 import { threadAvatarFor } from '@hikiuke/core/threads';
+import { listThreadCalls } from '@hikiuke/db/queries/calls';
 import type { AgentNoteRow } from '@hikiuke/db/queries/notes';
 import { listAgentNotes, listRunNotes } from '@hikiuke/db/queries/notes';
 import { listRunNotices } from '@hikiuke/db/queries/notices';
 import { getRoutine } from '@hikiuke/db/queries/routines';
+import { getSettings } from '@hikiuke/db/queries/settings';
 import { getThread, listThreadRuns, type ThreadListRow } from '@hikiuke/db/queries/threads';
 import { loadRunDetail } from './run-detail.ts';
 
@@ -138,11 +141,14 @@ export async function loadThreadDetail(userId: string, threadId: string) {
   if (!isUuid(threadId)) return null;
   const thread = await getThread(userId, threadId);
   if (!thread) return null;
-  const [runRows, notes, routine] = await Promise.all([
+  const [runRows, notes, routine, calls, settings] = await Promise.all([
     listThreadRuns(userId, thread.id),
     thread.kind === 'agent' ? listAgentNotes(userId) : Promise.resolve([]),
     thread.routineId ? getRoutine(userId, thread.routineId) : Promise.resolve(null),
+    listThreadCalls(userId, thread.id),
+    getSettings(userId),
   ]);
+  const phone = settings?.phoneNumber ? maskPhoneNumber(settings.phoneNumber) : null;
   const runs = await Promise.all(
     runRows.map(async (run) => {
       const [detail, notices, runNotes] = await Promise.all([
@@ -186,5 +192,15 @@ export async function loadThreadDetail(userId: string, threadId: string) {
     },
     runs: runs.filter((r) => r !== null),
     notes: notes.map(agentNoteView),
+    calls: calls.map((c) => ({
+      id: c.id,
+      at: c.at.toISOString(),
+      topic: c.topic,
+      status: c.status,
+      outcome: c.outcome,
+      phone,
+      noteId: c.noteId,
+      createdAt: c.createdAt.toISOString(),
+    })),
   };
 }

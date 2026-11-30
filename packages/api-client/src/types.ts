@@ -1,6 +1,7 @@
 /** Response shapes of /api/v1. Plain data, safe to import in any client. Dates are ISO strings. */
 
 import type { ActionKind, ApprovalStatus } from '@hikiuke/core/actions';
+import type { ScheduledCallStatus } from '@hikiuke/core/calls';
 import type { AccountProvider, ConnectionStatus } from '@hikiuke/core/providers';
 import type { ReceiptPreview } from '@hikiuke/core/receipts';
 import type { RunEventKind, RunSource, RunStatus } from '@hikiuke/core/runs';
@@ -209,6 +210,22 @@ export interface ThreadDetail {
   runs: ThreadRunView[];
   /** The agent thread's own notes; empty for other threads. */
   notes: AgentNoteView[];
+  /** Phone calls asked for in this thread (scheduled, done, missed…), oldest first. */
+  calls: ScheduledCallView[];
+}
+
+/** A phone call the owner asked for at a time (core/calls.ts). */
+export interface ScheduledCallView {
+  id: string;
+  at: string;
+  topic: string;
+  status: ScheduledCallStatus;
+  outcome: string | null;
+  /** The owner's number, masked; null until they add one. */
+  phone: string | null;
+  /** The agent-thread note holding the recording and transcript, once it's done. */
+  noteId: string | null;
+  createdAt: string;
 }
 
 export interface ThreadMessageResult {

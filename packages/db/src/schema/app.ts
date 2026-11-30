@@ -5,6 +5,7 @@
 
 import type { ActionKind, ApprovalStatus, AuthorityLevel } from '@hikiuke/core/actions';
 import type { Appearance } from '@hikiuke/core/appearance';
+import type { ScheduledCallStatus } from '@hikiuke/core/calls';
 import type { AccountProvider, ConnectionStatus } from '@hikiuke/core/providers';
 import type { ReceiptPreview } from '@hikiuke/core/receipts';
 import type { RunEventKind, RunSource, RunStatus } from '@hikiuke/core/runs';
@@ -434,4 +435,33 @@ export const shareLinks = pgTable(
     createdAt: createdAt(),
   },
   (t) => [unique('share_links_token').on(t.tokenHash), index('share_links_run_idx').on(t.runId)],
+);
+
+/**
+ * A phone call the owner asked for at a time (core/calls.ts). Each reschedule bumps `version`, so a
+ * queued dial for the old time finds it stale and does nothing.
+ */
+export const scheduledCalls = pgTable(
+  'scheduled_calls',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: ownerId(),
+    threadId: uuid('thread_id').references(() => threads.id, { onDelete: 'set null' }),
+    runId: uuid('run_id').references(() => runs.id, { onDelete: 'set null' }),
+    at: timestamp('at', { withTimezone: true }).notNull(),
+    topic: text('topic').notNull(),
+    status: text('status').$type<ScheduledCallStatus>().notNull().default('proposed'),
+    version: integer('version').notNull().default(0),
+    conversationId: text('conversation_id'),
+    /** The call note in the agent thread, with the recording and transcript. */
+    noteId: uuid('note_id').references(() => agentNotes.id, { onDelete: 'set null' }),
+    /** Why it didn't ring or wasn't answered, in plain words. */
+    outcome: text('outcome'),
+    createdAt: createdAt(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('scheduled_calls_thread_idx').on(t.threadId),
+    index('scheduled_calls_user_idx').on(t.userId, t.at),
+  ],
 );

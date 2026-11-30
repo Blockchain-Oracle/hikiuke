@@ -24,6 +24,10 @@ export const QUEUES = {
   mailNotice: 'mail.notice',
   /** A card the owner accepted for later: a reminder to post and push, or a job to start. */
   cardDue: 'card.due',
+  /** A scheduled phone call's moment came: dial the owner's own number. */
+  placeCall: 'call.place',
+  /** After a phone call: was it answered, and save its recording, transcript and jobs. */
+  afterCall: 'call.after',
 } as const;
 
 export type QueueName = (typeof QUEUES)[keyof typeof QUEUES];

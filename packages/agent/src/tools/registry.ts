@@ -6,6 +6,7 @@ import { appTools } from './apps.ts';
 import { ASK_OWNER, askOwnerTool } from './ask-owner.ts';
 import { browserTools } from './browser.ts';
 import { calendarTools } from './calendar.ts';
+import { callTools } from './calls.ts';
 import { githubTools } from './github.ts';
 import { gmailTools } from './gmail.ts';
 import { paperTools } from './papers.ts';
@@ -22,6 +23,7 @@ export function buildTools(ctx: RunContext): ToolSet {
     ...githubTools(ctx),
     ...appTools(ctx),
     ...uploadTools(ctx),
+    ...callTools(ctx),
     [ASK_OWNER]: askOwnerTool,
   };
 }

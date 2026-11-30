@@ -50,6 +50,20 @@ function jobNote(title: string, progress: JobProgress): string | null {
   }
 }
 
+/** "Monday 30 November 2026, 17:20 (Africa/Lagos)": so "tomorrow at 3" means a real date. */
+function todayLabel(): string {
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const now = new Intl.DateTimeFormat('en-GB', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(new Date());
+  return `${now} (${zone})`;
+}
+
 interface EngineProps {
   token: string;
   firstName: string;
@@ -183,6 +197,22 @@ function Session({
           params,
           (title) => `Started. It has its own thread called "${title}".`,
         ),
+      schedule_call: async (params: { when: string; topic: string }) => {
+        const response = await fetch('/api/v1/calls', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(params),
+        });
+        const body = (await response.json().catch(() => null)) as
+          | { ok: true; label: string }
+          | { error?: { message?: string } }
+          | null;
+        if (!body || !('ok' in body)) {
+          const reason = body && 'error' in body ? body.error?.message : null;
+          return `It wasn't set up: ${reason ?? 'the app did not answer'}. Tell them.`;
+        }
+        return `A card for ${body.label} is in their Hikiuke chat. It isn't booked until they confirm the time there.`;
+      },
       schedule_job: (params: { request: string; title: string; time: string }) =>
         openJob(
           '/api/v1/voice/routine',
@@ -272,7 +302,7 @@ function Session({
         conversationRef.current.startSession({
           conversationToken: token,
           connectionType: 'webrtc',
-          dynamicVariables: { first_name: firstName },
+          dynamicVariables: { first_name: firstName, today: todayLabel() },
           overrides: { tts: { voiceId } },
         });
       })();

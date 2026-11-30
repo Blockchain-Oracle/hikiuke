@@ -11,6 +11,7 @@ import type {
   QuestionView,
   ResultView,
   RunEventView,
+  ScheduledCallView,
   ThreadDetail,
   ThreadRunView,
 } from '@hikiuke/api-client/types';
@@ -48,7 +49,8 @@ export type ChatItem =
     }
   | { type: 'working'; key: string; at: string; run: ThreadRunView; text: string | null }
   | { type: 'handoff'; key: string; at: string; note: AgentNoteView }
-  | { type: 'note'; key: string; at: string; note: AgentNoteView };
+  | { type: 'note'; key: string; at: string; note: AgentNoteView }
+  | { type: 'call'; key: string; at: string; call: ScheduledCallView };
 
 /** True when the browser for this run is open right now (opened and not yet closed). */
 export function browserOpen(events: RunEventView[]): boolean {
@@ -208,10 +210,18 @@ function noteItems(notes: AgentNoteView[]): ChatItem[] {
 
 /** The whole chat, with a day chip wherever the day changes. */
 export function buildItems(detail: ThreadDetail, timeZone?: string): ChatItem[] {
-  const items =
-    detail.thread.kind === 'agent' ? noteItems(detail.notes) : detail.runs.flatMap(runItems);
+  const calls: ChatItem[] = detail.calls.map((call) => ({
+    type: 'call',
+    key: `call-${call.id}`,
+    at: call.createdAt,
+    call,
+  }));
+  const items = [
+    ...(detail.thread.kind === 'agent' ? noteItems(detail.notes) : detail.runs.flatMap(runItems)),
+    ...calls,
+  ];
   // Runs are already in order; inside a run, order by time so decisions sit where they happened.
-  const sorted = detail.thread.kind === 'agent' ? items : stableSortByRun(items);
+  const sorted = stableSortByRun(items);
   const withDays: ChatItem[] = [];
   let previous: string | null = null;
   for (const item of sorted) {

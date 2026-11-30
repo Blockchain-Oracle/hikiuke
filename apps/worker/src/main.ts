@@ -14,6 +14,12 @@ import { expireTrials } from './jobs/expire-trials.ts';
 import { type MailNoticeJob, noticeNewMail } from './jobs/mail-notice.ts';
 import { reconcileAction } from './jobs/reconcile-action.ts';
 import { routineTick } from './jobs/routine-tick.ts';
+import {
+  type AfterCallJob,
+  afterScheduledCall,
+  type PlaceCallJob,
+  placeScheduledCall,
+} from './jobs/scheduled-call.ts';
 import { sweepRuns } from './jobs/sweep-runs.ts';
 import { saveVoiceRecording, type VoiceRecordingJob } from './jobs/voice-recording.ts';
 import { KillSwitch } from './kill-switch.ts';
@@ -67,6 +73,12 @@ await boss.work<MailNoticeJob>(QUEUES.mailNotice, async ([job]) => {
 });
 await boss.work<CardDueJob>(QUEUES.cardDue, async ([job]) => {
   if (job) await cardDue(job.data, boss);
+});
+await boss.work<PlaceCallJob>(QUEUES.placeCall, async ([job]) => {
+  if (job) await placeScheduledCall(job.data, boss);
+});
+await boss.work<AfterCallJob>(QUEUES.afterCall, async ([job]) => {
+  if (job) await afterScheduledCall(job.data, boss);
 });
 await boss.schedule(QUEUES.sweepRuns, SWEEP_CRON);
 await boss.schedule(QUEUES.expireTrials, TRIAL_EXPIRY_CRON);

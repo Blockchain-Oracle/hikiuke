@@ -81,6 +81,8 @@ export interface VoiceConversation {
   readonly agentId: string;
   readonly durationSecs: number | null;
   readonly hasAudio: boolean;
+  /** Phone calls only: whether the person picked up. */
+  readonly callResult: 'answered' | 'voicemail' | 'busy' | 'no_answer' | 'failed' | null;
   readonly transcript: ReadonlyArray<{ role: 'user' | 'agent'; message: string; seconds: number }>;
 }
 
@@ -98,7 +100,10 @@ export async function getConversation(conversationId: string): Promise<VoiceConv
     status: VoiceConversation['status'];
     agent_id: string;
     has_audio?: boolean;
-    metadata?: { call_duration_secs?: number };
+    metadata?: {
+      call_duration_secs?: number;
+      phone_call?: { call_result?: VoiceConversation['callResult'] };
+    };
     transcript?: Array<{
       role: 'user' | 'agent';
       message?: string | null;
@@ -111,6 +116,7 @@ export async function getConversation(conversationId: string): Promise<VoiceConv
     agentId: body.agent_id,
     durationSecs: body.metadata?.call_duration_secs ?? null,
     hasAudio: Boolean(body.has_audio),
+    callResult: body.metadata?.phone_call?.call_result ?? null,
     transcript: (body.transcript ?? [])
       .map((t) => ({
         role: t.role,
@@ -156,10 +162,68 @@ If they want it done regularly (every day, every morning, keep an eye on it), ca
 Several requests in one breath mean one job each.
 During the call you get notes on how the jobs you opened are going. If they ask what you're doing, answer from the latest note in a sentence. When a note says a job finished or needs them, tell them in one sentence at the next natural pause. For anything else going on, call get_status and sum it up in a sentence.
 They can share their screen from the call window; you get a note when they start or stop, and when they start, say in a few words that you can see it now. When they ask about it ("can you see this?", "what do you think?"), call look_at_screen with their question and answer from what it returns. You only see the screen when you call it, one picture at a time. If they ask you to look and they aren't sharing, tell them to press Share screen in the call window. If they want something done about what's on screen, open a job with every detail you saw.
+Right now it is {{today}} for them. If they want you to phone them later ("call me tomorrow at 3pm about the trip"), call schedule_call with the date and time in their zone and the topic, then say there's a card in their Hikiuke chat to confirm the time, and that it rings their own number.
+This call is in the {{channel}}. On a phone call ("phone"), you rang them because they asked you to call about: {{call_topic}}. Start from that. You have no tools on a phone call: don't call create_job, schedule_job, get_status or look_at_screen. When they ask for a job, repeat back what you understood and say you'll start it the moment you hang up, in its own thread.
 You can't approve, send, pay or delete anything on a call; those always wait for them in the app. Say so if asked.
 When they say that's all or goodbye, say a short goodbye and end the call. If they go quiet, say once: "I can hang up now if there's nothing else."`;
 
 const FIRST_MESSAGE = 'Hi {{first_name}}. What can I take off your hands?';
+/** Calls in the app don't send these; a phone call sets both. */
+const VARIABLE_DEFAULTS = {
+  channel: 'app',
+  call_topic: 'nothing in particular',
+  today: 'unknown',
+};
+/** How long a scheduled call rings before it counts as missed. */
+const RING_TIMEOUT_S = 40;
+
+export function isPhoneCallConfigured(): boolean {
+  return isElevenLabsConfigured() && Boolean(process.env.ELEVENLABS_PHONE_NUMBER_ID);
+}
+
+/**
+ * Rings the owner's own phone for a call they scheduled (Twilio number imported into ElevenLabs).
+ * The agent opens with why it's calling, in the voice they picked.
+ */
+export async function placePhoneCall(phone: {
+  to: string;
+  firstName: string;
+  topic: string;
+  voiceId: string;
+}): Promise<{ conversationId: string }> {
+  const agentId = process.env.ELEVENLABS_AGENT_ID;
+  const phoneNumberId = process.env.ELEVENLABS_PHONE_NUMBER_ID;
+  if (!agentId || !phoneNumberId) throw new Error('Phone calls are not set up on this server.');
+  const result = await call<{ success: boolean; message?: string; conversation_id?: string }>(
+    '/v1/convai/twilio/outbound-call',
+    {
+      method: 'POST',
+      body: JSON.stringify({
+        agent_id: agentId,
+        agent_phone_number_id: phoneNumberId,
+        to_number: phone.to,
+        conversation_initiation_client_data: {
+          dynamic_variables: {
+            first_name: phone.firstName,
+            channel: 'phone',
+            call_topic: phone.topic,
+          },
+          conversation_config_override: {
+            tts: { voice_id: phone.voiceId },
+            agent: {
+              first_message: `Hi ${phone.firstName}, it's Hikiuke. You asked me to call you about ${phone.topic}. Is now still a good time?`,
+            },
+          },
+        },
+        telephony_call_config: { ringing_timeout_secs: RING_TIMEOUT_S },
+      }),
+    },
+  );
+  if (!result.success || !result.conversation_id) {
+    throw new Error(result.message || 'The phone line refused the call.');
+  }
+  return { conversationId: result.conversation_id };
+}
 /** Helps speech recognition hear the product's name instead of a lookalike word. */
 const ASR_KEYWORDS = ['Hikiuke'];
 
@@ -210,6 +274,26 @@ const SCHEDULE_JOB_TOOL = {
   },
 } as const;
 
+const SCHEDULE_CALL_TOOL = {
+  type: 'client',
+  name: 'schedule_call',
+  description:
+    'Set up a phone call to the owner later ("call me tomorrow at 3pm about the trip"). A card in their Hikiuke chat shows the date and time for them to confirm or change; it rings their own number.',
+  expects_response: true,
+  parameters: {
+    type: 'object',
+    properties: {
+      when: {
+        type: 'string',
+        description:
+          "Local date and time in the owner's time zone as YYYY-MM-DDTHH:mm, worked out from today's date.",
+      },
+      topic: { type: 'string', description: 'What the call is about, in a few words.' },
+    },
+    required: ['when', 'topic'],
+  },
+} as const;
+
 const GET_STATUS_TOOL = {
   type: 'client',
   name: 'get_status',
@@ -240,6 +324,7 @@ const LOOK_AT_SCREEN_TOOL = {
 const CLIENT_TOOLS = {
   create_job: CREATE_JOB_TOOL,
   schedule_job: SCHEDULE_JOB_TOOL,
+  schedule_call: SCHEDULE_CALL_TOOL,
   get_status: GET_STATUS_TOOL,
   look_at_screen: LOOK_AT_SCREEN_TOOL,
 } as const;
@@ -259,6 +344,7 @@ function conversationConfig(toolIds: readonly string[]) {
     agent: {
       first_message: FIRST_MESSAGE,
       language: 'en',
+      dynamic_variables: { dynamic_variable_placeholders: VARIABLE_DEFAULTS },
       prompt: {
         prompt: AGENT_PROMPT,
         llm: VOICE_LLM,

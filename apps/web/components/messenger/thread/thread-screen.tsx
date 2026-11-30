@@ -23,6 +23,7 @@ import {
   WorkingBubble,
 } from './bubbles';
 import { buildItems, type ChatItem } from './build-items';
+import { CallCard } from './call-card';
 import { HandoffItems, LiveCard, RecordingCard, ResultCard } from './cards';
 import { Composer } from './composer';
 import { NoteBubble } from './note-bubble';
@@ -36,10 +37,12 @@ const WIDE_SCREEN_PX = 1280;
 
 function ChatRow({
   item,
+  threadId,
   onRetry,
   retrying,
 }: {
   item: ChatItem;
+  threadId: string;
   onRetry: (asked: { text: string; attachments: Attachment[] }) => void;
   retrying: boolean;
 }) {
@@ -102,6 +105,8 @@ function ChatRow({
       return <HandoffItems note={item.note} />;
     case 'note':
       return <NoteBubble note={item.note} />;
+    case 'call':
+      return <CallCard call={item.call} threadId={threadId} />;
   }
 }
 
@@ -215,6 +220,7 @@ export function ThreadScreen({ threadId }: { threadId: string }) {
               <div key={item.key} id={item.key} className="rounded-[22px] transition-shadow">
                 <ChatRow
                   item={item}
+                  threadId={threadId}
                   retrying={send.isPending}
                   onRetry={({ text, attachments }) =>
                     send.mutate({ text: `Try again: ${text}`, attachments })
