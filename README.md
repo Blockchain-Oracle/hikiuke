@@ -8,7 +8,7 @@ Built for [Agentware 2026](https://agentwarehack.com) (Open Track).
 
 | | |
 |---|---|
-| **Live app** | **https://hikiuke.84.46.247.92.sslip.io** → **Try it now** (no sign-up, nothing of yours to connect) |
+| **Live app** | **https://hikiuke.xyz** → **Try it now** (no sign-up, nothing of yours to connect). Also at https://hikiuke.84.46.247.92.sslip.io |
 | **What starts it on its own** | A new email (Composio webhook), a pull request or a failed build (GitHub App webhook), a schedule (pg-boss cron) |
 | **What it does unattended** | Sorts mail and drafts replies, reviews pull requests with tests run in a sandbox, diagnoses failed builds, runs browser errands, researches and watches new papers |
 | **What always waits for you** | Sending, posting, submitting, changing a calendar or any connected app: a Read-back Receipt with the exact values, enforced on the server ([`packages/core/src/policy.ts`](packages/core/src/policy.ts)) |
