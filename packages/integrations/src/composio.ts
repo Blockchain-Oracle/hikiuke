@@ -84,7 +84,7 @@ export async function runTool(
 }
 
 /** The Composio-managed auth config for a toolkit, created on first use. */
-async function managedAuthConfigId(toolkit: AccountProvider): Promise<string> {
+async function managedAuthConfigId(toolkit: string): Promise<string> {
   const existing = await composio().authConfigs.list({ toolkit, isComposioManaged: true });
   const enabled = existing.items.find((item) => item.status === 'ENABLED');
   if (enabled) return enabled.id;
@@ -102,7 +102,7 @@ export interface ConnectionStart {
 /** Starts the provider's consent screen. The callback is verified with `getConnectedAccount`. */
 export async function startConnection(
   userId: string,
-  toolkit: AccountProvider,
+  toolkit: string,
   callbackUrl: string,
 ): Promise<ConnectionStart> {
   const authConfigId = await managedAuthConfigId(toolkit);
@@ -126,7 +126,7 @@ export type ComposioAccountStatus =
  */
 export async function getOwnedAccountStatus(
   userId: string,
-  toolkit: AccountProvider,
+  toolkit: string,
   connectedAccountId: string,
 ): Promise<ComposioAccountStatus | null> {
   const page = await composio().connectedAccounts.list({
@@ -142,4 +142,106 @@ export async function getOwnedAccountStatus(
 /** Removes the connection and revokes Hikiuke's access at the provider. */
 export async function deleteConnectedAccount(connectedAccountId: string): Promise<void> {
   await composio().connectedAccounts.delete(connectedAccountId);
+}
+
+/** An app anyone can connect in one step: Composio holds the OAuth app, or it needs no account. */
+export interface CatalogueApp {
+  readonly slug: string;
+  readonly name: string;
+  readonly logo: string | null;
+  readonly description: string;
+  readonly categories: readonly string[];
+  readonly toolsCount: number;
+  /** 'managed': one-click sign-in at the provider; 'none': nothing to connect. */
+  readonly auth: 'managed' | 'none';
+}
+
+const CATALOGUE_LIMIT = 1000;
+const CATALOGUE_TTL_MS = 24 * 60 * 60 * 1000;
+let catalogue: { at: number; apps: CatalogueApp[] } | null = null;
+
+interface RawToolkit {
+  slug: string;
+  name: string;
+  meta?: {
+    logo?: string;
+    description?: string;
+    toolsCount?: number;
+    categories?: Array<{ name: string }>;
+  };
+  composioManagedAuthSchemes?: string[];
+  noAuth?: boolean;
+}
+
+/**
+ * Every app Composio can connect for our users with no key of their own, most used first.
+ * Cached for a day: the catalogue changes rarely and the Connections page shouldn't wait on it.
+ */
+export async function listCatalogueApps(): Promise<CatalogueApp[]> {
+  if (catalogue && Date.now() - catalogue.at < CATALOGUE_TTL_MS) return catalogue.apps;
+  const raw = (await composio().toolkits.get({
+    sortBy: 'usage',
+    limit: CATALOGUE_LIMIT,
+  })) as unknown as RawToolkit[];
+  const apps = raw
+    .filter(
+      (t) => t.slug !== 'composio' && (t.noAuth || (t.composioManagedAuthSchemes ?? []).length > 0),
+    )
+    .map<CatalogueApp>((t) => ({
+      slug: t.slug,
+      name: t.name,
+      logo: t.meta?.logo ?? null,
+      description: (t.meta?.description ?? '').slice(0, 160),
+      categories: (t.meta?.categories ?? []).map((c) => c.name),
+      toolsCount: t.meta?.toolsCount ?? 0,
+      auth: t.noAuth ? 'none' : 'managed',
+    }));
+  catalogue = { at: Date.now(), apps };
+  return apps;
+}
+
+/** One action an app offers, with what Composio says it does to the outside world. */
+export interface AppAction {
+  readonly slug: string;
+  readonly name: string;
+  readonly description: string;
+  readonly readOnly: boolean;
+  readonly destructive: boolean;
+  readonly required: readonly string[];
+  readonly parameters: Record<string, unknown>;
+}
+
+const APP_ACTIONS_LIMIT = 60;
+const appActions = new Map<string, { at: number; actions: AppAction[] }>();
+
+interface RawTool {
+  slug: string;
+  name: string;
+  description?: string;
+  tags?: string[];
+  inputParameters?: { required?: string[]; properties?: Record<string, unknown> };
+}
+
+/** The actions of one app, cached for a day like the catalogue. */
+export async function listAppActions(app: string): Promise<AppAction[]> {
+  const cached = appActions.get(app);
+  if (cached && Date.now() - cached.at < CATALOGUE_TTL_MS) return cached.actions;
+  const raw = (await composio().tools.getRawComposioTools({
+    toolkits: [app],
+    limit: APP_ACTIONS_LIMIT,
+  })) as unknown as RawTool[];
+  const actions = raw.map<AppAction>((t) => {
+    const tags = t.tags ?? [];
+    return {
+      slug: t.slug,
+      name: t.name,
+      description: (t.description ?? '').slice(0, 300),
+      readOnly: tags.includes('readOnlyHint'),
+      destructive: tags.includes('destructiveHint'),
+      required: t.inputParameters?.required ?? [],
+      parameters: t.inputParameters?.properties ?? {},
+    };
+  });
+  appActions.set(app, { at: Date.now(), actions });
+  return actions;
 }

@@ -80,12 +80,28 @@ export interface GitHubCommentReceipt {
   readonly prUrl: string;
 }
 
+/** Any other connected app (messenger.md, M2b): the app, the exact action and its exact values. */
+export interface AppActionReceipt {
+  readonly type: 'app_action';
+  readonly app: string;
+  readonly appName: string;
+  readonly logo: string | null;
+  readonly action: string;
+  /** The app's own description of the action. */
+  readonly actionDescription: string;
+  /** What the agent says it is doing, in plain words. */
+  readonly summary: string;
+  readonly arguments: Readonly<Record<string, unknown>>;
+  readonly destructive: boolean;
+}
+
 export type ReceiptPreview =
   | EmailReplyReceipt
   | CalendarEventReceipt
   | BrowserActionReceipt
   | GitHubReviewReceipt
-  | GitHubCommentReceipt;
+  | GitHubCommentReceipt
+  | AppActionReceipt;
 
 /** Who an action reaches: email recipients or calendar guests. */
 export function receiptPeople(preview: ReceiptPreview): readonly string[] {
@@ -102,6 +118,7 @@ export function receiptHeadline(preview: ReceiptPreview): string {
   if (preview.type === 'github_review')
     return `Review ${preview.repo}#${preview.number} at ${preview.commitSha.slice(0, 7)}`;
   if (preview.type === 'github_comment') return `Comment on ${preview.repo}#${preview.number}`;
+  if (preview.type === 'app_action') return `${preview.appName}: ${preview.summary}`;
   const verb = preview.action === 'move' ? 'Move' : 'Add';
   return `${verb} “${preview.title}” to ${preview.start.replace('T', ' ')}`;
 }

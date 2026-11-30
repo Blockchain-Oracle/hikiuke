@@ -56,6 +56,17 @@ export function receiptCopy(preview: ReceiptPreview) {
       openUrl: preview.prUrl,
     };
   }
+  if (preview.type === 'app_action') {
+    return {
+      logo: preview.logo,
+      approveLabel: `Approve in ${preview.appName}`,
+      done: `Done in ${preview.appName}.`,
+      doneAlone: `Done in ${preview.appName}.`,
+      nothingHappened: `Nothing was changed in ${preview.appName}.`,
+      openLabel: `Open ${preview.appName}`,
+      openUrl: null,
+    };
+  }
   if (preview.type === 'github_review') {
     return {
       logo: '/logos/github-light.svg',
@@ -117,6 +128,25 @@ export function ReceiptFields({ preview }: { preview: ReceiptPreview }) {
             </Field>
           ))
         )}
+      </>
+    );
+  }
+  if (preview.type === 'app_action') {
+    return (
+      <>
+        <Field label="App">{preview.appName}</Field>
+        <Field label="Does" wide>
+          {preview.summary}
+        </Field>
+        <Field label="Action" wide>
+          {preview.action}
+          {preview.destructive ? ' (removes or overwrites something)' : ''}
+        </Field>
+        {Object.entries(preview.arguments).map(([key, value]) => (
+          <Field key={key} label={key} wide>
+            {typeof value === 'string' ? value : JSON.stringify(value)}
+          </Field>
+        ))}
       </>
     );
   }

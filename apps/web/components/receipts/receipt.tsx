@@ -221,7 +221,10 @@ export function Receipt({
       </dl>
 
       <div
-        className={cn('bg-secondary/40 px-4 py-3', preview.type === 'browser_action' && 'hidden')}
+        className={cn(
+          'bg-secondary/40 px-4 py-3',
+          (preview.type === 'browser_action' || preview.type === 'app_action') && 'hidden',
+        )}
       >
         {preview.type !== 'email_reply' ? null : editing ? (
           <textarea
@@ -255,7 +258,7 @@ export function Receipt({
             ))}
           </>
         )}
-        {preview.type !== 'browser_action' && (
+        {preview.type !== 'browser_action' && preview.type !== 'app_action' && (
           <p className="mt-3 first:mt-0 whitespace-pre-wrap font-mono text-[12px] leading-5 text-text-3">
             {preview.footer}
           </p>

@@ -1,16 +1,18 @@
 /** What the Today rail needs beyond decisions (messenger.md §6): recent outcomes and filed mail. */
 
-import { and, desc, eq, gte, isNotNull, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, isNotNull, isNull, sql } from 'drizzle-orm';
 import { db } from '../client.ts';
 import { mailItems, runs, threads } from '../schema.ts';
 
 const RECENT_DONE_LIMIT = 4;
 
 export async function recentOutcomes(userId: string, since: Date) {
+  // Archived threads (filed noise, tucked-away work) don't count as what happened while away.
   const counts = await db
     .select({ status: runs.status, count: sql<number>`count(*)::int` })
     .from(runs)
-    .where(and(eq(runs.userId, userId), gte(runs.endedAt, since)))
+    .innerJoin(threads, eq(threads.id, runs.threadId))
+    .where(and(eq(runs.userId, userId), gte(runs.endedAt, since), isNull(threads.archivedAt)))
     .groupBy(runs.status);
   const done = await db
     .select({
@@ -29,6 +31,7 @@ export async function recentOutcomes(userId: string, since: Date) {
         eq(runs.status, 'succeeded'),
         gte(runs.endedAt, since),
         isNotNull(runs.summary),
+        isNull(threads.archivedAt),
       ),
     )
     .orderBy(desc(runs.endedAt))

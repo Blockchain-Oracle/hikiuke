@@ -2,14 +2,16 @@
 
 import type { RunContext } from '@hikiuke/agent/context';
 import { DEFAULT_AUTHORITY } from '@hikiuke/core/actions';
+import { ACCOUNT_PROVIDERS } from '@hikiuke/core/providers';
 import { QUEUES } from '@hikiuke/core/queues';
-import { getActiveConnection } from '@hikiuke/db/queries/connections';
+import { getActiveConnection, listConnections } from '@hikiuke/db/queries/connections';
 import { getControls } from '@hikiuke/db/queries/controls';
 import { appendEvents, runHasEventKind } from '@hikiuke/db/queries/events';
 import { insertNotice } from '@hikiuke/db/queries/notices';
 import { getOwner, listAllowedRecipients } from '@hikiuke/db/queries/owner';
 import { getRoutine } from '@hikiuke/db/queries/routines';
 import { loadRunForWorker } from '@hikiuke/db/queries/runs';
+import { listCatalogueApps } from '@hikiuke/integrations/composio';
 import type { PgBoss } from 'pg-boss';
 import { browserSessions } from './browser/sessions.ts';
 import { notify } from './notify.ts';
@@ -25,14 +27,30 @@ export async function buildRunContext(
 ): Promise<RunContext> {
   const owner = await getOwner(run.userId);
   if (!owner) throw new Error(`Owner of run ${run.id} no longer exists`);
-  const [gmail, calendar, github, allowedRecipients, alreadyFlagged, routine] = await Promise.all([
-    getActiveConnection(run.userId, 'gmail'),
-    getActiveConnection(run.userId, 'googlecalendar'),
-    getActiveConnection(run.userId, 'github'),
-    listAllowedRecipients(run.userId),
-    runHasEventKind(run.id, 'flag'),
-    run.routineId ? getRoutine(run.userId, run.routineId) : null,
-  ]);
+  const [gmail, calendar, github, allowedRecipients, alreadyFlagged, routine, all] =
+    await Promise.all([
+      getActiveConnection(run.userId, 'gmail'),
+      getActiveConnection(run.userId, 'googlecalendar'),
+      getActiveConnection(run.userId, 'github'),
+      listAllowedRecipients(run.userId),
+      runHasEventKind(run.id, 'flag'),
+      run.routineId ? getRoutine(run.userId, run.routineId) : null,
+      listConnections(run.userId),
+    ]);
+  // Every other app the owner connected; names and logos from the catalogue when it answers.
+  const other = all.filter(
+    (c) => c.status === 'active' && !ACCOUNT_PROVIDERS.includes(c.provider as never),
+  );
+  const catalogue = other.length ? await listCatalogueApps().catch(() => []) : [];
+  const apps = other.map((c) => {
+    const known = catalogue.find((a) => a.slug === c.provider);
+    return {
+      slug: c.provider as string,
+      name: known?.name ?? c.provider,
+      logo: known?.logo ?? null,
+      target: { userId: run.userId, connectedAccountId: c.externalId },
+    };
+  });
   let flagged = alreadyFlagged;
   const runRef = { id: run.id, userId: run.userId };
 
@@ -63,6 +81,7 @@ export async function buildRunContext(
       github && /^\d+$/.test(github.externalId)
         ? { installationId: Number(github.externalId), account: github.accountLabel ?? 'GitHub' }
         : null,
+    apps,
     browser: browserSessions.available()
       ? {
           page: () => browserSessions.page(run.id, run.userId),

@@ -1,7 +1,8 @@
-/** The tools a run gets: always web and ask_owner; Gmail, Calendar and GitHub when the owner connected them. */
+/** The tools a run gets: always web and ask_owner; Gmail, Calendar, GitHub and any other app when connected. */
 
 import type { ToolSet } from 'ai';
 import type { RunContext } from '../context.ts';
+import { appTools } from './apps.ts';
 import { ASK_OWNER, askOwnerTool } from './ask-owner.ts';
 import { browserTools } from './browser.ts';
 import { calendarTools } from './calendar.ts';
@@ -16,6 +17,7 @@ export function buildTools(ctx: RunContext): ToolSet {
     ...calendarTools(ctx),
     ...browserTools(ctx),
     ...githubTools(ctx),
+    ...appTools(ctx),
     [ASK_OWNER]: askOwnerTool,
   };
 }

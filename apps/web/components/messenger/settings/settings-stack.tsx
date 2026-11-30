@@ -34,6 +34,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { authClient } from '@/lib/auth-client';
 import { setSoundsEnabled, soundsEnabled } from '@/lib/sounds';
+import { AppCatalogue } from './app-catalogue';
 import { AppearancePage } from './appearance-page';
 import { DeleteAccount } from './delete-account';
 import { type SettingsPage, useSettingsStack } from './settings-context';
@@ -318,9 +319,12 @@ function Page({ page }: { page: SettingsPage }) {
       return <NotificationsPage />;
     case 'connections':
       return (
-        <Suspense>
-          <ConnectionsView />
-        </Suspense>
+        <div className="space-y-5">
+          <Suspense>
+            <ConnectionsView />
+          </Suspense>
+          <AppCatalogue />
+        </div>
       );
     case 'routines':
       return <RoutinesView />;

@@ -14,6 +14,7 @@ export const ACTION_KINDS = [
   'booking',
   'chat_post',
   'delete',
+  'app_write',
 ] as const;
 
 export type ActionKind = (typeof ACTION_KINDS)[number];
@@ -29,6 +30,7 @@ export const ACTION_KIND_LABEL: Record<ActionKind, string> = {
   booking: 'Book',
   chat_post: 'Post a message',
   delete: 'Delete something',
+  app_write: 'Change something in a connected app',
 };
 
 /** What the agent may do for a given action kind. */
@@ -46,7 +48,7 @@ export const AUTHORITY_LABEL: Record<AuthorityLevel, string> = {
  * The locked floor: kinds that always ask, whatever a routine's authority says.
  * A rule can never lift these (references.md: a rule cannot approve the action that proposed it).
  */
-export const ALWAYS_ASK: readonly ActionKind[] = ['checkout', 'booking', 'delete'];
+export const ALWAYS_ASK: readonly ActionKind[] = ['checkout', 'booking', 'delete', 'app_write'];
 
 /** Defaults for a new account: ask before anything consequential. */
 export const DEFAULT_AUTHORITY: Record<ActionKind, AuthorityLevel> = {
@@ -60,6 +62,7 @@ export const DEFAULT_AUTHORITY: Record<ActionKind, AuthorityLevel> = {
   booking: 'ask',
   chat_post: 'ask',
   delete: 'never',
+  app_write: 'ask',
 };
 
 export const APPROVAL_STATUSES = [

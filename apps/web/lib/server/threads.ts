@@ -50,7 +50,13 @@ function previewFor(row: ThreadListRow): { actor: 'agent' | 'you' | 'system'; te
   }
   switch (row.runStatus) {
     case null:
-      return { actor: 'system', text: 'Nothing has run here yet' };
+      return {
+        actor: 'system',
+        text:
+          row.kind === 'routine'
+            ? 'Always on. Each new item opens its own thread.'
+            : 'Nothing has run here yet',
+      };
     case 'succeeded':
     case 'partly_done':
       return { actor: 'agent', text: row.runSummary ? firstLine(row.runSummary) : 'Done' };
@@ -86,7 +92,11 @@ export function threadListView(row: ThreadListRow) {
     muted: row.muted,
     archived: row.archivedAt !== null,
     lastActivityAt: lastActivityAt.toISOString(),
-    unread: row.kind !== 'agent' && (!lastReadAt || lastActivityAt > lastReadAt),
+    // The agent thread and a routine channel with nothing in it have nothing to read.
+    unread:
+      row.kind !== 'agent' &&
+      !(row.kind === 'routine' && row.runCount === 0) &&
+      (!lastReadAt || lastActivityAt > lastReadAt),
     waiting: row.waiting,
     active: row.active,
     runCount: row.runCount,

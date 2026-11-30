@@ -39,8 +39,8 @@ interface ProviderCard {
 const CARDS: readonly ProviderCard[] = [
   { provider: 'gmail', logo: '/logos/gmail.svg', notYet: null },
   { provider: 'googlecalendar', logo: '/logos/googlecalendar.svg', notYet: null },
-  { provider: 'googledrive', logo: '/logos/googledrive.svg', notYet: 'Arrives with routines' },
-  { provider: 'slack', logo: '/logos/slack.svg', notYet: 'Arrives with routines' },
+  { provider: 'googledrive', logo: '/logos/googledrive.svg', notYet: null },
+  { provider: 'slack', logo: '/logos/slack.svg', notYet: null },
   { provider: 'github', logo: '/logos/github-light.svg', notYet: null },
 ];
 
@@ -151,10 +151,10 @@ function ProviderRow({
   const usedBy = connection?.usedBy ?? [];
 
   return (
-    <li className="space-y-3 px-4 py-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+    <li className="space-y-3 px-3.5 py-3.5">
+      <div className="flex flex-col gap-2.5">
         <div className="flex min-w-0 flex-1 items-start gap-3">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border bg-background">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-white ring-1 ring-black/5 dark:bg-[#2b2b30]">
             <Image
               src={card.logo}
               alt=""
@@ -200,29 +200,38 @@ function ProviderRow({
             )}
           </div>
         </div>
-        <div className="shrink-0 sm:pl-3">
+        <div className="pl-12">
           {loading && !card.notYet ? (
             <Skeleton className="h-8 w-28 rounded-md" aria-label="Loading" />
           ) : active ? (
             <Button
               variant="outline"
               size="sm"
+              className="rounded-full"
               disabled={disconnect.isPending}
               onClick={() => setConfirming(true)}
             >
               {disconnect.isPending ? 'Disconnecting…' : 'Disconnect'}
             </Button>
           ) : expired ? (
-            <Button size="sm" disabled={connect.isPending} onClick={() => connect.mutate()}>
+            <Button
+              size="sm"
+              className="rounded-full"
+              disabled={connect.isPending}
+              onClick={() => connect.mutate()}
+            >
               {connect.isPending ? 'Opening the sign-in…' : 'Reconnect'}
             </Button>
           ) : card.notYet ? (
             <span className="text-[12px] text-text-3">{card.notYet}</span>
           ) : (
-            <Button size="sm" disabled={connect.isPending} onClick={() => connect.mutate()}>
-              {connect.isPending
-                ? 'Opening the sign-in…'
-                : `Connect ${PROVIDER_NAME[card.provider]}`}
+            <Button
+              size="sm"
+              className="rounded-full"
+              disabled={connect.isPending}
+              onClick={() => connect.mutate()}
+            >
+              {connect.isPending ? 'Opening the sign-in…' : 'Connect'}
             </Button>
           )}
         </div>
@@ -276,9 +285,9 @@ export function ConnectionsView() {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <Section title="Your accounts">
-        <ul className="divide-y divide-border rounded-xl border border-border bg-card">
+        <ul className="divide-y divide-border overflow-hidden rounded-2xl bg-panel-raised">
           {CARDS.map((card) => (
             <ProviderRow
               key={card.provider}
@@ -290,7 +299,7 @@ export function ConnectionsView() {
         </ul>
       </Section>
       <Section title="Provided by Hikiuke">
-        <ul className="divide-y divide-border rounded-xl border border-border bg-card">
+        <ul className="divide-y divide-border overflow-hidden rounded-2xl bg-panel-raised">
           <li className="flex items-start gap-3 px-4 py-4">
             <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border bg-background">
               <Search className="size-4 text-muted-foreground" />

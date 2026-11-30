@@ -53,6 +53,14 @@ export interface BrowserAccess {
 
 export type NavigationCheck = (url: string, mainFrame: boolean) => string | null;
 
+/** Any other app the owner connected through Composio (Notion, Linear, HubSpot…). */
+export interface ConnectedApp {
+  readonly slug: string;
+  readonly name: string;
+  readonly logo: string | null;
+  readonly target: ToolTarget;
+}
+
 export interface RunContext {
   readonly run: {
     readonly id: string;
@@ -67,6 +75,7 @@ export interface RunContext {
   readonly calendar: CalendarAccess | null;
   readonly browser: BrowserAccess | null;
   readonly github: GitHubAccess | null;
+  readonly apps: readonly ConnectedApp[];
   readonly allowedRecipients: readonly string[];
   readonly signal: AbortSignal;
   /** Appends to the run's audit trail and tells every open screen. */
