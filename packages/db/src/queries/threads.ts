@@ -176,6 +176,8 @@ export async function listThreads(
       lr.stop_reason AS "runStopReason", lr.created_at AS "runCreatedAt", lr.ended_at AS "runEndedAt",
       (SELECT e.payload->>'text' FROM run_events e
         WHERE e.run_id = lr.id AND e.kind IN ('decided', 'status', 'called')
+          -- "Next: browser_open" is the engine's note to itself, not a step a person reads.
+          AND coalesce(e.payload->>'text', '') NOT LIKE 'Next:%'
         ORDER BY e.seq DESC LIMIT 1) AS "latestStep",
       (SELECT count(*)::int FROM approvals a JOIN runs r ON r.id = a.run_id
         WHERE r.thread_id = t.id AND a.status = 'pending')

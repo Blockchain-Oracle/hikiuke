@@ -1,17 +1,7 @@
 'use client';
 
 import { cn } from 'cn';
-import {
-  ArrowUpRight,
-  ChevronDown,
-  ChevronUp,
-  Mic,
-  MicOff,
-  PhoneOff,
-  RotateCcw,
-  SquareCheckBig,
-  X,
-} from 'lucide-react';
+import { ChevronDown, ChevronUp, Mic, MicOff, PhoneOff, RotateCcw, X } from 'lucide-react';
 import Link from 'next/link';
 import {
   type PointerEvent as ReactPointerEvent,
@@ -21,6 +11,7 @@ import {
   useState,
 } from 'react';
 import { ThreadAvatar } from '../thread-avatar';
+import { CallJobRow, JobBrowserPeek, type JobProgress, useJobProgress } from './call-jobs';
 import type { CallEngineHandle, CallEntry, CallSnapshot, CallState } from './call-types';
 
 const STATUS: Record<CallState, string> = {
@@ -171,6 +162,12 @@ export function CallWindow(props: CallWindowProps) {
   }, [entryCount, expanded]);
 
   const jobs = snapshot.entries.flatMap((e) => (e.kind === 'job' ? [e.job] : []));
+  const progress = useJobProgress(jobs);
+  // Watch it while you talk: the newest job that's working, if it has a browser open.
+  const watching = [...jobs]
+    .reverse()
+    .map((job) => (job.threadId ? progress.get(job.threadId) : undefined))
+    .find((p) => p?.state === 'working' && p.runId);
   const lastLine = [...snapshot.entries].reverse().find((e) => e.kind === 'line');
   const status =
     snapshot.state === 'starting' && props.micWaiting
@@ -252,7 +249,7 @@ export function CallWindow(props: CallWindowProps) {
         >
           {snapshot.entries.map((entry, i) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: the transcript only grows
-            <Entry key={i} entry={entry} />
+            <Entry key={i} entry={entry} progress={progress} />
           ))}
           {snapshot.interim && (
             <p className="text-[14px] text-muted-foreground italic">{snapshot.interim}</p>
@@ -278,11 +275,15 @@ export function CallWindow(props: CallWindowProps) {
         <ul className="space-y-1 border-t border-border/60 px-2 py-2">
           {jobs.map((job) => (
             <li key={`${job.threadId}-${job.title}`}>
-              <JobLink threadId={job.threadId} title={job.title} />
+              <CallJobRow
+                job={job}
+                progress={job.threadId ? progress.get(job.threadId) : undefined}
+              />
             </li>
           ))}
         </ul>
       )}
+      {live && watching?.runId && <JobBrowserPeek runId={watching.runId} />}
 
       <div className="flex items-center gap-2 border-t border-border/60 px-3.5 py-3">
         {live ? (
@@ -392,33 +393,13 @@ function Said({
   );
 }
 
-function Entry({ entry }: { entry: CallEntry }) {
+function Entry({ entry, progress }: { entry: CallEntry; progress: Map<string, JobProgress> }) {
   if (entry.kind === 'job')
-    return <JobLink threadId={entry.job.threadId} title={entry.job.title} />;
+    return (
+      <CallJobRow
+        job={entry.job}
+        progress={entry.job.threadId ? progress.get(entry.job.threadId) : undefined}
+      />
+    );
   return <Said who={entry.line.role === 'agent' ? 'Hikiuke' : 'You'} text={entry.line.text} />;
-}
-
-function JobLink({ threadId, title }: { threadId: string | null; title: string }) {
-  const body = (
-    <>
-      <SquareCheckBig className="size-4 shrink-0 text-[var(--accent-color)]" />
-      <span className="min-w-0 flex-1">
-        <span className="block text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
-          Job opened
-        </span>
-        <span className="block truncate text-[14px] font-medium">{title}</span>
-      </span>
-      {threadId && <ArrowUpRight className="size-4 shrink-0 text-muted-foreground" />}
-    </>
-  );
-  return threadId ? (
-    <Link
-      href={`/t/${threadId}`}
-      className="flex items-center gap-2.5 rounded-xl px-2 py-1.5 hover:bg-foreground/[0.06]"
-    >
-      {body}
-    </Link>
-  ) : (
-    <div className="flex items-center gap-2.5 rounded-xl px-2 py-1.5">{body}</div>
-  );
 }

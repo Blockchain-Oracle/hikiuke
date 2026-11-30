@@ -2,6 +2,7 @@
 
 import { ConversationProvider, useConversation } from '@elevenlabs/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type JobProgress, useJobProgress } from './call-jobs';
 import {
   type CallEngineHandle,
   type CallEntry,
@@ -24,6 +25,24 @@ const STILL_HERE_MS = 4_000;
 const MUTED_NOTE =
   'The owner muted their microphone. Wait quietly until they speak again: do not ask if they are still there and do not end the call.';
 const UNMUTED_NOTE = 'The owner unmuted their microphone.';
+/** A working job's step is passed on at most this often, so the agent's context isn't flooded. */
+const STEP_NOTE_MIN_MS = 6_000;
+
+/** What the agent is told about a job it opened, in words it can repeat. */
+function jobNote(title: string, progress: JobProgress): string | null {
+  switch (progress.state) {
+    case 'working':
+      return `Update on the job "${title}": ${progress.line}.`;
+    case 'waiting':
+      return `The job "${title}" is waiting for the owner to decide something in the app.`;
+    case 'done':
+      return `The job "${title}" just finished: ${progress.line}`;
+    case 'failed':
+      return `The job "${title}" didn't finish: ${progress.line}`;
+    default:
+      return null;
+  }
+}
 
 interface EngineProps {
   token: string;
@@ -64,6 +83,8 @@ function Session({
   const [entries, setEntries] = useState<CallEntry[]>([]);
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const [answered, setAnswered] = useState(false);
+  /** The agent has spoken at least once: from then on a drop is a call that ended, not a refusal. */
+  const heardAgent = useRef(false);
   const [working, setWorking] = useState(false);
   const [ended, setEnded] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
@@ -74,6 +95,7 @@ function Session({
   const mounted = useRef(false);
   const began = useRef(false);
   const mutedBefore = useRef(false);
+  const jobNotes = useRef(new Map<string, { state: string; line: string; at: number }>());
 
   const add = useCallback((entry: CallEntry) => {
     entriesRef.current = [...entriesRef.current, entry];
@@ -166,19 +188,24 @@ function Session({
     },
     onMessage: (message) => {
       const text = message.role === 'agent' ? spokenText(message.message) : message.message.trim();
-      if (message.role === 'agent') setAnswered(true);
+      if (message.role === 'agent') {
+        heardAgent.current = true;
+        setAnswered(true);
+      }
       if (!text) return;
       add({ kind: 'line', line: { role: message.role === 'user' ? 'owner' : 'agent', text } });
     },
     onDisconnect: (details) => {
-      if (details.reason === 'error' && !startedRef.current) {
+      // Dropped before the agent said a word, and not by the owner: the service refused the call
+      // (no credit left, the agent unavailable). That's "couldn't connect", not a finished call.
+      if (details.reason !== 'user' && !heardAgent.current) {
         couldNotConnect("The call couldn't connect. Try again.");
         return;
       }
       finish(null);
     },
     onError: (message) => {
-      if (!startedRef.current) couldNotConnect(`The call couldn't connect: ${message}`);
+      if (!heardAgent.current) couldNotConnect(`The call couldn't connect: ${message}`);
     },
   });
 
@@ -213,6 +240,27 @@ function Session({
       }, 0);
     };
   }, [finish, firstName, token]);
+
+  // Watch it while you talk: the agent hears how its jobs are going, so "what are you doing?"
+  // gets a current answer, and it can say when one finishes or needs the owner.
+  const callJobs = useMemo(() => jobsOf(entries), [entries]);
+  const progress = useJobProgress(callJobs);
+  const connectedNow = conversation.status === 'connected';
+  useEffect(() => {
+    if (!connectedNow) return;
+    const now = Date.now();
+    for (const job of callJobs) {
+      const p = job.threadId ? progress.get(job.threadId) : undefined;
+      if (!p || !job.threadId) continue;
+      const last = jobNotes.current.get(job.threadId);
+      const changedState = last?.state !== p.state;
+      const changedStep = last?.line !== p.line && now - (last?.at ?? 0) >= STEP_NOTE_MIN_MS;
+      if (!changedState && !changedStep) continue;
+      const note = jobNote(job.title, p);
+      jobNotes.current.set(job.threadId, { state: p.state, line: p.line, at: now });
+      if (note) conversationRef.current.sendContextualUpdate(note);
+    }
+  }, [callJobs, connectedNow, progress]);
 
   // Muted means "hold on", not "I'm gone": tell the agent, and keep signalling that you're still
   // here so its silence timeout doesn't hang up on you.

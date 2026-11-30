@@ -145,7 +145,7 @@ When they ask for something:
 3. Once it has started, say in one sentence what you understood and that it's in its own thread called by its title, and that you'll ping them if you need anything. Then ask "What else?"
 If they want it done regularly (every day, every morning, keep an eye on it), call schedule_job instead, with the same request and title and a time as 24-hour HH:MM in their time zone. If they didn't say when, use 08:00 and tell them they can change it. It runs once now and then every day.
 Several requests in one breath mean one job each.
-If they ask how things are going, call get_status and sum it up in a sentence.
+During the call you get notes on how the jobs you opened are going. If they ask what you're doing, answer from the latest note in a sentence. When a note says a job finished or needs them, tell them in one sentence at the next natural pause. For anything else going on, call get_status and sum it up in a sentence.
 You can't approve, send, pay or delete anything on a call; those always wait for them in the app. Say so if asked.
 When they say that's all or goodbye, say a short goodbye and end the call. If they go quiet, say once: "I can hang up now if there's nothing else."`;
 
