@@ -50,6 +50,19 @@ export async function createVoiceRoutine(
   userId: string,
   job: { request: string; title: string; time: string },
 ): Promise<VoiceJobResult> {
+  return createDailyJob(userId, job, { runNow: true });
+}
+
+/**
+ * A routine that runs the owner's request every day at a time, in its own channel. A voice call
+ * runs it once now too, so the first answer doesn't wait; "Do this every day" after a finished job
+ * doesn't, because that job just ran.
+ */
+export async function createDailyJob(
+  userId: string,
+  job: { request: string; title: string; time: string },
+  options: { runNow: boolean },
+): Promise<VoiceJobResult> {
   const refused = await refuseNewRun(userId);
   if (refused) {
     const body = (await refused.json()) as { error?: { message?: string } };
@@ -70,6 +83,8 @@ export async function createVoiceRoutine(
   if (!routine) return { ok: false, reason: "the routine couldn't be saved" };
   await scheduleRoutine(await getSender(), routine.id, cron, timezone);
   const channel = await ensureRoutineChannel(userId, routine.id);
+  const title = `${name} · every day at ${job.time}`;
+  if (!options.runNow) return { ok: true, threadId: channel.id, title };
   const run = await createRun({
     userId,
     source: 'voice',
@@ -86,7 +101,7 @@ export async function createVoiceRoutine(
     data: { via: 'voice', routineId: routine.id },
   });
   await advance(run.id);
-  return { ok: true, threadId: channel.id, title: `${name} · every day at ${job.time}` };
+  return { ok: true, threadId: channel.id, title };
 }
 
 export async function voiceStatus(userId: string): Promise<string> {

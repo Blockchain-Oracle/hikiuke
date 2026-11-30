@@ -2,7 +2,17 @@
 
 import type { ThreadDetail } from '@hikiuke/api-client/types';
 import { type Attachment, ownerMessage } from '@hikiuke/core/attachments';
-import { BookOpen, Globe, Plane, RotateCcw, Search } from 'lucide-react';
+import { useMutation } from '@tanstack/react-query';
+import { BookOpen, Globe, Loader2, Plane, Repeat, RotateCcw, Search, X } from 'lucide-react';
+import type { Route } from 'next';
+import { useRouter } from 'next/navigation';
+import { useState } from 'react';
+import { toast } from 'sonner';
+
+/** When a new daily job runs unless the owner picks another time. */
+const DEFAULT_DAILY_TIME = '08:00';
+/** Jobs the owner asked for themselves; a routine's own run is already daily. */
+const REPEATABLE_SOURCES = new Set(['hand_over', 'voice', 'suggestion']);
 
 /** Jobs that work before any account is connected: search, read, browse, compare. */
 const STARTERS = [
@@ -43,6 +53,33 @@ export function Suggestions({
   onPick: (text: string) => void;
   onRunAgain: (asked: { text: string; attachments: Attachment[] }) => void;
 }) {
+  const router = useRouter();
+  const [daily, setDaily] = useState(false);
+  const [time, setTime] = useState(DEFAULT_DAILY_TIME);
+  const everyDay = useMutation({
+    mutationFn: async () => {
+      const response = await fetch(`/api/v1/threads/${detail.thread.id}/every-day`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ time }),
+      });
+      const body = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(body?.error?.message ?? "Couldn't set it up. Try again.");
+      return body as { threadId: string; title: string };
+    },
+    onSuccess: (routine) => {
+      setDaily(false);
+      toast.success(`Every day at ${time}`, {
+        description: 'It posts each run in its own channel.',
+        action: {
+          label: 'Open',
+          onClick: () => router.push(`/t/${routine.threadId}` as Route),
+        },
+      });
+    },
+    onError: (error) => toast.error(error.message),
+  });
+
   let chips: Array<{ key: string; icon: typeof Search; label: string; onClick: () => void }> = [];
   if (detail.thread.kind === 'agent' && !started) {
     chips = STARTERS.map((s) => ({
@@ -61,10 +98,53 @@ export function Suggestions({
           label: 'Run again',
           onClick: () => onRunAgain(ownerMessage(last.request)),
         },
+        ...(REPEATABLE_SOURCES.has(last.source)
+          ? [
+              {
+                key: 'daily',
+                icon: Repeat,
+                label: 'Do this every day',
+                onClick: () => setDaily(true),
+              },
+            ]
+          : []),
       ];
     }
   }
   if (chips.length === 0) return null;
+  if (daily) {
+    return (
+      <div className="mb-2 flex items-center gap-2 rounded-full bg-panel py-1.5 pr-1.5 pl-4 text-[14px] shadow-bubble">
+        <Repeat className="size-4 shrink-0 text-[var(--accent-color)]" />
+        <span className="shrink-0">Every day at</span>
+        <input
+          type="time"
+          value={time}
+          onChange={(e) => setTime(e.target.value)}
+          className="h-8 rounded-lg bg-foreground/[0.06] px-2 text-[14px] outline-none"
+          aria-label="Time each day"
+        />
+        <span className="min-w-0 flex-1" />
+        <button
+          type="button"
+          onClick={() => everyDay.mutate()}
+          disabled={everyDay.isPending || !time}
+          className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent-color)] px-3.5 py-1.5 text-[13.5px] font-semibold text-white disabled:opacity-60"
+        >
+          {everyDay.isPending && <Loader2 className="size-3.5 animate-spin" />}
+          Set up
+        </button>
+        <button
+          type="button"
+          onClick={() => setDaily(false)}
+          className="flex size-8 items-center justify-center rounded-full text-muted-foreground hover:bg-foreground/[0.06]"
+          aria-label="Not now"
+        >
+          <X className="size-4" />
+        </button>
+      </div>
+    );
+  }
   return (
     <div className="scrollbar-none mb-2 flex gap-2 overflow-x-auto">
       {chips.map((chip) => (
