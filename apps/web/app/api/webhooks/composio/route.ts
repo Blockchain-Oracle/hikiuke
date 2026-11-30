@@ -1,4 +1,5 @@
 import { triageMail } from '@hikiuke/agent/triage/triage-mail';
+import { QUEUES } from '@hikiuke/core/queues';
 import {
   getActiveConnection,
   listConnections,
@@ -10,6 +11,7 @@ import { insertAgentNote } from '@hikiuke/db/queries/notes';
 import { insertNotice } from '@hikiuke/db/queries/notices';
 import { claimDelivery, getRoutineByTemplate, INBOX_TEMPLATE } from '@hikiuke/db/queries/routines';
 import { createRun } from '@hikiuke/db/queries/runs';
+import { getSender } from '@hikiuke/db/queue';
 import {
   GMAIL_NEW_MESSAGE,
   parseWebhook,
@@ -21,6 +23,29 @@ import { noteFiledMail } from '@/lib/server/filed-note';
 import { advance } from '@/lib/server/queue';
 
 const SUMMARY_MAX_CHARS = 90;
+/**
+ * Filed mail that still gets a second look for cards (M7): booking confirmations, appointments
+ * and refunds arrive as receipts and service notices. Codes, sign-ins, promotions, newsletters and
+ * pitches never do.
+ */
+const NOTICE_FILED_CATEGORIES = new Set(['receipts', 'service_notices']);
+
+/** Queues the second look; a failure here never loses the email's triage. */
+async function queueNotice(job: {
+  userId: string;
+  mailItemId: string;
+  threadRef: string;
+  subject: string;
+  from: string | null;
+  jobRunning: boolean;
+}) {
+  await (await getSender()).send(QUEUES.mailNotice, job).catch((error: unknown) => {
+    console.warn(
+      '[webhook:composio] notice not queued',
+      error instanceof Error ? error.message : error,
+    );
+  });
+}
 const ok = (note: string) => NextResponse.json({ ok: true, note });
 
 function field(data: Record<string, unknown>, ...keys: string[]): string {
@@ -150,6 +175,16 @@ export async function POST(request: Request) {
     decidedBy: decision.decidedBy,
   });
   if (!item) return ok('already triaged');
+  const notice = {
+    userId: event.userId,
+    mailItemId: item.id,
+    threadRef: threadId,
+    subject,
+    from: senderName || null,
+  };
+  if (decision.bucket !== 'filed' || NOTICE_FILED_CATEGORIES.has(decision.category)) {
+    await queueNotice({ ...notice, jobRunning: decision.bucket === 'needs_you' });
+  }
   if (decision.bucket === 'filed') {
     await noteFiledMail(event.userId, {
       subject,

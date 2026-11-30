@@ -37,7 +37,7 @@ export const ACTIVE_RUN_STATUSES: readonly RunStatus[] = [
   'unknown',
 ];
 
-export const RUN_SOURCES = ['routine', 'hand_over', 'voice', 'trap_pack'] as const;
+export const RUN_SOURCES = ['routine', 'hand_over', 'voice', 'trap_pack', 'suggestion'] as const;
 export type RunSource = (typeof RUN_SOURCES)[number];
 
 /** What a step in the audit trail records (stack-runtime.md: saw, decided, called, got back...). */

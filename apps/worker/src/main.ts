@@ -8,8 +8,10 @@ import { QUEUES } from '@hikiuke/core/queues';
 import { createBoss, ensureQueues, RUN_RETRY_LIMIT } from '@hikiuke/db/queue';
 import { browserSessions } from './browser/sessions.ts';
 import { advanceRun } from './jobs/advance-run.ts';
+import { type CardDueJob, cardDue } from './jobs/card-due.ts';
 import { expireApproval } from './jobs/expire-approval.ts';
 import { expireTrials } from './jobs/expire-trials.ts';
+import { type MailNoticeJob, noticeNewMail } from './jobs/mail-notice.ts';
 import { reconcileAction } from './jobs/reconcile-action.ts';
 import { routineTick } from './jobs/routine-tick.ts';
 import { sweepRuns } from './jobs/sweep-runs.ts';
@@ -59,6 +61,12 @@ await boss.work<{ routineId: string }>(QUEUES.routineTick, async ([job]) => {
 await boss.work(QUEUES.expireTrials, async () => expireTrials());
 await boss.work<VoiceRecordingJob>(QUEUES.voiceRecording, async ([job]) => {
   if (job) await saveVoiceRecording(job.data);
+});
+await boss.work<MailNoticeJob>(QUEUES.mailNotice, async ([job]) => {
+  if (job) await noticeNewMail(job.data);
+});
+await boss.work<CardDueJob>(QUEUES.cardDue, async ([job]) => {
+  if (job) await cardDue(job.data, boss);
 });
 await boss.schedule(QUEUES.sweepRuns, SWEEP_CRON);
 await boss.schedule(QUEUES.expireTrials, TRIAL_EXPIRY_CRON);

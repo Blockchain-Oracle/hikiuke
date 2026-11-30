@@ -19,6 +19,7 @@ const SOURCE_LABEL: Record<string, string> = {
   routine: 'A routine started it',
   voice: 'You handed it over by voice',
   trap_pack: 'A Trap Pack test',
+  suggestion: 'From a suggestion you tapped',
 };
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {

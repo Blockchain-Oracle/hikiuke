@@ -51,6 +51,8 @@ export async function ensureQueues(boss: PgBoss): Promise<void> {
     retryLimit: VOICE_RECORDING_RETRIES,
     retryDelay: VOICE_RECORDING_RETRY_SECONDS,
   });
+  await boss.createQueue(QUEUES.mailNotice, { retryLimit: RUN_RETRY_LIMIT });
+  await boss.createQueue(QUEUES.cardDue, { retryLimit: RUN_RETRY_LIMIT });
   await boss.createQueue(QUEUES.notify, {
     retryLimit: RECONCILE_RETRY_LIMIT,
     retryDelay: RUN_RETRY_DELAY_SECONDS,

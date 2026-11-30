@@ -16,7 +16,8 @@
     "./zoned-time": "./src/zoned-time.ts",
     "./routines": "./src/routines.ts",
     "./threads": "./src/threads.ts",
-    "./appearance": "./src/appearance.ts"
+    "./appearance": "./src/appearance.ts",
+    "./suggestions": "./src/suggestions.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p ."

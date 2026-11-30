@@ -1,11 +1,13 @@
 'use client';
 
 import type { AgentNoteView } from '@hikiuke/api-client/types';
+import type { CardSource, StoredCard } from '@hikiuke/core/suggestions';
 import { ChevronDown, Inbox } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { AgentBubble } from './bubbles';
 import { CallNote } from './call-note';
+import { NoticeCards } from './notice-cards';
 import { SuggestionCards } from './suggestion-cards';
 
 interface FiledEntry {
@@ -54,6 +56,23 @@ export function NoteBubble({ note }: { note: AgentNoteView }) {
             note.data.suggestions as Parameters<typeof SuggestionCards>[0]['suggestions']
           }
         />
+      )}
+      {note.kind === 'suggestion' && Array.isArray(note.data.cards) && (
+        <>
+          <NoticeCards
+            noteId={note.id}
+            cards={note.data.cards as StoredCard[]}
+            calendarConnected={note.data.calendarConnected === true}
+          />
+          {(note.data.source as CardSource | undefined)?.subject && (
+            <p className="mt-2 text-[12px] text-muted-foreground">
+              From the email “{(note.data.source as CardSource).subject}”
+              {(note.data.source as CardSource).from
+                ? ` · ${(note.data.source as CardSource).from}`
+                : ''}
+            </p>
+          )}
+        </>
       )}
       {note.kind === 'call' && <CallNote note={note} />}
       {note.threadId && note.kind !== 'filed' && (

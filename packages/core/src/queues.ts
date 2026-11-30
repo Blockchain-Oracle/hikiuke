@@ -20,6 +20,10 @@ export const QUEUES = {
   expireTrials: 'trials.expire',
   /** After a voice call: fetch its recording and transcript from ElevenLabs into the call's note. */
   voiceRecording: 'voice.recording',
+  /** After triage: a second look at mail that isn't noise, for cards that would help (M7). */
+  mailNotice: 'mail.notice',
+  /** A card the owner accepted for later: a reminder to post and push, or a job to start. */
+  cardDue: 'card.due',
 } as const;
 
 export type QueueName = (typeof QUEUES)[keyof typeof QUEUES];
@@ -50,7 +54,8 @@ export type NotifyKind =
   | 'failure'
   | 'handled'
   | 'test'
-  | 'digest';
+  | 'digest'
+  | 'reminder';
 
 export interface NotifyJob {
   readonly userId: string;

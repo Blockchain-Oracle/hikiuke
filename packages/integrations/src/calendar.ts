@@ -116,6 +116,7 @@ export interface NewEvent {
   readonly description: string;
   readonly notifyGuests: boolean;
   readonly meetLink: boolean;
+  readonly location?: string | null;
 }
 
 function eventLink(data: Record<string, unknown>): { id: string; link: string | null } {
@@ -136,6 +137,7 @@ export async function createEvent(target: ToolTarget, event: NewEvent) {
     // Said explicitly every time: Google's default emails every guest.
     send_updates: event.notifyGuests ? 'all' : 'none',
     create_meeting_room: event.meetLink,
+    ...(event.location ? { location: event.location } : {}),
   });
   return eventLink(data);
 }
