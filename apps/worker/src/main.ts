@@ -13,6 +13,7 @@ import { expireTrials } from './jobs/expire-trials.ts';
 import { reconcileAction } from './jobs/reconcile-action.ts';
 import { routineTick } from './jobs/routine-tick.ts';
 import { sweepRuns } from './jobs/sweep-runs.ts';
+import { saveVoiceRecording, type VoiceRecordingJob } from './jobs/voice-recording.ts';
 import { KillSwitch } from './kill-switch.ts';
 import { startLiveServer } from './live-server.ts';
 import { configureNotify, sendAlert } from './notify.ts';
@@ -56,6 +57,9 @@ await boss.work<{ routineId: string }>(QUEUES.routineTick, async ([job]) => {
   if (job) await routineTick(job.data.routineId, boss);
 });
 await boss.work(QUEUES.expireTrials, async () => expireTrials());
+await boss.work<VoiceRecordingJob>(QUEUES.voiceRecording, async ([job]) => {
+  if (job) await saveVoiceRecording(job.data);
+});
 await boss.schedule(QUEUES.sweepRuns, SWEEP_CRON);
 await boss.schedule(QUEUES.expireTrials, TRIAL_EXPIRY_CRON);
 

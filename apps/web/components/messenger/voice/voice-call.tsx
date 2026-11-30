@@ -1,10 +1,13 @@
 'use client';
 
+import { ConversationProvider } from '@elevenlabs/react';
 import { cn } from 'cn';
 import { Mic, MicOff, PhoneOff } from 'lucide-react';
 import Link from 'next/link';
 import { createContext, type ReactNode, useContext, useEffect, useState } from 'react';
+import { toast } from 'sonner';
 import { ThreadAvatar } from '../thread-avatar';
+import { useElevenLabsCall } from './use-elevenlabs-call';
 import { type CallState, useVoiceCall } from './use-voice-call';
 
 const STATUS: Record<CallState, string> = {
@@ -45,8 +48,24 @@ export function useVoice() {
 }
 
 /** The call screen, over everything, like a Telegram call: you, your agent, captions, hang up. */
+/**
+ * Wraps the app so a call can start from anywhere. ElevenLabs needs its provider above the hook;
+ * the browser engine needs nothing.
+ */
 export function VoiceCallProvider({ children }: { children: ReactNode }) {
-  const call = useVoiceCall();
+  return (
+    <ConversationProvider>
+      <VoiceCall>{children}</VoiceCall>
+    </ConversationProvider>
+  );
+}
+
+function VoiceCall({ children }: { children: ReactNode }) {
+  const browserCall = useVoiceCall();
+  const elevenCall = useElevenLabsCall();
+  // ElevenLabs when the server has a key (live speech to speech); otherwise the browser's own speech.
+  const [engine, setEngine] = useState<'browser' | 'elevenlabs'>('browser');
+  const call = engine === 'elevenlabs' ? elevenCall : browserCall;
   const [open, setOpen] = useState(false);
   const [supported, setSupported] = useState(false);
   const running = open && call.state !== 'ended' && call.state !== 'unsupported';
@@ -58,7 +77,8 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
       webkitSpeechRecognition?: unknown;
     };
     setSupported(
-      Boolean(w.SpeechRecognition ?? w.webkitSpeechRecognition) && 'speechSynthesis' in window,
+      Boolean(navigator.mediaDevices?.getUserMedia) ||
+        (Boolean(w.SpeechRecognition ?? w.webkitSpeechRecognition) && 'speechSynthesis' in window),
     );
   }, []);
 
@@ -77,15 +97,33 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [open, call]);
 
-  const startCall = () => {
+  const startCall = async () => {
     setOpen(true);
-    void call.start();
+    const session = (await fetch('/api/v1/voice/session')
+      .then((r) => r.json())
+      .catch(() => ({ engine: 'browser' }))) as
+      | { engine: 'browser' }
+      | { engine: 'elevenlabs'; token: string; firstName: string };
+    if (session.engine === 'elevenlabs') {
+      setEngine('elevenlabs');
+      try {
+        await elevenCall.start(session.token, session.firstName);
+      } catch {
+        setOpen(false);
+        toast.error('Microphone blocked', {
+          description: 'Allow the microphone for this site in your browser, then call again.',
+        });
+      }
+      return;
+    }
+    setEngine('browser');
+    void browserCall.start();
   };
   const last = call.lines.at(-1);
   const pulsing = call.state === 'speaking' || call.state === 'listening';
 
   return (
-    <VoiceContext.Provider value={{ startCall, supported }}>
+    <VoiceContext.Provider value={{ startCall: () => void startCall(), supported }}>
       {children}
       {open && (
         <div className="fixed inset-0 z-[60] flex flex-col items-center justify-between bg-[#0b0b0e]/88 px-6 py-12 text-white backdrop-blur-2xl">

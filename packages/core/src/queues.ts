@@ -18,6 +18,8 @@ export const QUEUES = {
   routineTick: 'routine.tick',
   /** Deletes Try it now workspaces past their day, with everything they connected (hourly). */
   expireTrials: 'trials.expire',
+  /** After a voice call: fetch its recording and transcript from ElevenLabs into the call's note. */
+  voiceRecording: 'voice.recording',
 } as const;
 
 export type QueueName = (typeof QUEUES)[keyof typeof QUEUES];

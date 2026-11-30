@@ -13,6 +13,8 @@ const RUN_EXPIRE_SECONDS = 15 * 60;
 export const RUN_RETRY_LIMIT = 3;
 const RUN_RETRY_DELAY_SECONDS = 5;
 const RECONCILE_RETRY_LIMIT = 5;
+const VOICE_RECORDING_RETRIES = 8;
+const VOICE_RECORDING_RETRY_SECONDS = 15;
 const RECONCILE_RETRY_DELAY_SECONDS = 30;
 
 export function createBoss(role: 'sender' | 'worker'): PgBoss {
@@ -44,6 +46,11 @@ export async function ensureQueues(boss: PgBoss): Promise<void> {
   await boss.createQueue(QUEUES.sweepRuns);
   await boss.createQueue(QUEUES.routineTick);
   await boss.createQueue(QUEUES.expireTrials);
+  // ElevenLabs processes a call for a little while after it ends: retry patiently.
+  await boss.createQueue(QUEUES.voiceRecording, {
+    retryLimit: VOICE_RECORDING_RETRIES,
+    retryDelay: VOICE_RECORDING_RETRY_SECONDS,
+  });
   await boss.createQueue(QUEUES.notify, {
     retryLimit: RECONCILE_RETRY_LIMIT,
     retryDelay: RUN_RETRY_DELAY_SECONDS,

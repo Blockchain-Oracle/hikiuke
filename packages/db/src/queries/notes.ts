@@ -94,3 +94,11 @@ export async function markRunNotesDelivered(ids: string[]) {
     await db.update(runNotes).set({ deliveredAt: new Date() }).where(eq(runNotes.id, id));
   }
 }
+
+export async function getAgentNote(userId: string, noteId: string) {
+  const [row] = await db
+    .select()
+    .from(agentNotes)
+    .where(and(eq(agentNotes.userId, userId), eq(agentNotes.id, noteId)));
+  return row ?? null;
+}

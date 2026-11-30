@@ -12,6 +12,7 @@
     "wallpaper": "tsx scripts/make-wallpaper.tsx"
   },
   "dependencies": {
+    "@elevenlabs/react": "1.24.0",
     "@hikiuke/agent": "workspace:*",
     "@hikiuke/api-client": "workspace:*",
     "@hikiuke/core": "workspace:*",

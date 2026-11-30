@@ -1,13 +1,9 @@
 import { voiceTurn } from '@hikiuke/agent/voice';
-import { insertAgentNote } from '@hikiuke/db/queries/notes';
-import { createRun } from '@hikiuke/db/queries/runs';
-import { listThreads } from '@hikiuke/db/queries/threads';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { readBody, withUser } from '@/lib/api';
 import { auth } from '@/lib/auth';
-import { advance } from '@/lib/server/queue';
-import { refuseNewRun, summaryFromRequest } from '@/lib/server/run-gate';
+import { createVoiceJob, voiceStatus } from '@/lib/server/voice-jobs';
 
 const TURN_MAX_CHARS = 2_000;
 const HISTORY_MAX = 24;
@@ -35,35 +31,12 @@ export const POST = withUser(async ({ userId, request }) => {
     history: body.data.history,
     text: body.data.text,
     createJob: async (jobRequest) => {
-      const refused = await refuseNewRun(userId);
-      if (refused) {
-        const reason = ((await refused.json()) as { error?: { message?: string } }).error?.message;
-        return { ok: false, reason: reason ?? 'it was refused' };
-      }
-      const run = await createRun({
-        userId,
-        source: 'voice',
-        request: jobRequest,
-        triggerSummary: summaryFromRequest(jobRequest),
-      });
-      await insertAgentNote({
-        userId,
-        kind: 'handoff',
-        body: jobRequest,
-        runId: run.id,
-        threadId: run.threadId,
-        data: { via: 'voice' },
-      });
-      await advance(run.id);
-      opened.push({ threadId: run.threadId, title: summaryFromRequest(jobRequest) });
-      return { ok: true, title: summaryFromRequest(jobRequest) };
+      const created = await createVoiceJob(userId, jobRequest);
+      if (!created.ok) return created;
+      opened.push({ threadId: created.threadId, title: created.title });
+      return { ok: true, title: created.title };
     },
-    status: async () => {
-      const threads = await listThreads(userId);
-      const working = threads.filter((t) => t.active > 0).map((t) => t.title);
-      const waiting = threads.reduce((n, t) => n + t.waiting, 0);
-      return `Working on ${working.length}: ${working.slice(0, 3).join('; ') || 'nothing'}. Waiting on the owner: ${waiting} decision(s).`;
-    },
+    status: () => voiceStatus(userId),
   });
   return NextResponse.json({ reply: result.reply, opened });
 });

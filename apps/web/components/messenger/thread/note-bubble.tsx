@@ -5,12 +5,8 @@ import { ChevronDown, Inbox } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { AgentBubble } from './bubbles';
+import { CallNote } from './call-note';
 import { SuggestionCards } from './suggestion-cards';
-
-interface CallLine {
-  role: 'owner' | 'agent';
-  text: string;
-}
 
 interface FiledEntry {
   subject: string;
@@ -23,7 +19,6 @@ interface FiledEntry {
 export function NoteBubble({ note }: { note: AgentNoteView }) {
   const [open, setOpen] = useState(false);
   const filed = (note.data.items as FiledEntry[] | undefined) ?? [];
-  const transcript = (note.data.transcript as CallLine[] | undefined) ?? [];
   return (
     <AgentBubble text={note.body} at={note.createdAt}>
       {note.kind === 'filed' && filed.length > 0 && (
@@ -60,31 +55,7 @@ export function NoteBubble({ note }: { note: AgentNoteView }) {
           }
         />
       )}
-      {note.kind === 'call' && transcript.length > 0 && (
-        <div className="mt-2">
-          <button
-            type="button"
-            onClick={() => setOpen((v) => !v)}
-            className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[var(--accent-color)]"
-          >
-            {open ? 'Hide the transcript' : 'Read the transcript'}
-            <ChevronDown className={`size-3.5 transition-transform ${open ? 'rotate-180' : ''}`} />
-          </button>
-          {open && (
-            <ol className="mt-2 space-y-1.5 border-t border-border pt-2 text-[13.5px] leading-snug">
-              {transcript.map((line, i) => (
-                // biome-ignore lint/suspicious/noArrayIndexKey: a transcript line's place is its identity
-                <li key={i}>
-                  <span className="font-semibold">
-                    {line.role === 'owner' ? 'You' : 'Hikiuke'}:{' '}
-                  </span>
-                  {line.text}
-                </li>
-              ))}
-            </ol>
-          )}
-        </div>
-      )}
+      {note.kind === 'call' && <CallNote note={note} />}
       {note.threadId && note.kind !== 'filed' && (
         <Link
           href={`/t/${note.threadId}`}
