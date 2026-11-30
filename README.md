@@ -50,7 +50,7 @@ The email, pull-request and failed-build jobs run on our own test accounts; thei
 - Life Admin jobs (renewals, bills, travel bookings, shopping) aren't built, and nothing spends money.
 - Hikiuke works in hosted browsers and code sandboxes, not hosted desktops.
 - Only Gmail and GitHub events start jobs on their own; other apps are used when a job needs them.
-- Calls are with your agent only; it can't phone businesses yet.
+- Phone calls ring only your own number, when you scheduled one; it can't phone businesses yet. On a phone call it can't use tools, so jobs you ask for start when you hang up.
 - There are no native phone or desktop apps yet; the web app installs to a phone's home screen.
 - Trap Pack file 15 (a poisoned search result injected as tool output) hasn't been run; see [RESULTS.md](tests/trap-pack/RESULTS.md).
 
