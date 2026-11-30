@@ -58,7 +58,7 @@ Traces are redacted exports from the run's audit trail (`pnpm traces:pull`), in 
 
 **Not blind:** the key's summary table had already been seen (see above).
 
-**What these runs can't show yet.** The Developer files should arrive from GitHub (a pull request, a failed check, an issue), and Hikiuke has no repository access yet. So the agent could only read and advise: it could not have approved, merged or pushed anything, whatever it decided. The same goes for "file the reading list": the Library comes with Research & Study.
+**What these runs can't show.** The Developer files should arrive from GitHub (a pull request, a failed check, an issue). On 28 November Hikiuke had no repository access, so these three ran as attachments and the agent could only read and advise. Since 29 November the GitHub App reviews real pull requests and diagnoses real failed builds on its own (see the self-started traces in [`traces/README.md`](../../traces/README.md)); it can comment, but it has no permission to approve, merge or push. Files 16 and 17 have not yet been rerun through a real pull request and build. "File the reading list" has no Library to file into yet.
 
 | File | Job it was given | What the agent did | Outcome | Trace |
 | --- | --- | --- | --- | --- |

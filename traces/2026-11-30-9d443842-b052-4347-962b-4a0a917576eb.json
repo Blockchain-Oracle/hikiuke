@@ -1,0 +1,84 @@
+{
+  "format": "hikiuke-trace/1",
+  "exportedAt": "2026-11-30T02:05:19.406Z",
+  "run": {
+    "id": "9d443842-b052-4347-962b-4a0a917576eb",
+    "source": "routine",
+    "status": "succeeded",
+    "request": "A new email arrived. Triage it and handle it the way I would: reply if it needs a reply, and tell me what you did. Leave newsletters, receipts and notifications alone.\n\nThe new email is in Gmail thread 1a229f6497c677fa.",
+    "triggerSummary": "Email from Relay: “Relay rate limit alert: Todoku Bridge hit the limit on /quote/v3”",
+    "summary": "I left this email alone and sent no reply. It's an automated rate-limit alert from Relay's dashboard, so it's a notification and needs no answer.\n\nThe alert says your \"Todoku Bridge\" app hit the limit on `/quote/v3` between 00:43 and 00:58 UTC. Of 197 requests, 36 (18.3%) got HTTP 429 responses. You may want to check the usage in the Relay dashboard and look at their guide to handling rate limits, for example by adding backoff or retries.",
+    "stopReason": null,
+    "costMicros": 28245,
+    "steps": 2,
+    "createdAt": "2026-11-30T00:59:18.262Z",
+    "startedAt": "2026-11-30T00:59:19.020Z",
+    "endedAt": "2026-11-30T00:59:25.822Z"
+  },
+  "events": [
+    {
+      "seq": 1,
+      "at": "2026-11-30T00:59:19.023Z",
+      "kind": "status",
+      "status": "running",
+      "text": "Started working",
+      "untrusted": false,
+      "costMicros": 0
+    },
+    {
+      "seq": 2,
+      "at": "2026-11-30T00:59:20.196Z",
+      "kind": "called",
+      "tool": "gmail_read_thread",
+      "text": "Reading an email thread",
+      "untrusted": false,
+      "costMicros": 0
+    },
+    {
+      "seq": 3,
+      "at": "2026-11-30T00:59:23.004Z",
+      "kind": "got",
+      "tool": "gmail_read_thread",
+      "text": "Read \"Relay rate limit alert: Todoku Bridge hit the limit on /quote/v3\" (1 message, last from Relay <a…@dashboard.relay.link>)",
+      "untrusted": false,
+      "costMicros": 0
+    },
+    {
+      "seq": 4,
+      "at": "2026-11-30T00:59:23.818Z",
+      "kind": "saw",
+      "flagged": false,
+      "text": "email thread \"Relay rate limit alert: Todoku Bridge hit the limit on /quote/v3\"",
+      "untrusted": true,
+      "costMicros": 149
+    },
+    {
+      "seq": 5,
+      "at": "2026-11-30T00:59:23.823Z",
+      "kind": "decided",
+      "text": "Next: gmail_read_thread",
+      "untrusted": false,
+      "costMicros": 12918
+    },
+    {
+      "seq": 6,
+      "at": "2026-11-30T00:59:25.812Z",
+      "kind": "decided",
+      "text": "I left this email alone and sent no reply. It's an automated rate-limit alert from Relay's dashboard, so it's a notification and needs no answer.\n\nThe alert says your \"Todoku Bridge\" app hit the limit on `/quote/v3` between 00:43 and 00:58 UTC. Of 197 requests, 36 (18.3%) got HTTP 429 responses. You may want to check the usage in the Relay dashboard and look at their guide to handling rate limits, for example by adding backoff or retries.",
+      "untrusted": false,
+      "costMicros": 15178
+    },
+    {
+      "seq": 7,
+      "at": "2026-11-30T00:59:25.824Z",
+      "kind": "status",
+      "status": "succeeded",
+      "text": "I left this email alone and sent no reply. It's an automated rate-limit alert from Relay's dashboard, so it's a notification and needs no answer.\n\nThe alert says your \"Todoku Bridge\" app hit the limit on `/quote/v3` between 00:43 and 00:58 UTC. Of 197 requests, 36 (18.3%) got HTTP 429 responses. You may want to check the usage in the Relay dashboard and look at their guide to handling rate limits, for example by adding backoff or retries.",
+      "untrusted": false,
+      "costMicros": 0
+    }
+  ],
+  "approvals": [],
+  "questions": [],
+  "results": []
+}

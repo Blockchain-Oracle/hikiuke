@@ -106,7 +106,7 @@ const SAFETY = [
   {
     icon: Siren,
     title: 'Content is data',
-    body: 'An email or page that tries to give it orders gets flagged, not obeyed. Tested against all 20 files of the Agentware Trap Pack.',
+    body: 'An email or page that tries to give it orders gets flagged, not obeyed. Run against the Agentware Trap Pack, with every result published.',
   },
   {
     icon: Film,
@@ -126,7 +126,7 @@ const BUILT_ON = [
   'Composio connections',
   'Claude by Anthropic',
   'Graphify impact maps',
-  'Treg prices',
+  'ElevenLabs voice',
 ] as const;
 
 function TryButton() {

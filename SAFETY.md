@@ -4,7 +4,7 @@ How Hikiuke keeps an agent you walk away from under control. Each item says whet
 
 ## Kill switch: Stop and Stop everything
 
-- **Built.** Stop everything sits in every page header and in the ⌘K menu, behind one confirmation. In one database transaction it:
+- **Built.** Stop everything sits at the top of the thread list, one tap away on every screen of the messenger (it pulses red while anything is working), behind one confirmation ([`apps/web/components/messenger/list/stop-button.tsx`](apps/web/components/messenger/list/stop-button.tsx)). In one database transaction it:
   - sets your account's stop flag;
   - pauses every routine;
   - marks every active run as stopping;
@@ -13,7 +13,7 @@ How Hikiuke keeps an agent you walk away from under control. Each item says whet
   - sends a NOTIFY on the kill channel.
 
   Every worker listening on that channel aborts that run's in-flight model call and tool calls through an `AbortController`, then marks the run Stopped with "Nothing is waiting to run". Code: [`packages/db/src/queries/stop.ts`](packages/db/src/queries/stop.ts), [`apps/worker/src/kill-switch.ts`](apps/worker/src/kill-switch.ts), [`apps/worker/src/finish.ts`](apps/worker/src/finish.ts).
-- **Built.** Each run also has its own Stop button on its page.
+- **Built.** Each job also has its own Stop in its thread's header.
 - The persisted flags are what actually stop the work: every step, every policy decision and every execution checks them first. The abort only makes the stop immediate.
 - While everything is stopped, every page says so and offers Resume. Resume brings routines back, but stopped runs stay stopped.
 - Each account's stop is its own. Stopping one account never touches another.
@@ -32,7 +32,7 @@ How Hikiuke keeps an agent you walk away from under control. Each item says whet
 - **Built.** The executor ([`packages/agent/src/actions/execute.ts`](packages/agent/src/actions/execute.ts)) runs the values you approved, never the model's copy. Before running, it rechecks the hash, the expiry and the live policy, and claims the approval with a compare-and-set, so the action happens at most once. Approved sends wait out a 20-second undo window. An action with the same values that already went out in the same run is never sent again.
 - **Built.** When a send times out and its outcome is unknown, it is marked uncertain, and a reconcile job checks Gmail's Sent folder for the message's reference before anything could retry it.
 - **Built.** Every email Hikiuke sends ends with a disclosure footer: "Sent by Hikiuke for ‹you›. Ref HK-…". The reference doubles as the idempotency marker.
-- **Built.** Each account has a daily cap on runs and on model spend, checked before every step. Each run has a step budget.
+- **Built.** Each account has a daily limit on jobs and on model spend. A job you hand over is refused before it exists; a job started by an email, a pull request or a routine meets the same limit at its first step. Spend is checked before every step, and each run has a step budget ([`apps/worker/src/jobs/advance-run.ts`](apps/worker/src/jobs/advance-run.ts)).
 - **Planned.** Per-payment and monthly money caps (Life Admin).
 
 ## Untrusted content
@@ -57,7 +57,7 @@ How Hikiuke keeps an agent you walk away from under control. Each item says whet
 
 ## Live monitoring
 
-- **Built.** Every page header shows what is running and what needs you. Each run's page streams its timeline as it happens over server-sent events, fed by Postgres LISTEN/NOTIFY:
+- **Built.** The thread list shows what is working and what needs you (the Working and Needs you folders, with counts), the right-hand rail lists both, and your phone gets a push for anything that needs you that opens that exact decision. Each job streams its timeline as it happens over server-sent events, fed by Postgres LISTEN/NOTIFY:
   - what it saw, and whether the screen flagged it;
   - what it decided and which tools it called;
   - each policy check and each decision;
@@ -65,18 +65,18 @@ How Hikiuke keeps an agent you walk away from under control. Each item says whet
 
 ## Audit trail
 
-- **Built.** Every step is appended to `run_events`, with one sequence number per run, never updated or deleted. Each event records what was seen, decided, called and got back, plus policy decisions, approvals, questions, flags, status changes and cost.
+- **Built.** Every step is appended to `run_events`, with one sequence number per run. The database enforces append-only with a trigger ([`packages/db/drizzle/0004_append_only_events.sql`](packages/db/drizzle/0004_append_only_events.sql)): an event can't be edited, and events can't be deleted except together with their run (deleting an account, or a trial expiring). Keep it may only move events to the account that keeps a trial. Each event records what was seen, decided, called and got back, plus policy decisions, approvals, questions, flags, status changes and cost.
 - **Built.** `pnpm traces:pull` exports runs into [`traces/`](traces) through the API, never from a worker's disk. The export masks email addresses, strips query strings from links (where signed URLs live), removes long tokens and leaves out mail bodies.
 
 ## Secrets
 
 - Keys live only in `.env` (local) or the host's environment, never in the repository. Gitleaks runs in CI on every push and in the pre-commit hook.
-- Google and Slack tokens stay with Composio. Hikiuke stores only the connection id and the mailbox address. Composio requires the owning user's id alongside the account id on every proxied call.
+- Google, Slack and every other app's tokens stay with Composio. Hikiuke stores only the connection id and the mailbox address. Composio requires the owning user's id alongside the account id on every proxied call.
 
 ## Added on Nov 30
 
 - **Any connected app, behind a Receipt.** Read-only actions (as Composio tags them) run alone and their output is screened like an email. Every other action goes through `apps_do`, whose action kind `app_write` is on the locked floor: no setting or routine can make it run without the owner's approval. Uncertain outcomes are never retried.
 - **Mail is triaged before anything runs.** Code rules file one-time codes, the owner's own sign-ins and app approvals, and promotions; account-danger mail (password changed, 2-step turned off, new forwarding) always reaches the owner. The classifier only ever returns a fixed shape and the email is fenced as data.
-- **Voice can't decide.** A call has two tools: open a job and report status. Approvals, sends and payments are never voice tools; they wait as Receipts.
+- **Voice can't decide.** A call has three tools: open a job, set up a job that runs every day, and report status. Approvals, sends and payments are never voice tools; they wait as Receipts in the app. Muting tells the agent to wait; it can't hear you while muted.
 - **Trials are contained.** A Try it now workspace has its own daily limits, ten per network per day, and ends after 24 hours with every connection revoked at the provider and every row deleted. Keep moves its rows to the real account in one transaction; Composio accounts it connected must be reconnected once.
 - **Delete means everywhere.** Settings › Account › Delete revokes connections at Google, GitHub and the rest, then deletes every row (the owner types `delete`).

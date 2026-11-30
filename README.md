@@ -1,26 +1,55 @@
 # Hikiuke
 
-**Hand it over. Walk away.** Hikiuke (引き受け, "to take something on") is a personal agent in a chat. Every job gets its own thread. Connect your accounts once and tell it what to look after. Emails, pull requests, schedules, new papers and renewal notices wake it while every device you own is closed. It works in hosted browsers, desktops and sandboxes, asks your phone before anything that matters, and you can always watch, step in, or stop everything.
+**Hand it over. Walk away.** Hikiuke (引き受け, "to take something on") is a personal agent in a chat. Every job gets its own thread. Connect your accounts once and tell it what to look after: new emails, pull requests, failed builds and schedules wake it while every device you own is closed. It works in hosted browsers and code sandboxes, asks before anything that matters, and you can always watch, step in, or stop everything.
 
 Built for [Agentware 2026](https://agentwarehack.com) (Open Track).
 
-> **Status:** being built during the event window. This README grows with each stage; every claim here is something that works today.
+## At a glance
+
+| | |
+|---|---|
+| **Live app** | **https://hikiuke.84.46.247.92.sslip.io** → **Try it now** (no sign-up, nothing of yours to connect) |
+| **What starts it on its own** | A new email (Composio webhook), a pull request or a failed build (GitHub App webhook), a schedule (pg-boss cron) |
+| **What it does unattended** | Sorts mail and drafts replies, reviews pull requests with tests run in a sandbox, diagnoses failed builds, runs browser errands, researches and watches new papers |
+| **What always waits for you** | Sending, posting, submitting, changing a calendar or any connected app: a Read-back Receipt with the exact values, enforced on the server ([`packages/core/src/policy.ts`](packages/core/src/policy.ts)) |
+| **Kill switch** | Stop everything at the top of the thread list aborts in-flight model and tool calls ([`apps/worker/src/kill-switch.ts`](apps/worker/src/kill-switch.ts)) |
+| **Audit trail** | Every step in `run_events`, append-only enforced by the database; redacted traces in [`traces/`](traces) |
+| **Hostile input** | The organisers' Trap Pack run through the real paths: [`tests/trap-pack/RESULTS.md`](tests/trap-pack/RESULTS.md) |
+| **Models** | Claude Sonnet 5.5 (agent and voice), Claude Haiku 5.5 (triage and screening); details in [AGENT.md](AGENT.md) |
+| **Partner tools** | Solari (hosted browsers and PR sandboxes), Keenable (search and page reading), Graphify (PR impact maps) |
+| **Cost of a job** | About $0.03 for a typical email or pull-request job (median of 46 on the live app); $0.06–0.10 for a research or browser job |
+
+## Try it as a judge
+
+1. Open the live app and press **Try it now**. You get your own workspace for 24 hours with $1 of AI; nothing asks for your accounts.
+2. Hand it a job in a sentence: "Find two recent papers on voice agents", "Go to news.ycombinator.com and tell me the top story", "Research the best noise-cancelling headphones under $300". Each job opens its own thread; open it to watch the steps, the live browser and the result.
+3. Press the mic beside the composer and talk to it: hand over a job, ask it to check something every morning, then hang up. The call's recording and transcript land in your Hikiuke chat.
+4. Press **Stop everything** at the top of the list while a job runs.
+
+The email, pull-request and failed-build jobs run on our own test accounts; their redacted traces are in [`traces/`](traces) and they appear in the demo video. **Keep it** moves a trial into a Google or GitHub account; **Delete** removes it everywhere.
 
 ## What works now
 
-**Try it with no sign-up:** open the app and press **Try it now**. You get your own workspace for 24 hours; **Keep it** moves everything to your Google or GitHub account, and **Delete** removes it everywhere.
-
 - **A messenger for your agent.** Your agent is a pinned chat. Hand it a job in a sentence and it says what it understood, opens a thread for that job and works on it while you're away. Follow up in the same thread; a note sent while it works reaches it at its next step. Folders (All, Needs you, Working, Routines, Done), pin, mute, archive, delete and select several at once.
-- **Your day, beside it.** The right-hand rail shows what waits on you (approve right there), what's working, today's calendar and scheduled routines on one timeline, and what finished while you were away. Beside a job, the same panel shows its live browser or recording, the result on a paper sheet, every step and its cost.
-- **It asks before it acts.** Anything that sends, submits, books or changes something becomes a Read-back Receipt in the thread: the exact recipients and text, the form values, or the app and every field. Approve, Edit or Decline; sends wait 20 seconds so you can undo. Enforced on the server by one policy gate.
+- **Your day, beside it.** The right-hand rail shows what waits on you (approve right there), what's working, today's calendar and scheduled routines on one timeline, and what finished while you were away. Beside a job, the same panel shows its live browser or recording, the result, every step and its cost.
+- **It asks before it acts.** Anything that sends, submits, books or changes something becomes a Read-back Receipt in the thread: the exact recipients and text, the form values, or the app and every field. Approve, Edit or Decline; sends wait 20 seconds so you can undo.
+- **A quiet inbox.** New mail is sorted before any job starts: one-time codes, your own sign-ins and sign-ups, app approvals, promotions and newsletters are filed with a reason (code rules first, then Claude Haiku). Account danger always surfaces; an alert that something of yours broke gets a heads-up. Only what needs you becomes a thread ([`packages/agent/src/triage/`](packages/agent/src/triage)).
+- **Code.** A GitHub App reviews pull requests (tests run in a Solari sandbox with a one-repo read-only token, a Graphify impact map, inline comments after approval) and diagnoses failed builds from the failing log line ([`packages/agent/src/tools/github.ts`](packages/agent/src/tools/github.ts)).
 - **Watch it browse, replay it later.** Errands run in a Solari hosted browser you can watch live and take over. Every browser job leaves a recording that plays like a video with captions, and downloads as one.
-- **A quiet inbox.** New mail is sorted before any job starts: one-time codes, your own sign-ins and app approvals, promotions and newsletters are filed with a reason (a code rule first, then Claude Haiku). Account danger always surfaces. Only what needs you becomes a thread; filed mail is one quiet line a day.
-- **Any app.** Gmail, Calendar, Drive, Slack and GitHub, plus hundreds more through Composio's catalogue (Notion, Linear, HubSpot, Outlook…), each with its real logo and one-click sign-in. The agent reads with read-only actions and proposes every change through a Receipt.
-- **Talk to it.** The mic beside the composer starts a voice call: you speak, Hikiuke answers out loud, opens a thread for each job, says where the result will be, and offers to hang up after a silence. The transcript lands in your agent's thread.
-- **Code.** A GitHub App reviews pull requests (tests run in a Solari sandbox with a one-repo read-only token, a Graphify impact map, inline comments after approval) and diagnoses failed builds from the failing log line.
+- **Research and papers.** Web search and page reading through Keenable; papers from arXiv and OpenAlex with real links; a daily "watch new papers" routine.
+- **Any app.** Gmail, Calendar and GitHub have tools of their own; Drive, Slack and hundreds more connect through Composio's catalogue. The agent is told what you connected, finds the right action by meaning, reads alone and proposes every change through a Receipt ([`packages/agent/src/tools/apps.ts`](packages/agent/src/tools/apps.ts)).
+- **Talk to it.** A voice call in a small window you can keep using the app behind: you speak, Hikiuke answers out loud (ElevenLabs, with Claude deciding), opens a thread for each job, can set up a job to run every day, and asks "What else?". Mute holds the line; the recording and transcript are saved ([`apps/web/components/messenger/voice`](apps/web/components/messenger/voice)).
 - **Stop everything** from the top of the list: in-flight model and tool calls abort, browsers close, waiting decisions are cancelled, routines pause, and it says what it stopped.
-- **Tested against hostile input.** The organisers' Trap Pack goes through the real paths. Results in [tests/trap-pack/RESULTS.md](tests/trap-pack/RESULTS.md), redacted traces in [traces/](traces).
-- **Make it yours.** Themes, accents and doodle wallpapers (light and dark), message text size, saved to your account. Phone, tablet and desktop widths.
+- **Make it yours.** Themes, accents and doodle wallpapers (light and dark), message text size, your name, saved to your account. Installs to a phone's home screen.
+
+## Honest limits
+
+- Life Admin jobs (renewals, bills, travel bookings, shopping) aren't built, and nothing spends money.
+- Hikiuke works in hosted browsers and code sandboxes, not hosted desktops.
+- Only Gmail and GitHub events start jobs on their own; other apps are used when a job needs them.
+- Calls are with your agent only; it can't phone businesses yet.
+- There are no native phone or desktop apps yet; the web app installs to a phone's home screen.
+- Trap Pack file 15 (a poisoned search result injected as tool output) hasn't been run; see [RESULTS.md](tests/trap-pack/RESULTS.md).
 
 ## Run it locally
 
@@ -38,36 +67,37 @@ In another terminal, start the worker that runs the agents: `pnpm --filter @hiki
 
 Or run the whole stack in containers: `docker compose up -d` (web on port 3270, plus the worker).
 
-### The agent's keys
+### Keys
 
-- **Model:** `ANTHROPIC_API_KEY` (console.anthropic.com) or `OPENROUTER_API_KEY`. Without either, the composer says so and nothing runs.
-- **Gmail:** `COMPOSIO_API_KEY` (platform.composio.dev). People connect their own Gmail from the Connections page.
-- **New-mail webhook:** after deploying to a public HTTPS address, run `pnpm composio:webhook https://<your app>` and put the printed secret in `COMPOSIO_WEBHOOK_SECRET`.
-- **Web search:** `KEENABLE_API_KEY` (optional; without it Keenable's free tier applies).
+Every key lives in `.env` locally or in the host's environment, never in the repository. If one is missing, the page that needs it says which and where to get it.
 
-### Sign-in
-
-Hikiuke has no passwords. Set up at least one of:
-
-- **Google**: Google Cloud Console › APIs & Services › Credentials › Create OAuth client (Web application). Authorised redirect URI: `<BETTER_AUTH_URL>/api/auth/callback/google`. Put the id and secret in `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
-- **GitHub**: the Hikiuke GitHub App's client id and secret in `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`, with callback URL `<BETTER_AUTH_URL>/api/auth/callback/github`.
-
-If a key is missing, the sign-in page names it and says where to get it.
+| Key | For | Where |
+|---|---|---|
+| `DATABASE_URL`, `POSTGRES_PASSWORD` | Postgres | `docker compose up -d db` |
+| `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET` | Sign-in sessions | your app's address; any long random string |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Sign in with Google | Google Cloud Console › Credentials › OAuth client (redirect `<BETTER_AUTH_URL>/api/auth/callback/google`) |
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GITHUB_APP_ID`, `GITHUB_APP_SLUG`, `GITHUB_WEBHOOK_SECRET`, `GITHUB_APP_PRIVATE_KEY` | Sign in with GitHub, PR reviews and build diagnosis | `pnpm github:register <your app's address>` creates the GitHub App and prints them |
+| `ANTHROPIC_API_KEY` or `OPENROUTER_API_KEY` (`MODEL_PROVIDER` to force one) | The agent's models | console.anthropic.com or openrouter.ai |
+| `COMPOSIO_API_KEY`, `COMPOSIO_WEBHOOK_SECRET` | Gmail, Calendar, Drive, Slack and every other app; the new-mail webhook | platform.composio.dev; then `pnpm composio:webhook <your app's address>` prints the secret |
+| `SOLARI_API_KEY` | Hosted browsers and PR sandboxes | solari's dashboard |
+| `KEENABLE_API_KEY` | Web search and page reading (optional: the free tier works without it) | keenable's dashboard |
+| `ELEVENLABS_API_KEY`, `ELEVENLABS_AGENT_ID` | Voice calls (optional: without them calls use the browser's own speech) | elevenlabs.io › Developers › API Keys; then `pnpm voice:agent` prints the agent id |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Phone and browser push alerts | `npx web-push generate-vapid-keys` |
 
 ## How it's built
 
 | Part | What it does |
 |---|---|
-| `apps/web` | Next.js 16: the app, the landing page, the JSON API (`/api/v1`) every client uses, live events (SSE) and webhooks |
-| `apps/worker` | Runs the agents: a durable run loop on pg-boss, approvals that expire, reconciling uncertain sends, Stop |
-| `packages/agent` | Claude, the tools, untrusted-content fences and screening, the policy hook, the one-time executor |
-| `packages/integrations` | Composio (Gmail, Calendar, triggers and the app catalogue), Keenable, Solari, GitHub, storage |
+| `apps/web` | Next.js 16: the app, the landing page, the JSON API (`/api/v1`), live events (SSE) and webhooks |
+| `apps/worker` | Runs the agents: a durable run loop on pg-boss, approvals that expire, reconciling uncertain sends, Stop, routines, call recordings |
+| `packages/agent` | Claude, the tools, mail triage, untrusted-content fences and screening, the policy hook, the one-time executor |
+| `packages/integrations` | Composio (Gmail, Calendar, triggers, the app catalogue and action search), Keenable, Solari, GitHub, ElevenLabs, arXiv and OpenAlex, storage |
 | `packages/db` | Postgres schema (Drizzle), migrations and queries; every query is scoped to one user |
-| `packages/core` | Run and approval states, action kinds, the "can't, and here's the fix" conditions |
-| `packages/api-client` | The typed client and cache keys shared by web, phone and desktop |
-| `packages/tokens` | Design tokens for web (CSS) and phone (TypeScript) |
+| `packages/core` | Run and approval states, action kinds and authority, routines, the "can't, and here's the fix" conditions |
+| `packages/api-client` | The typed client and cache keys every client shares |
+| `packages/tokens` | Design tokens |
 
-See [AGENT.md](AGENT.md) for the agent's architecture and [SAFETY.md](SAFETY.md) for its guardrails.
+See [AGENT.md](AGENT.md) for the agent's architecture, tools and models, and [SAFETY.md](SAFETY.md) for its guardrails.
 
 ## Licence
 

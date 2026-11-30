@@ -28,10 +28,16 @@ export default function PrivacyPage() {
             Composio holds the access to the accounts you connect (Gmail, Calendar, Drive, Slack).
             Hikiuke never sees your passwords.
           </li>
-          <li>Anthropic's Claude reads the content a job needs in order to do it.</li>
-          <li>Solari runs the browsers, desktops and sandboxes your agent works in.</li>
+          <li>
+            Anthropic's Claude (through OpenRouter) reads the content a job needs in order to do it.
+          </li>
+          <li>Solari runs the browsers and code sandboxes your agent works in.</li>
           <li>Keenable runs web searches. We send it topics, never the text of your emails.</li>
-          <li>Treg fetches fares and prices. We send it search terms, never your accounts.</li>
+          <li>
+            ElevenLabs carries voice calls: it hears you and speaks the answers. A call's recording
+            and transcript are kept with your account, and deleted with it.
+          </li>
+          <li>arXiv and OpenAlex answer paper searches. We send them the topic only.</li>
         </ul>
       </section>
       <section>
