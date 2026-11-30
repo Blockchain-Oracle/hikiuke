@@ -6,6 +6,8 @@
  * elevenlabs.io/docs/eleven-agents (fetched 2026-11-30).
  */
 
+import { CALL_VOICES, DEFAULT_CALL_VOICE_ID } from '@hikiuke/core/voices';
+
 const API = 'https://api.elevenlabs.io';
 const REQUEST_TIMEOUT_MS = 20_000;
 
@@ -18,15 +20,22 @@ const TURN_TIMEOUT_S = 8;
 const SILENCE_END_CALL_S = 45;
 const VOICE_LLM = 'claude-sonnet-5-5';
 /**
- * The voice it speaks with: Juniper (grounded, professional, US English), one of ElevenLabs' own
- * permanent library voices; the old default voices are retired on 2026-12-31. v4 Turbo is the
- * model ElevenLabs recommends for agents (expressive, ~100 ms); its "[happy]"-style tags are
- * stripped from captions and saved transcripts.
+ * The voice it speaks with, unless the owner picked another (core/voices.ts, sent per call as an
+ * override). v4 Turbo is the model ElevenLabs recommends for agents (expressive, ~100 ms); its
+ * "[happy]"-style tags are stripped from captions and saved transcripts.
  */
 const VOICE = {
   model_id: 'eleven_v4_turbo',
-  voice_id: 'aMSt68OGf4xUZAnLpTU8',
+  voice_id: DEFAULT_CALL_VOICE_ID,
 };
+/** What a single call may change: the owner's voice, and the opening line of a scheduled call. */
+const ALLOWED_OVERRIDES = {
+  conversation_config_override: {
+    tts: { voice_id: true },
+    agent: { first_message: true },
+  },
+};
+const PREVIEW_CACHE_MS = 24 * 60 * 60 * 1000;
 /** Waits for the owner to finish a thought instead of jumping in at the first pause. */
 const TURN_EAGERNESS = 'patient';
 
@@ -316,8 +325,54 @@ export async function updateVoiceAgent(): Promise<void> {
   for (const name of Object.keys(CLIENT_TOOLS) as ClientToolName[]) {
     if (!present.has(name)) toolIds.push(await createTool(name));
   }
+  await addLibraryVoices();
   await call(`/v1/convai/agents/${encodeURIComponent(agentId)}`, {
     method: 'PATCH',
-    body: JSON.stringify({ conversation_config: conversationConfig(toolIds) }),
+    body: JSON.stringify({
+      conversation_config: conversationConfig(toolIds),
+      platform_settings: { overrides: ALLOWED_OVERRIDES },
+    }),
   });
+}
+
+/**
+ * Agents only accept library voices that are in the account's own voices, so each call voice is
+ * added once (by its owner's public id, found through the voice library search).
+ */
+async function addLibraryVoices(): Promise<void> {
+  for (const voice of CALL_VOICES) {
+    const mine = await call(`/v1/voices/${voice.id}`).then(
+      () => true,
+      () => false,
+    );
+    if (mine) continue;
+    const found = await call<{ voices: Array<{ voice_id: string; public_owner_id: string }> }>(
+      `/v1/shared-voices?search=${encodeURIComponent(voice.name)}&page_size=100`,
+    );
+    const shared = found.voices.find((v) => v.voice_id === voice.id);
+    if (!shared) {
+      console.warn(`[voice] ${voice.name} isn't in the voice library any more`);
+      continue;
+    }
+    await call(`/v1/voices/add/${shared.public_owner_id}/${voice.id}`, {
+      method: 'POST',
+      body: JSON.stringify({ new_name: `Hikiuke · ${voice.name}` }),
+    });
+  }
+}
+
+let previews: { at: number; urls: Record<string, string> } | null = null;
+
+/** A short sample of each call voice (ElevenLabs' own preview clips), for the picker. */
+export async function callVoicePreviews(): Promise<Record<string, string>> {
+  if (previews && Date.now() - previews.at < PREVIEW_CACHE_MS) return previews.urls;
+  const urls: Record<string, string> = {};
+  for (const voice of CALL_VOICES) {
+    const detail = await call<{ preview_url?: string | null }>(`/v1/voices/${voice.id}`).catch(
+      () => null,
+    );
+    if (detail?.preview_url) urls[voice.id] = detail.preview_url;
+  }
+  previews = { at: Date.now(), urls };
+  return urls;
 }

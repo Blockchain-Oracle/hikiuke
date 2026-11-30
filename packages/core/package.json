@@ -18,7 +18,8 @@
     "./threads": "./src/threads.ts",
     "./appearance": "./src/appearance.ts",
     "./suggestions": "./src/suggestions.ts",
-    "./attachments": "./src/attachments.ts"
+    "./attachments": "./src/attachments.ts",
+    "./voices": "./src/voices.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p ."

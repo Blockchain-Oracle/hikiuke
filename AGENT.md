@@ -64,7 +64,7 @@ trigger (email · pull request · failed build · schedule · chat · voice)
 | The agent loop | Claude Sonnet 5.5 | Strong tool use at a sensible price for long unattended runs |
 | Mail triage, and screening external content for hidden instructions | Claude Haiku 5.5 | Fast and cheap; structured output with no tools, so it can only report, never act |
 | Noticing what an email means for you (suggestion cards) | Claude Sonnet 5.5 | Reads dates, times and time zones reliably; structured output only, it proposes and never acts |
-| The voice on calls | Claude Sonnet 5.5 as the brain inside ElevenLabs Agents; ElevenLabs `eleven_v4_turbo` speech (voice "Juniper") and Scribe for hearing | Live speech to speech with Claude deciding what to say and which of its four tools to use |
+| The voice on calls | Claude Sonnet 5.5 as the brain inside ElevenLabs Agents; ElevenLabs `eleven_v4_turbo` speech in the voice the owner picks (six library voices ElevenLabs recommends for agents; Hope by default) and Scribe for hearing | Live speech to speech with Claude deciding what to say and which of its four tools to use |
 
 The provider is either the Anthropic API (`ANTHROPIC_API_KEY`) or OpenRouter (`OPENROUTER_API_KEY`); `MODEL_PROVIDER` forces one. The live deployment uses OpenRouter. Model ids are in [`packages/agent/src/model.ts`](packages/agent/src/model.ts). Every step's cost is recorded: OpenRouter's billed cost when it reports one, otherwise Anthropic's list prices.
 

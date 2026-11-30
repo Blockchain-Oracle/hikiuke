@@ -44,6 +44,10 @@ export const userSettings = pgTable('user_settings', {
   onboardedAt: timestamp('onboarded_at', { withTimezone: true }),
   /** Theme, accent, wallpaper and text size (messenger.md §12); null until the owner changes one. */
   appearance: jsonb('appearance').$type<Partial<Appearance>>(),
+  /** The ElevenLabs voice for calls (core/voices.ts); null means the default. */
+  callVoice: text('call_voice'),
+  /** The owner's own phone number (E.164) for calls they schedule; never used for anyone else. */
+  phoneNumber: text('phone_number'),
   createdAt: createdAt(),
 });
 

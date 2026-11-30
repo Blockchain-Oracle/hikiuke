@@ -36,3 +36,19 @@ export async function setAppearance(userId: string, appearance: Appearance) {
     .onConflictDoUpdate({ target: userSettings.userId, set: { appearance } });
   return appearance;
 }
+
+/** The voice Hikiuke speaks with on calls. */
+export async function setCallVoice(userId: string, callVoice: string) {
+  await db
+    .insert(userSettings)
+    .values({ userId, callVoice })
+    .onConflictDoUpdate({ target: userSettings.userId, set: { callVoice } });
+}
+
+/** The owner's own number for scheduled calls, or null to remove it. */
+export async function setPhoneNumber(userId: string, phoneNumber: string | null) {
+  await db
+    .insert(userSettings)
+    .values({ userId, phoneNumber })
+    .onConflictDoUpdate({ target: userSettings.userId, set: { phoneNumber } });
+}

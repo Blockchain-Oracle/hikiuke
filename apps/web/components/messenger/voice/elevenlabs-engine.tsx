@@ -53,6 +53,8 @@ function jobNote(title: string, progress: JobProgress): string | null {
 interface EngineProps {
   token: string;
   firstName: string;
+  /** The voice the owner picked (Settings › Voice), sent as this call's override. */
+  voiceId: string;
   muted: boolean;
   onSnapshot: (snapshot: CallSnapshot) => void;
   onJob: (job: CallJob) => void;
@@ -81,6 +83,7 @@ export function ElevenLabsEngine(props: EngineProps) {
 function Session({
   token,
   firstName,
+  voiceId,
   muted,
   onSnapshot,
   onJob,
@@ -270,6 +273,7 @@ function Session({
           conversationToken: token,
           connectionType: 'webrtc',
           dynamicVariables: { first_name: firstName },
+          overrides: { tts: { voiceId } },
         });
       })();
     }
@@ -279,7 +283,7 @@ function Session({
         if (!mounted.current) conversationRef.current.endSession();
       }, 0);
     };
-  }, [finish, firstName, token]);
+  }, [finish, firstName, token, voiceId]);
 
   // Watch it while you talk: the agent hears how its jobs are going, so "what are you doing?"
   // gets a current answer, and it can say when one finishes or needs the owner.

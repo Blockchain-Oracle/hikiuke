@@ -34,7 +34,7 @@ const LIVE_STATES: readonly CallState[] = ['listening', 'thinking', 'speaking'];
 const ENDED_CLOSE_MS = 8_000;
 
 type Session =
-  | { id: number; engine: 'elevenlabs'; token: string; firstName: string }
+  | { id: number; engine: 'elevenlabs'; token: string; firstName: string; voiceId: string }
   | { id: number; engine: 'browser' };
 
 interface VoiceContextValue {
@@ -122,7 +122,7 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
       .then((r) => (r.ok ? r.json() : null))
       .catch(() => null)) as
       | { engine: 'browser' }
-      | { engine: 'elevenlabs'; token: string; firstName: string }
+      | { engine: 'elevenlabs'; token: string; firstName: string; voiceId: string }
       | null;
     if (!body) {
       setSnapshot({
@@ -219,6 +219,7 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
           key={session.id}
           token={session.token}
           firstName={session.firstName}
+          voiceId={session.voiceId}
           muted={muted}
           onSnapshot={setSnapshot}
           onJob={onJob}

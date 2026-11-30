@@ -10,6 +10,7 @@ import {
   LogOut,
   Mail,
   Palette,
+  Phone,
   Plug,
   Repeat,
   ShieldCheck,
@@ -37,6 +38,7 @@ import { authClient } from '@/lib/auth-client';
 import { setSoundsEnabled, soundsEnabled } from '@/lib/sounds';
 import { AppCatalogue } from './app-catalogue';
 import { AppearancePage } from './appearance-page';
+import { CallsPage } from './calls-page';
 import { DeleteAccount } from './delete-account';
 import { type SettingsPage, useSettingsStack } from './settings-context';
 import { ControlRow, Group, SettingsRow } from './settings-ui';
@@ -45,6 +47,7 @@ const TITLES: Record<SettingsPage, string> = {
   root: 'Settings',
   appearance: 'Appearance',
   notifications: 'Notifications and sounds',
+  calls: 'Calls',
   connections: 'Connections',
   apps: 'Add apps',
   routines: 'Routines',
@@ -91,6 +94,13 @@ function RootPage() {
           title="Notifications and sounds"
           hint="Alerts on this device, sounds"
           onClick={() => push('notifications')}
+        />
+        <SettingsRow
+          icon={Phone}
+          colour="bg-green-500"
+          title="Calls"
+          hint="The voice Hikiuke speaks with"
+          onClick={() => push('calls')}
         />
       </Group>
       <Group>
@@ -324,6 +334,8 @@ function Page({ page }: { page: SettingsPage }) {
       return <AppearancePage />;
     case 'notifications':
       return <NotificationsPage />;
+    case 'calls':
+      return <CallsPage />;
     case 'connections':
       return (
         <div className="space-y-5">
