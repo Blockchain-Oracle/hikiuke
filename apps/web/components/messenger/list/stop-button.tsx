@@ -60,6 +60,7 @@ export function StopButton() {
                 : 'text-muted-foreground hover:bg-failed/10 hover:text-failed',
             )}
             aria-label="Stop everything"
+            data-tour="stop"
           >
             {running && (
               <span className="absolute inset-0 animate-ping rounded-full bg-failed/20 [animation-duration:2s]" />

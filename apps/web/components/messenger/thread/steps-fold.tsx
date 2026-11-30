@@ -2,7 +2,7 @@
 
 import type { RunEventView } from '@hikiuke/api-client/types';
 import { cn } from 'cn';
-import { ChevronDown, Globe, Search, ShieldAlert } from 'lucide-react';
+import { BookOpen, ChevronDown, Globe, Search, ShieldAlert } from 'lucide-react';
 import Image from 'next/image';
 import { useState } from 'react';
 import { RunTimeline } from '@/components/runs/run-timeline';
@@ -30,6 +30,8 @@ function sourceFor(tool: string): Source | null {
     return { id: 'github', label: 'GitHub', logo: '/logos/github-light.svg' };
   if (tool.startsWith('slack_')) return { id: 'slack', label: 'Slack', logo: '/logos/slack.svg' };
   if (tool.startsWith('browser_')) return { id: 'browser', label: 'Hosted browser', icon: Globe };
+  if (tool === 'papers_search')
+    return { id: 'papers', label: 'arXiv and OpenAlex', icon: BookOpen };
   if (tool === 'web_search' || tool === 'read_page') {
     return { id: 'web', label: 'Web (Keenable)', icon: Search };
   }

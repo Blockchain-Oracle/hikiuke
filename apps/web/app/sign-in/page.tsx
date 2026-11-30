@@ -23,8 +23,9 @@ export default async function SignInPage({
   const missing = missingKeys();
 
   return (
-    <main className="flex min-h-svh items-center justify-center px-4">
-      <div className="w-full max-w-sm space-y-8">
+    <main className="relative flex min-h-svh items-center justify-center px-4">
+      <div className="wallpaper" aria-hidden="true" />
+      <div className="relative z-[1] w-full max-w-sm space-y-8 rounded-[28px] bg-panel p-7 shadow-float">
         <div className="space-y-4 text-center">
           <Link href="/" className="inline-flex" aria-label="Hikiuke">
             <Mark className="size-9" />

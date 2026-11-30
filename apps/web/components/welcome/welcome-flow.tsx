@@ -161,8 +161,9 @@ export function WelcomeFlow({ initial }: { initial: WelcomeInitial }) {
   const isLast = index === steps.length - 1;
 
   return (
-    <main className="flex min-h-svh justify-center px-4 py-10 sm:py-16">
-      <div className="w-full max-w-lg space-y-8">
+    <main className="relative flex min-h-svh items-start justify-center px-4 py-10 sm:py-16">
+      <div className="wallpaper" aria-hidden="true" />
+      <div className="relative z-[1] w-full max-w-lg space-y-8 rounded-[28px] bg-panel p-6 shadow-float sm:p-8">
         <div className="flex items-center justify-between">
           <Mark className="size-7" />
           <button

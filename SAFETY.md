@@ -72,3 +72,11 @@ How Hikiuke keeps an agent you walk away from under control. Each item says whet
 
 - Keys live only in `.env` (local) or the host's environment, never in the repository. Gitleaks runs in CI on every push and in the pre-commit hook.
 - Google and Slack tokens stay with Composio. Hikiuke stores only the connection id and the mailbox address. Composio requires the owning user's id alongside the account id on every proxied call.
+
+## Added on Nov 30
+
+- **Any connected app, behind a Receipt.** Read-only actions (as Composio tags them) run alone and their output is screened like an email. Every other action goes through `apps_do`, whose action kind `app_write` is on the locked floor: no setting or routine can make it run without the owner's approval. Uncertain outcomes are never retried.
+- **Mail is triaged before anything runs.** Code rules file one-time codes, the owner's own sign-ins and app approvals, and promotions; account-danger mail (password changed, 2-step turned off, new forwarding) always reaches the owner. The classifier only ever returns a fixed shape and the email is fenced as data.
+- **Voice can't decide.** A call has two tools: open a job and report status. Approvals, sends and payments are never voice tools; they wait as Receipts.
+- **Trials are contained.** A Try it now workspace has its own daily limits, ten per network per day, and ends after 24 hours with every connection revoked at the provider and every row deleted. Keep moves its rows to the real account in one transaction; Composio accounts it connected must be reconnected once.
+- **Delete means everywhere.** Settings › Account › Delete revokes connections at Google, GitHub and the rest, then deletes every row (the owner types `delete`).

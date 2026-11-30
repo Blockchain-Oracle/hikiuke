@@ -59,11 +59,12 @@ export function threadAvatarFor(text: string, source?: string): ThreadAvatar {
   if (/calendar|meeting|\bschedule|\bevent\b/.test(t)) return 'calendar';
   if (/\bdrive\b|\bdoc\b|\bfolder/.test(t)) return 'drive';
   if (/slack/.test(t)) return 'slack';
-  if (/\bcall\b|phone/.test(t)) return 'call';
+  // A link or a site means the browser, even when the job mentions a phone number.
+  if (/website|\bsite\b|\bpage\b|browse|\bform\b|https?:\/\//.test(t)) return 'browser';
+  if (/\b(call|ring) (a|the|them|him|her|my)\b|\bphone call\b/.test(t)) return 'call';
   if (/flight|fare|hotel|trip|travel/.test(t)) return 'travel';
   if (/\bbuy\b|\bcart\b|price|shop|cheaper|deal/.test(t)) return 'shopping';
   if (/paper|arxiv|research|study|literature|cite/.test(t)) return 'research';
-  if (/website|\bsite\b|\bpage\b|browse|\bform\b|https?:\/\//.test(t)) return 'browser';
   if (/search|look up|find\b/.test(t)) return 'search';
   return 'job';
 }

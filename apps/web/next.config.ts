@@ -26,6 +26,7 @@ const nextConfig: NextConfig = {
   // Node-only libraries the server loads at runtime rather than bundling.
   serverExternalPackages: ['pg-boss', '@composio/core'],
   typedRoutes: true,
+  devIndicators: false,
   // Logos of connected apps come from Composio's logo service.
   images: { remotePatterns: [{ protocol: 'https', hostname: 'logos.composio.dev' }] },
 };

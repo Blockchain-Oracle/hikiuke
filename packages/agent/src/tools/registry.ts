@@ -8,11 +8,13 @@ import { browserTools } from './browser.ts';
 import { calendarTools } from './calendar.ts';
 import { githubTools } from './github.ts';
 import { gmailTools } from './gmail.ts';
+import { paperTools } from './papers.ts';
 import { webTools } from './web.ts';
 
 export function buildTools(ctx: RunContext): ToolSet {
   return {
     ...webTools(ctx),
+    ...paperTools(ctx),
     ...gmailTools(ctx),
     ...calendarTools(ctx),
     ...browserTools(ctx),

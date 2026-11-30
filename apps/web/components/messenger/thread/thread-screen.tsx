@@ -214,7 +214,10 @@ export function ThreadScreen({ threadId }: { threadId: string }) {
             ))}
           </div>
         </div>
-        <div className="mx-auto w-full max-w-[820px] px-3 pb-3 md:px-6 md:pb-4">
+        <div
+          className="mx-auto w-full max-w-[820px] px-3 pb-3 md:px-6 md:pb-4"
+          data-tour="composer"
+        >
           {data && (
             <Suggestions
               detail={data}

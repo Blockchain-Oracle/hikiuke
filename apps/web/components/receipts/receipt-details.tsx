@@ -108,9 +108,11 @@ export function ReceiptFields({ preview }: { preview: ReceiptPreview }) {
         <Field label="Page" wide>
           {preview.url}
         </Field>
-        <Field label="Title" wide>
-          {preview.pageTitle}
-        </Field>
+        {preview.pageTitle && (
+          <Field label="Title" wide>
+            {preview.pageTitle}
+          </Field>
+        )}
         <Field label="Button" wide>
           {preview.button}
         </Field>

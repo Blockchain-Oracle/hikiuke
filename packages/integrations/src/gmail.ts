@@ -193,6 +193,17 @@ export async function searchMail(target: ToolTarget, query: string, max = SEARCH
   return ((data.messages as RawMessage[] | undefined) ?? []).map(toSummary);
 }
 
+/** A larger sample of message metadata (senders, subjects), for spotting patterns, not reading. */
+export async function sampleMail(target: ToolTarget, query: string, max: number) {
+  const data = await runTool('GMAIL_FETCH_EMAILS', target, {
+    query,
+    max_results: max,
+    include_payload: false,
+    verbose: false,
+  });
+  return ((data.messages as RawMessage[] | undefined) ?? []).map(toSummary);
+}
+
 export async function readThread(target: ToolTarget, threadId: string): Promise<MailThread> {
   const data = await runTool('GMAIL_FETCH_MESSAGE_BY_THREAD_ID', target, { thread_id: threadId });
   const messages = ((data.messages as RawMessage[] | undefined) ?? [])

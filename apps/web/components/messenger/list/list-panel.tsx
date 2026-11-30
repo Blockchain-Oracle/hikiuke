@@ -107,6 +107,7 @@ export function ListPanel({ className }: { className?: string }) {
 
   return (
     <aside
+      data-tour="list"
       className={cn(
         'relative flex h-full flex-col overflow-hidden rounded-[28px] bg-panel shadow-float',
         className,

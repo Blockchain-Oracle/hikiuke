@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 import { OfflineBanner } from '@/components/shell/offline-banner';
 import { StoppedBanner } from '@/components/shell/stopped-banner';
 import { ListPanel } from './list/list-panel';
+import { Tour } from './tour';
 import { VoiceCallProvider } from './voice/voice-call';
 
 /**
@@ -24,6 +25,7 @@ export function MessengerFrame({ children }: { children: ReactNode }) {
             listScreen ? 'flex rounded-none md:rounded-[28px]' : 'hidden',
           )}
         />
+        <Tour />
         <main className={cn('min-w-0 flex-1', listScreen ? 'hidden md:flex' : 'flex')}>
           {children}
         </main>

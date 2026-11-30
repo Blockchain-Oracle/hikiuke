@@ -36,6 +36,7 @@ export function RightPanel({
         className="fixed inset-0 z-30 bg-black/30 backdrop-blur-[2px] xl:hidden"
       />
       <aside
+        data-tour="rail"
         className={cn(
           'fixed inset-y-2 right-2 z-40 flex w-[min(400px,calc(100vw-16px))] flex-col overflow-hidden rounded-[28px] bg-panel shadow-float xl:static xl:z-auto xl:h-full',
           full ? 'xl:w-[min(760px,55vw)]' : 'xl:w-[380px]',

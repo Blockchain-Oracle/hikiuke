@@ -35,10 +35,15 @@ triggers: Gmail webhook (Composio) · "Hand it over" · planned: PR webhook, sch
 | Live run timeline (SSE from Postgres LISTEN/NOTIFY) | `apps/web/app/api/v1/events`, `components/runs` | built |
 | Redacted trace export (`pnpm traces:pull`) | `apps/web/app/api/v1/runs/[runId]/trace` | built |
 | Gmail connection and "Look after new mail" routine | `apps/web/app/api/v1/connections`, `api/webhooks/composio` | built |
-| Calendar, Drive, Slack, more routines, phone alerts | | planned |
-| Hosted browser and desktop with live view, take over, replay | | planned |
-| Life Admin, Research and Developer jobs | | planned |
-| Phone and desktop apps, voice hand-over | | planned |
+| Calendar (free time, approved adds and moves), Web Push alerts that open the exact decision | `packages/agent/src/tools/calendar.ts`, `apps/worker/src/notify.ts` | built |
+| Hosted browser (Solari) with live view, take over, recordings that play and download | `apps/worker/src/browser`, `components/runs/recording-player.tsx` | built |
+| Developer jobs: PR review in a sandbox with Graphify, failed-build diagnosis | `packages/agent/src/tools/github.ts`, `packages/integrations/src/pr-sandbox.ts` | built |
+| The messenger: threads per job, channels per routine, follow-ups and notes to a working job | `packages/db/src/queries/threads.ts`, `apps/web/app/api/v1/threads`, `components/messenger` | built |
+| Mail triage before any run: code rules, then Haiku; filed mail never becomes a job | `packages/agent/src/triage/` | built |
+| Any Composio app: read-only actions alone, every change through a Receipt | `packages/agent/src/tools/apps.ts`, `actions/app-action.ts` | built |
+| Voice call: hand over jobs by speaking (two tools only, never approvals) | `packages/agent/src/voice.ts`, `components/messenger/voice` | built (browser speech; ElevenLabs next) |
+| Try it now: anonymous workspaces, keep (moves every row), delete everywhere, hourly expiry | `apps/web/lib/auth.ts`, `packages/db/src/queries/account.ts`, `apps/worker/src/jobs/expire-trials.ts` | built |
+| Life Admin (Treg fares and prices), paper watch, phone and desktop apps, outbound calls | | planned |
 
 ## Models
 
@@ -60,5 +65,9 @@ The provider is either the Anthropic API (`ANTHROPIC_API_KEY`) or OpenRouter (`O
 | `gmail_read_thread` | read | alone | one thread | one Composio call plus one Haiku screen |
 | `send_email_reply` | **write** | **ask first** | a reply inside an existing thread, only to its participants or allowed recipients | one Composio call; runs only after approval |
 | `ask_owner` | none | alone | asks the owner a question in Needs you | free |
+| `apps_actions` | read | alone | lists what one connected app can do, with each action marked read, change or destructive | one Composio catalogue call (cached a day) |
+| `apps_read` | read | alone | runs an action Composio marks read-only, in one connected app; output screened as untrusted | one Composio call plus one Haiku screen |
+| `apps_do` | **write** | **always asks** (locked floor) | any other action in a connected app; the Receipt shows the app, the action and every value | one Composio call after approval; never retried blindly |
+| voice `create_job` / `get_status` | none | alone | a call can only open a job (its own thread, normal approvals) or report status | one model turn |
 
 Gmail access goes through Composio's managed OAuth, and the owner connects it on Google's own consent screen. Hikiuke never sees a Google password or token.

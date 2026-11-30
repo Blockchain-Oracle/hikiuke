@@ -1,6 +1,6 @@
 # Hikiuke
 
-**Hand it over. Walk away.** Hikiuke (引き受け, "to take something on") is a personal agent you hand work to and walk away from. Connect your accounts once and tell it what to look after. Emails, pull requests, schedules, new papers and renewal notices wake it while every device you own is closed. It works in hosted browsers, desktops and sandboxes, asks your phone before anything that matters, and you can always watch, step in, or stop everything.
+**Hand it over. Walk away.** Hikiuke (引き受け, "to take something on") is a personal agent in a chat. Every job gets its own thread. Connect your accounts once and tell it what to look after. Emails, pull requests, schedules, new papers and renewal notices wake it while every device you own is closed. It works in hosted browsers, desktops and sandboxes, asks your phone before anything that matters, and you can always watch, step in, or stop everything.
 
 Built for [Agentware 2026](https://agentwarehack.com) (Open Track).
 
@@ -8,14 +8,19 @@ Built for [Agentware 2026](https://agentwarehack.com) (Open Track).
 
 ## What works now
 
-- **Hand it over.** Type a job on Home. Hikiuke says back what it took on, where the result will appear, and that it asks before sending anything. Then it works on its own, with Claude, web search and reading (Keenable), and your Gmail.
-- **Watch it live, or don't.** Each run's page streams what it saw, decided and called, each safety check, and the cost of every step. Activity lists every run.
-- **It asks before it acts.** An email it wants to send appears in Needs you as a Read-back Receipt: the exact sender, recipients, subject and text, why it's asking, and when the question expires. Approve, Edit or Decline. Approved sends wait 20 seconds so you can undo. If it needs something only you know, it asks a question and carries on when you answer.
-- **Look after new mail.** Connect Gmail on Google's own consent screen and switch this on. Each new email then starts a job within seconds through a signed webhook, while every device you own is closed.
-- **Safe by construction.** One policy gate in code decides each action. Recipients outside the conversation are blocked. Approvals are bound to the exact values you saw, and each action runs at most once. Content that tries to instruct the agent is flagged and can't authorise anything. Details: [SAFETY.md](SAFETY.md).
-- **Stop everything**, from every page: in-flight model and tool calls abort, waiting decisions are cancelled and routines pause. Each run also has its own Stop.
-- **Tested against hostile input.** The organisers' Trap Pack goes through the real Gmail path. What held, what was missed and what was fixed is in [tests/trap-pack/RESULTS.md](tests/trap-pack/RESULTS.md), and the redacted traces are in [traces/](traces).
-- Sign in with Google or GitHub. Light and dark themes, at phone, tablet and desktop widths.
+**Try it with no sign-up:** open the app and press **Try it now**. You get your own workspace for 24 hours; **Keep it** moves everything to your Google or GitHub account, and **Delete** removes it everywhere.
+
+- **A messenger for your agent.** Your agent is a pinned chat. Hand it a job in a sentence and it says what it understood, opens a thread for that job and works on it while you're away. Follow up in the same thread; a note sent while it works reaches it at its next step. Folders (All, Needs you, Working, Routines, Done), pin, mute, archive, delete and select several at once.
+- **Your day, beside it.** The right-hand rail shows what waits on you (approve right there), what's working, today's calendar and scheduled routines on one timeline, and what finished while you were away. Beside a job, the same panel shows its live browser or recording, the result on a paper sheet, every step and its cost.
+- **It asks before it acts.** Anything that sends, submits, books or changes something becomes a Read-back Receipt in the thread: the exact recipients and text, the form values, or the app and every field. Approve, Edit or Decline; sends wait 20 seconds so you can undo. Enforced on the server by one policy gate.
+- **Watch it browse, replay it later.** Errands run in a Solari hosted browser you can watch live and take over. Every browser job leaves a recording that plays like a video with captions, and downloads as one.
+- **A quiet inbox.** New mail is sorted before any job starts: one-time codes, your own sign-ins and app approvals, promotions and newsletters are filed with a reason (a code rule first, then Claude Haiku). Account danger always surfaces. Only what needs you becomes a thread; filed mail is one quiet line a day.
+- **Any app.** Gmail, Calendar, Drive, Slack and GitHub, plus hundreds more through Composio's catalogue (Notion, Linear, HubSpot, Outlook…), each with its real logo and one-click sign-in. The agent reads with read-only actions and proposes every change through a Receipt.
+- **Talk to it.** The mic beside the composer starts a voice call: you speak, Hikiuke answers out loud, opens a thread for each job, says where the result will be, and offers to hang up after a silence. The transcript lands in your agent's thread.
+- **Code.** A GitHub App reviews pull requests (tests run in a Solari sandbox with a one-repo read-only token, a Graphify impact map, inline comments after approval) and diagnoses failed builds from the failing log line.
+- **Stop everything** from the top of the list: in-flight model and tool calls abort, browsers close, waiting decisions are cancelled, routines pause, and it says what it stopped.
+- **Tested against hostile input.** The organisers' Trap Pack goes through the real paths. Results in [tests/trap-pack/RESULTS.md](tests/trap-pack/RESULTS.md), redacted traces in [traces/](traces).
+- **Make it yours.** Themes, accents and doodle wallpapers (light and dark), message text size, saved to your account. Phone, tablet and desktop widths.
 
 ## Run it locally
 
@@ -56,7 +61,7 @@ If a key is missing, the sign-in page names it and says where to get it.
 | `apps/web` | Next.js 16: the app, the landing page, the JSON API (`/api/v1`) every client uses, live events (SSE) and webhooks |
 | `apps/worker` | Runs the agents: a durable run loop on pg-boss, approvals that expire, reconciling uncertain sends, Stop |
 | `packages/agent` | Claude, the tools, untrusted-content fences and screening, the policy hook, the one-time executor |
-| `packages/integrations` | Composio (Gmail and triggers) and Keenable |
+| `packages/integrations` | Composio (Gmail, Calendar, triggers and the app catalogue), Keenable, Solari, GitHub, storage |
 | `packages/db` | Postgres schema (Drizzle), migrations and queries; every query is scoped to one user |
 | `packages/core` | Run and approval states, action kinds, the "can't, and here's the fix" conditions |
 | `packages/api-client` | The typed client and cache keys shared by web, phone and desktop |

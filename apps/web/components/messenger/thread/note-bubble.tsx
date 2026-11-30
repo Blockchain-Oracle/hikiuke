@@ -5,6 +5,7 @@ import { ChevronDown, Inbox } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { AgentBubble } from './bubbles';
+import { SuggestionCards } from './suggestion-cards';
 
 interface CallLine {
   role: 'owner' | 'agent';
@@ -51,6 +52,13 @@ export function NoteBubble({ note }: { note: AgentNoteView }) {
             </ul>
           )}
         </div>
+      )}
+      {note.kind === 'suggestion' && Array.isArray(note.data.suggestions) && (
+        <SuggestionCards
+          suggestions={
+            note.data.suggestions as Parameters<typeof SuggestionCards>[0]['suggestions']
+          }
+        />
       )}
       {note.kind === 'call' && transcript.length > 0 && (
         <div className="mt-2">
