@@ -28,3 +28,6 @@ export const TRIAL_DAILY_RUN_LIMIT = 20;
 export const TRIAL_DAILY_COST_LIMIT_MICROS = 1_000_000;
 /** New trials one network can start per day, so it stays free for everyone. */
 export const TRIALS_PER_NETWORK_PER_DAY = 10;
+
+/** Longest display name; it is spoken on calls and shown in greetings. */
+export const USER_NAME_MAX_CHARS = 60;

@@ -22,6 +22,7 @@ import { ConnectionsView } from '@/components/connections/connections-view';
 import { RoutinesView } from '@/components/routines/routines-view';
 import { AlertsSetting } from '@/components/settings/alerts-setting';
 import { AuthoritySetting } from '@/components/settings/authority-setting';
+import { NameSetting } from '@/components/settings/name-setting';
 import { RecipientsSetting } from '@/components/settings/recipients-setting';
 import { SessionsSetting } from '@/components/settings/sessions-setting';
 import {
@@ -73,7 +74,7 @@ function RootPage() {
           icon={UserRound}
           colour="bg-sky-500"
           title="Account"
-          hint="Sign-in methods, devices, delete"
+          hint="Your name, sign-in methods, devices, delete"
           onClick={() => push('account')}
         />
         <SettingsRow
@@ -257,6 +258,11 @@ function AccountPage() {
   });
   return (
     <div className="space-y-4">
+      <Group>
+        <ControlRow label="Your name" hint="What Hikiuke calls you on calls and in greetings.">
+          <NameSetting />
+        </ControlRow>
+      </Group>
       <Group>
         <ControlRow label="Sign-in methods" hint="Ways into this account. Keep at least one.">
           {methods.data ? (

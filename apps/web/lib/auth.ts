@@ -12,6 +12,7 @@ import {
   TRIAL_DAILY_COST_LIMIT_MICROS,
   TRIAL_DAILY_RUN_LIMIT,
   TRIALS_PER_NETWORK_PER_DAY,
+  USER_NAME_MAX_CHARS,
 } from '@hikiuke/core/constants';
 import { db } from '@hikiuke/db/client';
 import { moveAccount } from '@hikiuke/db/queries/account';
@@ -73,6 +74,15 @@ export const auth = betterAuth({
             user.id,
             (user as { isAnonymous?: boolean }).isAnonymous === true,
           );
+        },
+      },
+      // The name is said out loud on calls and used in greetings: one tidy line, never empty.
+      update: {
+        before: async (user) => {
+          if (typeof user.name !== 'string') return;
+          const name = user.name.replace(/\s+/g, ' ').trim().slice(0, USER_NAME_MAX_CHARS);
+          if (!name) return false;
+          return { data: { ...user, name } };
         },
       },
     },
