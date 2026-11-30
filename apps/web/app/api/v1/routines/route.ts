@@ -1,4 +1,9 @@
-import { dailyCron, describeTrigger, ROUTINE_TEMPLATE_INFO } from '@hikiuke/core/routines';
+import {
+  dailyCron,
+  describeTrigger,
+  paperWatchInstruction,
+  ROUTINE_TEMPLATE_INFO,
+} from '@hikiuke/core/routines';
 import { getActiveConnection } from '@hikiuke/db/queries/connections';
 import {
   getRoutineByTemplate,
@@ -29,15 +34,38 @@ export const GET = withUser(async ({ userId }) => {
   });
 });
 
-const createSchema = z.object({
-  template: z.literal('daily_digest'),
-  time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use HH:MM'),
-});
+const TIME = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use HH:MM');
+const TOPIC_MAX_CHARS = 120;
+
+const createSchema = z.discriminatedUnion('template', [
+  z.object({ template: z.literal('daily_digest'), time: TIME }),
+  z.object({
+    template: z.literal('paper_watch'),
+    time: TIME,
+    topic: z.string().trim().min(3).max(TOPIC_MAX_CHARS),
+  }),
+]);
 
 /** Add a scheduled routine (the daily digest). Look after new mail lives at /routines/inbox. */
 export const POST = withUser(async ({ userId, request }) => {
   const body = await readBody(request, createSchema);
   if (!body.ok) return body.response;
+  const timezone = (await getSettings(userId))?.timezone ?? 'UTC';
+  if (body.data.template === 'paper_watch') {
+    // One per topic; needs no account: arXiv and OpenAlex are open.
+    const cron = dailyCron(body.data.time);
+    const routine = await insertRoutine({
+      userId,
+      template: 'paper_watch',
+      name: `Papers: ${body.data.topic}`,
+      instruction: paperWatchInstruction(body.data.topic),
+      trigger: { kind: 'schedule', cron, time: body.data.time, timezone },
+      authority: {},
+    });
+    if (!routine) return apiError(500, 'not_created', 'Could not add the routine.');
+    await scheduleRoutine(await getSender(), routine.id, cron, timezone);
+    return NextResponse.json({ id: routine.id }, { status: 201 });
+  }
   if (await getRoutineByTemplate(userId, body.data.template)) {
     return apiError(
       409,
@@ -47,7 +75,6 @@ export const POST = withUser(async ({ userId, request }) => {
   }
   if (!(await getActiveConnection(userId, 'gmail')))
     return apiError(409, 'not_connected:gmail', 'Connect Gmail first.');
-  const timezone = (await getSettings(userId))?.timezone ?? 'UTC';
   const info = ROUTINE_TEMPLATE_INFO.daily_digest;
   const cron = dailyCron(body.data.time);
   const routine = await insertRoutine({

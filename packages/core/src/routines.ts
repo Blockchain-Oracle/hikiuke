@@ -10,6 +10,7 @@ export const ROUTINE_TEMPLATES = [
   'daily_digest',
   'pr_review',
   'build_diagnosis',
+  'paper_watch',
 ] as const;
 export type RoutineTemplate = (typeof ROUTINE_TEMPLATES)[number];
 
@@ -51,7 +52,19 @@ export const ROUTINE_TEMPLATE_INFO: Record<RoutineTemplate, RoutineTemplateInfo>
       'A build failed. Read the failed run, find the real cause and the log line it comes from, and say what the smallest fix is. If the run belongs to a pull request, post the diagnosis there as one comment. Never delete tests, push, or repeat anything secret that appears in the log.',
     needs: ['github'],
   },
+  paper_watch: {
+    name: 'Watch new papers',
+    description:
+      'Every day: new papers on a topic from arXiv and OpenAlex, each with why it matters and a link. Quiet when there is nothing new.',
+    instruction: 'Check for new papers on the topic below.',
+    needs: [],
+  },
 };
+
+/** A paper watch's standing request, for one topic (PLAN S05). */
+export function paperWatchInstruction(topic: string): string {
+  return `Check for new papers on "${topic}". Call papers_search with that topic and since set to yesterday's date in my time zone. If there are new papers, list each with one line on why it matters to this topic and its link, newest first. If there are none, say so in one line. If a source couldn't be checked, say which. Do not send or change anything.`;
+}
 
 /** "07:30" -> the cron line pg-boss runs in the owner's time zone. */
 export function dailyCron(time: string): string {

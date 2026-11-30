@@ -3,7 +3,7 @@
 import { queryKeys } from '@hikiuke/api-client/keys';
 import { ROUTINE_TEMPLATE_INFO } from '@hikiuke/core/routines';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CalendarClock, Inbox, Play, Repeat, Trash2 } from 'lucide-react';
+import { BookOpen, CalendarClock, Inbox, Play, Repeat, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -17,7 +17,12 @@ import { timeAgo } from '@/lib/format';
 import { api } from '@/lib/web-api';
 
 const DIGEST_DEFAULT_TIME = '08:00';
-const TEMPLATE_ICON = { inbox_assistant: Inbox, daily_digest: CalendarClock } as const;
+const TEMPLATE_ICON = {
+  inbox_assistant: Inbox,
+  daily_digest: CalendarClock,
+  paper_watch: BookOpen,
+} as const;
+const PAPER_WATCH_DEFAULT_TIME = '08:00';
 
 /**
  * Routines: the standing jobs that wake the agent while you're away. Each shows what triggers it,
@@ -67,6 +72,19 @@ export function RoutinesView() {
     mutationFn: () => api.setInboxRoutine(true),
     onSuccess: () =>
       toast.success('Looking after new mail', { description: 'Replies always ask you first.' }),
+    onError,
+    onSettled: refresh,
+  });
+  const [paperTopic, setPaperTopic] = useState('');
+  const [paperTime, setPaperTime] = useState(PAPER_WATCH_DEFAULT_TIME);
+  const addPaperWatch = useMutation({
+    mutationFn: () => api.addPaperWatch(paperTopic.trim(), paperTime),
+    onSuccess: () => {
+      toast.success('Watching new papers', {
+        description: `On "${paperTopic.trim()}", every day at ${paperTime}. New papers land in its channel.`,
+      });
+      setPaperTopic('');
+    },
     onError,
     onSettled: refresh,
   });
@@ -228,6 +246,49 @@ export function RoutinesView() {
                 </Button>
               )}
             </div>
+          </div>
+          <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4">
+            <BookOpen className="size-4 text-muted-foreground" />
+            <div className="space-y-1">
+              <p className="text-[14px] font-medium">{ROUTINE_TEMPLATE_INFO.paper_watch.name}</p>
+              <p className="text-[13px] text-muted-foreground">
+                {ROUTINE_TEMPLATE_INFO.paper_watch.description}
+              </p>
+            </div>
+            <form
+              className="mt-auto space-y-2"
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (paperTopic.trim().length >= 3) addPaperWatch.mutate();
+              }}
+            >
+              <input
+                value={paperTopic}
+                onChange={(event) => setPaperTopic(event.target.value)}
+                placeholder="A topic, e.g. prompt injection defences"
+                aria-label="Topic to watch"
+                className="h-9 w-full rounded-md border border-border bg-background px-2.5 text-[13.5px] outline-none focus:border-edge-strong"
+              />
+              <div className="flex items-center gap-2">
+                <label htmlFor="paper-time" className="text-[13px] text-muted-foreground">
+                  Every day at
+                </label>
+                <input
+                  id="paper-time"
+                  type="time"
+                  value={paperTime}
+                  onChange={(event) => setPaperTime(event.target.value)}
+                  className="h-8 rounded-md border border-border bg-background px-2 font-mono text-[13px] outline-none focus:border-edge-strong"
+                />
+                <Button
+                  size="sm"
+                  type="submit"
+                  disabled={addPaperWatch.isPending || paperTopic.trim().length < 3}
+                >
+                  Watch
+                </Button>
+              </div>
+            </form>
           </div>
         </div>
       </Section>
