@@ -36,8 +36,9 @@ const CODE_WORDS =
 const CODE_DIGITS = /\b\d{4,8}\b/;
 const CODE_FIRST = /^\s*\d{4,8}\s+is\s+your\b/i;
 
+/** The owner's own sign-ins and sign-ups: they started it, so there is nothing to tell them. */
 const OWN_SIGN_IN =
-  /\bnew (sign[- ]?in|login|log-in|device)\b|\bsigned in (to|on|from)\b|\bsuccessful(ly)? (sign[- ]?in|login)\b|\bwelcome back\b|\byou('ve| have) (just )?(signed|logged) in\b|\bverify (your|this) (email|sign[- ]?in)\b|\bconfirm your (email|account)\b|\bmagic link\b|\bsign[- ]?in link\b/i;
+  /\bnew (sign[- ]?in|login|log-in|device)\b|\bsigned in (to|on|from)\b|\bsuccessful(ly)? (sign[- ]?in|login)\b|\bwelcome back\b|\byou('ve| have) (just )?(signed|logged) in\b|\bverify (your|this) (email|sign[- ]?in|account)\b|\bemail verification\b|\bconfirm your (email|account|sign[- ]?up|registration)\b|\bactivate your account\b|\bcomplete your (sign[- ]?up|registration)\b|\bmagic link\b|\bsign[- ]?in link\b/i;
 const APP_ACCESS =
   /\b(was|were|has been) (granted|given) access\b|\bshared some google account data\b|\bconnected (an )?app\b|\bauthori[sz]ed (an )?(app|application)\b|\bthird[- ]party (app|access)\b|\binstalled (a |the )?github app\b|\bnew oauth\b|\baccess to your (google|github) account\b/i;
 
@@ -46,7 +47,10 @@ const ACCOUNT_DANGER =
   /\b(password (was |has been )?(changed|reset))\b|\b2-?step verification (was |has been )?(turned off|disabled)\b|\btwo[- ]factor (authentication )?(was |has been )?(turned off|disabled)\b|\bnew forwarding (address|rule)\b|\brecovery (email|phone) (was |has been )?changed\b|\bsuspicious (sign[- ]?in|activity|login)\b|\baccount (has been |was )?(locked|suspended|compromised)\b|\bunusual (sign[- ]?in|activity)\b|\bsomeone (has |just )?(used|tried)\b/i;
 
 const NO_REPLY =
-  /^(no-?reply|do-?not-?reply|noreply|notifications?|alerts?|security|accounts?|mailer-daemon|info|news|hello|team)@/i;
+  /^(no-?reply|do-?not-?reply|noreply|notifications?|alerts?|security|accounts?|mailer-daemon|info|news|hello|team|verify|verification|confirm(ations?)?|auth|login|signin|system|automated)@/i;
+/** Mail that says outright a machine sent it. */
+const AUTOMATED_TEXT =
+  /\bthis is an automated (e-?mail|message|notification)\b|\b(automated|automatic) (e-?mail )?verification\b|\bplease do not reply to this (e-?mail|message)\b/i;
 
 /** Apps the owner connects through Hikiuke; notices about them are the owner's own doing. */
 const OWN_CONNECTION_APPS = /\b(composio|hikiuke|solari|keenable)\b/i;
@@ -76,11 +80,14 @@ export function applyRules(m: MailFacts): RuleVerdict | null {
       rule: 'one-time-code',
     };
   }
-  if (OWN_SIGN_IN.test(hay) && (NO_REPLY.test(m.fromAddress) || m.bulk)) {
+  if (
+    OWN_SIGN_IN.test(hay) &&
+    (NO_REPLY.test(m.fromAddress) || m.bulk || AUTOMATED_TEXT.test(hay))
+  ) {
     return {
       bucket: 'filed',
       category: 'codes_and_sign_ins',
-      reason: 'A notice about your own sign-in.',
+      reason: 'A notice about your own sign-in or sign-up.',
       rule: 'own-sign-in',
     };
   }

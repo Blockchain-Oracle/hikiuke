@@ -37,6 +37,33 @@ test("the owner's own sign-ins and app approvals are filed", () => {
   assert.equal(applyRules(access)?.rule, 'own-app-access');
 });
 
+test("sign-up confirmations are the owner's own doing and are filed", () => {
+  const cases = [
+    mail({
+      subject: 'Verify your email address',
+      fromAddress: 'verify@partners.example.com',
+      text: 'This is an automated email verification. Click below to verify your new partner account.',
+    }),
+    mail({
+      subject: 'Confirm your account',
+      fromAddress: 'hi@startup.example',
+      text: 'This is an automated message. Confirm your account to finish signing up.',
+    }),
+    mail({ subject: 'Activate your account', fromAddress: 'noreply@tool.example' }),
+  ];
+  for (const c of cases) assert.equal(applyRules(c)?.rule, 'own-sign-in', c.subject);
+});
+
+test('a person mentioning verification is still left to the classifier', () => {
+  const person = mail({
+    from: 'Dana Ito <dana@northwind.co>',
+    fromAddress: 'dana@northwind.co',
+    subject: 'Did you verify your email for the portal?',
+    text: 'I sent the invite yesterday. Can you check?',
+  });
+  assert.equal(applyRules(person), null);
+});
+
 test('account danger always reaches the owner, even with a code in it', () => {
   const danger = mail({
     subject: 'Your password was changed',

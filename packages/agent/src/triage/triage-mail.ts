@@ -32,7 +32,7 @@ const FILED_KIND: Partial<Record<MailKind, FiledCategory>> = {
 };
 
 const FILED_REASON: Record<FiledCategory, string> = {
-  codes_and_sign_ins: 'A code or a notice about your own sign-in.',
+  codes_and_sign_ins: 'A code, or a notice about your own sign-in or sign-up.',
   newsletters: 'A newsletter.',
   promotions: 'A promotion.',
   receipts: 'A receipt with nothing to do.',
@@ -76,6 +76,15 @@ export async function triageMail(
           category: 'codes_and_sign_ins',
           reason: FILED_REASON.codes_and_sign_ins,
         };
+  }
+  // Something of theirs is broken: never filed silently, at least a heads-up.
+  if (c.kind === 'problem_alert') {
+    return {
+      ...base,
+      bucket: c.needsOwner >= YES ? 'needs_you' : 'worth_telling',
+      category: c.kind,
+      reason: c.headline,
+    };
   }
   const filedAs = FILED_KIND[c.kind];
   if (filedAs && c.needsOwner < YES) {

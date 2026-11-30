@@ -8,6 +8,7 @@ import { createContext, type ReactNode, useContext, useEffect, useState } from '
 import { toast } from 'sonner';
 import { ThreadAvatar } from '../thread-avatar';
 import { useElevenLabsCall } from './use-elevenlabs-call';
+import { useMicPermission } from './use-mic-permission';
 import { type CallState, useVoiceCall } from './use-voice-call';
 
 const STATUS: Record<CallState, string> = {
@@ -47,7 +48,6 @@ export function useVoice() {
   return useContext(VoiceContext);
 }
 
-/** The call screen, over everything, like a Telegram call: you, your agent, captions, hang up. */
 /**
  * Wraps the app so a call can start from anywhere. ElevenLabs needs its provider above the hook;
  * the browser engine needs nothing.
@@ -60,6 +60,7 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
   );
 }
 
+/** The call screen, over everything, like a Telegram call: you, your agent, captions, hang up. */
 function VoiceCall({ children }: { children: ReactNode }) {
   const browserCall = useVoiceCall();
   const elevenCall = useElevenLabsCall();
@@ -70,6 +71,9 @@ function VoiceCall({ children }: { children: ReactNode }) {
   const [supported, setSupported] = useState(false);
   const running = open && call.state !== 'ended' && call.state !== 'unsupported';
   const elapsed = useElapsed(call.startedAt, running);
+  const mic = useMicPermission(open);
+  // The browser's own prompt is up and the page can't point at it, so say what it's waiting for.
+  const waitingForMic = call.state === 'starting' && mic === 'prompt';
 
   useEffect(() => {
     const w = window as unknown as {
@@ -151,7 +155,9 @@ function VoiceCall({ children }: { children: ReactNode }) {
             <p className="mt-1 text-[15px] text-white/65">
               {call.state === 'unsupported'
                 ? 'Voice needs Chrome, Edge or Safari on this device.'
-                : `${STATUS[call.state]}${call.state !== 'ended' && call.state !== 'starting' ? ` · ${elapsed}` : ''}`}
+                : waitingForMic
+                  ? 'Allow the microphone in your browser to start talking'
+                  : `${STATUS[call.state]}${call.state !== 'ended' && call.state !== 'starting' ? ` · ${elapsed}` : ''}`}
             </p>
             <div className="mt-8 min-h-[72px] max-w-md text-center text-[17px] leading-snug">
               {call.interim ? (
