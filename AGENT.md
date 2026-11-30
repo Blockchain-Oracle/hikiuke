@@ -45,6 +45,7 @@ trigger (email · pull request · failed build · schedule · chat · voice)
 | Live run timeline (SSE from Postgres LISTEN/NOTIFY) | `apps/web/app/api/v1/events`, `components/runs` |
 | Append-only audit trail and redacted trace export (`pnpm traces:pull`) | `packages/db/drizzle/0004_append_only_events.sql`, `apps/web/app/api/v1/runs/[runId]/trace` |
 | Mail triage before any run: code rules, then Claude Haiku; filed mail never becomes a job | `packages/agent/src/triage/` |
+| It notices, and suggests: a second look at non-noise mail proposes typed cards (calendar event, reminder, job); a tap executes the stored values and is audited | `packages/agent/src/notice/`, `apps/worker/src/jobs/mail-notice.ts`, `apps/web/lib/server/cards.ts` |
 | Calendar: free time, approved adds and moves; Web Push alerts that open the exact decision | `packages/agent/src/tools/calendar.ts`, `apps/worker/src/notify.ts` |
 | Hosted browser (Solari): live view, take over, recordings that play and download | `apps/worker/src/browser`, `components/runs/recording-player.tsx` |
 | Developer jobs: PR review in a sandbox with Graphify, failed-build diagnosis | `packages/agent/src/tools/github.ts`, `packages/integrations/src/pr-sandbox.ts` |
@@ -60,6 +61,7 @@ trigger (email · pull request · failed build · schedule · chat · voice)
 |---|---|---|
 | The agent loop | Claude Sonnet 5.5 | Strong tool use at a sensible price for long unattended runs |
 | Mail triage, and screening external content for hidden instructions | Claude Haiku 5.5 | Fast and cheap; structured output with no tools, so it can only report, never act |
+| Noticing what an email means for you (suggestion cards) | Claude Sonnet 5.5 | Reads dates, times and time zones reliably; structured output only, it proposes and never acts |
 | The voice on calls | Claude Sonnet 5.5 as the brain inside ElevenLabs Agents; ElevenLabs `eleven_v4_turbo` speech (voice "Juniper") and Scribe for hearing | Live speech to speech with Claude deciding what to say and which of its three tools to use |
 
 The provider is either the Anthropic API (`ANTHROPIC_API_KEY`) or OpenRouter (`OPENROUTER_API_KEY`); `MODEL_PROVIDER` forces one. The live deployment uses OpenRouter. Model ids are in [`packages/agent/src/model.ts`](packages/agent/src/model.ts). Every step's cost is recorded: OpenRouter's billed cost when it reports one, otherwise Anthropic's list prices.
@@ -83,6 +85,7 @@ Authority per kind of action is the owner's setting (Settings › What it may do
 | `apps_actions` | read | alone | finds what one connected app can do, by meaning (Composio search) | one Composio call, cached a day |
 | `apps_read` | read | alone | runs an action Composio marks read-only; output screened as untrusted | Composio call plus a Haiku screen |
 | `apps_do` | **write** | **always asks** (locked floor) | any other action in a connected app; the Receipt shows the app, the action and every value | one Composio call after approval; never retried blindly |
+| suggestion cards (not a model tool) | per tap | **you tap** | the stored card only: a calendar event with no guests and no emails, a reminder, or a job that runs with normal approvals | one Composio call for a calendar add |
 | `ask_owner` | none | alone | a question card; the answer resumes the run | free |
 | voice `create_job`, `schedule_job`, `get_status` | none | alone | a call can open a job, set up a job that runs every day, or report status; jobs keep their normal approvals | one model turn |
 
